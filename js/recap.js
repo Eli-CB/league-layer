@@ -361,9 +361,9 @@ function standoutCard(x, label = `<div class="rx-label"><span class="rx-award">$
   </div>${standoutFaces([x.p])}</article>`;
 }
 
-// A player award's card in the Players view's pairs (the owner's pick, Nov 28, 2026), a header row as the picture's: his
-// small photo beside the award (a week's games after it), his name (one initial) and fantasy team; under them his stat
-// line the card's full width, without his value (the owner's ask:
+// A player award's card in the Players view's pairs (the owner's pick, Nov 28, 2026), one row: his small photo, the award
+// (a week's games after it), his name (one initial) and fantasy team, then his stat line to their right, where the room
+// was (the owner's ask; on a phone all stacked), without his value (the owner's ask:
 // VAL took the room); above or below his average leads with how far, his season's a game on hovering it. An empty side:
 // an empty cell, so the worst stays on the right
 const cardName = x => playerBtn(x.p.nbaId, x.p.name, esc(nameShown(x.p.name, x.p.nbaId, 'short')));
@@ -373,7 +373,7 @@ function standoutHalf(x) {
   const stats = x.tiles ? tileSpans([...lead, ...lineSpans(x)]) : `${tileSpans(lead)}<span class="rx-words">${esc(x.stats)}</span>`;
   return `<article class="rx-card rx-half"><div class="rx-body"><div class="rx-hrow">${headshot(x.p, hsPx(44, 36))}<div class="rx-htxt">`
     + `<div class="rx-label"><span class="rx-award">${x.label}</span>${x.tiles && x.per ? ` <span class="rx-per">· ${x.per} G</span>` : ''}</div>`
-    + `<div class="rx-name">${cardName(x)}</div><div class="rx-team">${teamLink(x.tid)}</div></div></div><div class="rx-stats">${stats}</div></div></article>`;
+    + `<div class="rx-name">${cardName(x)}</div><div class="rx-team">${teamLink(x.tid)}</div></div><div class="rx-stats">${stats}</div></div></div></article>`;
 }
 // The best at each position, in one card, a column each in one row: his photo, the position in its color (posTags), his
 // name and fantasy team; no number (the owner's ask: kept to a row)

@@ -604,13 +604,14 @@ label [data-photo], #detailBody [data-photo] { cursor: inherit; }
 .rx-rows { display: grid; gap: 12px; } /* the Recap's Players view: each best beside its worst */
 .rx-pair { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; } /* (side by side on a phone too) */
 .rx-half .rx-body { padding: 12px 14px; }
-.rx-hrow { display: flex; align-items: center; gap: 10px; min-width: 0; } /* a pair's card: photo beside the award, name and team */
+.rx-hrow { display: flex; align-items: center; gap: 10px; min-width: 0; } /* a pair's card: photo, the award, name and team, the stats right of them */
 .rx-hrow > .hs { flex: none; }
-.rx-htxt { min-width: 0; }
+.rx-htxt { flex: 0 0 46%; min-width: 0; } /* (one width, so every card's stats start in line) */
+.rx-hrow > .rx-stats { flex: 1; min-width: 0; margin-left: 6px; }
 .rx-half .rx-name { display: block; margin-top: 1px; }
 .rx-half .rx-name .pname { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .rx-half .rx-team { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rx-half .rx-stats { margin-top: 8px; }
+
 .rx-stats [data-tip] { cursor: default; }
 /* the best at each position: a column each, in one row (phones too) */
 .rx-pos { display: grid; gap: 8px; margin-top: 10px; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
@@ -623,7 +624,9 @@ label [data-photo], #detailBody [data-photo] { cursor: inherit; }
 @media (max-width: 560px) {
   .rx-pair { gap: 8px; }
   .rx-half .rx-body { padding: 10px 10px 12px; }
-  .rx-hrow { flex-direction: column; align-items: flex-start; gap: 6px; } /* (too narrow for the photo beside the name: above it) */
+  .rx-hrow { flex-direction: column; align-items: flex-start; gap: 6px; } /* (too narrow for the photo beside the name: above it, the stats under) */
+  .rx-htxt { flex: none; max-width: 100%; }
+  .rx-hrow > .rx-stats { margin: 2px 0 0; }
   .rx-half .rx-award { white-space: normal; }
   .rx-half .rx-name { font-size: .98rem; }
   .rx-half .rx-team { font-size: .8rem; }
