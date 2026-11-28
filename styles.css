@@ -602,11 +602,15 @@ label [data-photo], #detailBody [data-photo] { cursor: inherit; }
 .rx-aside button.link-btn.pname:not(:hover) { color: inherit; } /* (gray too, orange on hover as every name) */
 .rx-faces { display: flex; flex: none; margin-right: 16px; }
 .rx-rows { display: grid; gap: 12px; } /* the Recap's Players view: each best beside its worst */
-.rx-pair { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; } /* (side by side on a phone too: each card stacks) */
-.rx-half { align-items: center; }
-.rx-half .rx-faces { margin: 0 0 0 14px; }
-.rx-half .rx-body { padding: 12px 14px 12px 12px; }
-.rx-half .rx-stats { margin-top: 6px; }
+.rx-pair { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; } /* (side by side on a phone too) */
+.rx-half .rx-body { padding: 12px 14px; }
+.rx-hrow { display: flex; align-items: center; gap: 10px; min-width: 0; } /* a pair's card: photo beside the award, name and team */
+.rx-hrow > .hs { flex: none; }
+.rx-htxt { min-width: 0; }
+.rx-half .rx-name { display: block; margin-top: 1px; }
+.rx-half .rx-name .pname { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.rx-half .rx-team { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rx-half .rx-stats { margin-top: 8px; }
 .rx-stats [data-tip] { cursor: default; }
 /* the best at each position: a column each, in one row (phones too) */
 .rx-pos { display: grid; gap: 8px; margin-top: 10px; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
@@ -618,13 +622,11 @@ label [data-photo], #detailBody [data-photo] { cursor: inherit; }
 @media (max-width: 640px) { .rx-poss-wide { display: none; } .rx-poss-phone { display: flex; } } /* (as isPhone) */
 @media (max-width: 560px) {
   .rx-pair { gap: 8px; }
-  .rx-half { flex-direction: column; align-items: stretch; }
-  .rx-half .rx-faces { margin: 12px 0 0 12px; }
-  .rx-half .rx-body { padding: 6px 12px 12px; }
+  .rx-half .rx-body { padding: 10px 10px 12px; }
+  .rx-hrow { flex-direction: column; align-items: flex-start; gap: 6px; } /* (too narrow for the photo beside the name: above it) */
   .rx-half .rx-award { white-space: normal; }
-  .rx-half .rx-name { display: block; font-size: 1rem; }
-  .rx-half .rx-name .pname { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
-  .rx-half .rx-team { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rx-half .rx-name { font-size: .98rem; }
+  .rx-half .rx-team { font-size: .8rem; }
   .rx-half .rx-stats { gap: 0 8px; font-size: .76rem; }
 }
 .rx-faces > .hs { outline: 3px solid var(--surface); }

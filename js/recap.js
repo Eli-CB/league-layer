@@ -361,8 +361,9 @@ function standoutCard(x, label = `<div class="rx-label"><span class="rx-award">$
   </div>${standoutFaces([x.p])}</article>`;
 }
 
-// A player award's card in the Players view's pairs (the owner's pick, Nov 28, 2026): his photo on the left, the award
-// (a week's games beside it), his name (one initial) and fantasy team, his stat line without his value (the owner's ask:
+// A player award's card in the Players view's pairs (the owner's pick, Nov 28, 2026), a header row as the picture's: his
+// small photo beside the award (a week's games after it), his name (one initial) and fantasy team; under them his stat
+// line the card's full width, without his value (the owner's ask:
 // VAL took the room); above or below his average leads with how far, his season's a game on hovering it. An empty side:
 // an empty cell, so the worst stays on the right
 const cardName = x => playerBtn(x.p.nbaId, x.p.name, esc(nameShown(x.p.name, x.p.nbaId, 'short')));
@@ -370,8 +371,9 @@ function standoutHalf(x) {
   if (!x) return '<div class="rx-empty"></div>';
   const lead = x.short ? [[x.short[0], x.short[1], isBelowZero(x.short[0]) ? 'pos-bad' : '', x.aside]] : [];
   const stats = x.tiles ? tileSpans([...lead, ...lineSpans(x)]) : `${tileSpans(lead)}<span class="rx-words">${esc(x.stats)}</span>`;
-  return `<article class="rx-card rx-half">${standoutFaces([x.p])}<div class="rx-body"><div class="rx-label"><span class="rx-award">${x.label}</span>${x.tiles && x.per ? ` <span class="rx-per">· ${x.per} G</span>` : ''}</div>`
-    + `<div class="rx-name">${cardName(x)}<span class="rx-team">${teamLink(x.tid)}</span></div><div class="rx-stats">${stats}</div></div></article>`;
+  return `<article class="rx-card rx-half"><div class="rx-body"><div class="rx-hrow">${headshot(x.p, hsPx(44, 36))}<div class="rx-htxt">`
+    + `<div class="rx-label"><span class="rx-award">${x.label}</span>${x.tiles && x.per ? ` <span class="rx-per">· ${x.per} G</span>` : ''}</div>`
+    + `<div class="rx-name">${cardName(x)}</div><div class="rx-team">${teamLink(x.tid)}</div></div></div><div class="rx-stats">${stats}</div></div></article>`;
 }
 // The best at each position, in one card, a column each in one row: his photo, the position in its color (posTags), his
 // name and fantasy team; no number (the owner's ask: kept to a row)
