@@ -130,7 +130,7 @@ function buildRecap(L, P, period) {
   const defense = isFootball() ? best(weeks.filter(x => x.p.pos[0] === 'DEF'), x => x.v) : null;
   // The Players view: the starters furthest above and below their season's value a game (2+ games, as Worst period;
   // a season of 3+ games), never the Player of the period or Worst period again; the best starter at each of the sport's
-  // positions (SPORT.recapPos) after the Player of the period, no one twice
+  // positions (SPORT.recapPos; on a phone recapPosPhone, where a sport has one) after the Player of the period, no one twice
   const brick = L.oneGame ? null : best(weeks.filter(x => x.line.gp1 >= 2), x => -x.v / x.line.gp1);
   // (this season's alone, not the blend the projections use; an archived season's own)
   const basis = String(basisNow()).startsWith('arch:') ? basisNow() : 'cur';
@@ -140,12 +140,15 @@ function buildRecap(L, P, period) {
   const same = (a, b) => !!b && a.p.nbaId === b.p.nbaId && a.tid === b.tid;
   const above = best(vs.filter(x => x.diff > 0 && !same(x, mvp)), x => x.diff);
   const below = best(vs.filter(x => x.diff < 0 && !same(x, brick)), x => -x.diff);
-  const taken = new Set(mvp ? [mvp] : []);
-  const atPos = (SPORT.recapPos || []).map(([label, pos]) => {
-    const x = best(weeks.filter(w => !taken.has(w) && (w.p.pos || []).some(p => pos.includes(p))), w => w.v);
-    if (x) taken.add(x);
-    return x && { label, x };
-  }).filter(Boolean);
+  const posBest = list => {
+    const taken = new Set(mvp ? [mvp] : []);
+    return (list || []).map(([label, pos]) => {
+      const x = best(weeks.filter(w => !taken.has(w) && (w.p.pos || []).some(p => pos.includes(p))), w => w.v);
+      if (x) taken.add(x);
+      return x && { label, x };
+    }).filter(Boolean);
+  };
+  const atPos = posBest(SPORT.recapPos), atPosPhone = SPORT.recapPosPhone ? posBest(SPORT.recapPosPhone) : null;
   // The Fantasy teams view: the closest final that had a winner, and in a points league the period's top score
   const decided = games.filter(g => g.won && g.margin > 0);
   const nearest = best(decided, g => -g.margin);
@@ -153,7 +156,7 @@ function buildRecap(L, P, period) {
   if (est) { pointsBits = {}; regret = null; rank = null; }
   return {
     ...pointsBits, est,
-    above, below, atPos,
+    above, below, atPos, atPosPhone,
     nearest: est ? null : nearest, topScore: est ? null : topScore,
     goalie: goalie && goalie !== mvp ? goalie : null,
     hats: isHockey() ? single.filter(x => !isGoalie(x.line) && lineStat(x.line, 'g') >= 3) : [],
@@ -200,7 +203,8 @@ const recapView = v => RECAP_VIEWS.find(r => r[0] === v) || RECAP_VIEWS[0];
 // stats (his line in words), tiles (lineTiles), per (the games a week's line is a game of), score: [value or points, unit],
 // any aside (a line under his numbers) }, drawn as a card with his photo; one naming players also { faces }. Names in a
 // line are plain links, in line with the text. Each also { key }: its award's name in make. view: one of RECAP_VIEWS
-function recapItems(X, view = 'all') {
+// (keys: only these awards, in this order)
+function recapItems(X, view = 'all', keys = null) {
   const team = tid => fxTeamName(tid);
   const it = (label, html, text, more) => ({ label, html, text, ...more });
   const name = (p, bold) => playerBtn(p.nbaId, p.name, bold ? `<b>${esc(nameShown(p.name, p.nbaId))}</b>` : undefined);
@@ -226,6 +230,7 @@ function recapItems(X, view = 'all') {
     above: () => X.above && versus('Above his average', X.above),
     below: () => X.below && versus('Below his average', X.below),
     atPos: () => (X.atPos || []).map(({ label, x }) => ({ ...stand(label, x, !isOneGame()), pos: label.replace(/^Best /, '') })),
+    atPosPhone: () => (X.atPosPhone || []).map(({ label, x }) => ({ ...stand(label, x, !isOneGame()), pos: label.replace(/^Best /, '') })),
     missed: () => {
       if (!X.missed || !X.missed.length) return null;
       // nobody's photo: names in line with the text, as the others
@@ -292,18 +297,20 @@ function recapItems(X, view = 'all') {
       return it('Closest win', `<b>${teamLink(g.a)}</b> beat ${teamLink(g.b)} ${scoreLine(g.sc)}, ${by}`, `${team(g.a)} beat ${team(g.b)} ${scoreLine(g.sc)}, ${by}`);
     },
   };
-  return recapView(view)[3].flatMap(k => [].concat(make[k]() || []).map(x => ({ key: k, ...x })));
+  return (keys || recapView(view)[3]).flatMap(k => [].concat(make[k]() || []).map(x => ({ key: k, ...x })));
 }
 
 // The Players view laid out as the owner picked from the mocks (Nov 28, 2026): each best beside its worst (Player of the
 // period and Worst period, Game of the period and Worst game, above and below his average), a side left empty when the
 // league has no such award (Sleeper's one-game periods); the best at each position in one card; then the sport's own
-// (Goalie and Defense of the period, Hat trick) as the other views draw them. Rows: { pair: [best, worst] }, { pos: [items] }, or an item
+// (Goalie and Defense of the period, Hat trick) as the other views draw them. Rows: { pair: [best, worst] }, { pos: [items],
+// phone: [the broad positions' items] or null }, or an item (the picture and the text: every position, as on a desktop)
 function recapPlayerRows(X) {
   const items = recapItems(X, 'players'), get = k => items.find(x => x.key === k) || null;
   const rows = [['mvp', 'brick'], ['game', 'dud'], ['above', 'below']].map(([a, b]) => ({ pair: [get(a), get(b)] })).filter(r => r.pair.some(Boolean));
   const pos = items.filter(x => x.key === 'atPos');
-  if (pos.length) rows.push({ pos });
+  const phone = X.atPosPhone ? recapItems(X, 'players', ['atPosPhone']) : null;
+  if (pos.length) rows.push({ pos, phone: phone && phone.length ? phone : null });
   return [...rows, ...items.filter(x => ['goalie', 'defense', 'hats'].includes(x.key))];
 }
 
@@ -356,11 +363,12 @@ function standoutHalf(x) {
     + `<div class="rx-name">${cardName(x)}</div><div class="rx-team">${teamLink(x.tid)}</div></div>${shortNum(x)}</article>`;
 }
 // The best at each position, in one card: each his photo, the position, his name, number and fantasy team
-const standoutPositions = list => `<article class="rx-card rx-poss"><div class="rx-body"><div class="rx-label"><span class="rx-award">Best at each position</span></div><div class="rx-pos">${
+const standoutPositions = (list, cls = '') => `<article class="rx-card rx-poss${cls}"><div class="rx-body"><div class="rx-label"><span class="rx-award">Best at each position</span></div><div class="rx-pos">${
   list.map(x => `<div class="rx-pos-one">${headshot(x.p, hsPx(40, 36))}<div class="rx-pos-txt"><div class="rx-pos-k">${esc(x.pos[0].toUpperCase() + x.pos.slice(1))}</div>`
     + `<div class="rx-pos-n">${cardName(x)} ${shortNum(x, 'span')}</div><div class="rx-team">${teamLink(x.tid)}</div></div></div>`).join('')}</div></div></article>`;
 const playerRowsHtml = X => recapPlayerRows(X).map(r => (r.pair ? `<div class="rx-pair">${r.pair.map(standoutHalf).join('')}</div>`
-  : r.pos ? standoutPositions(r.pos) : standoutCard(r))).join('');
+  // (a sport with broad positions for phones: both cards, the screen's width shows one, rx-poss-wide / rx-poss-phone)
+  : r.pos ? (r.phone ? standoutPositions(r.pos, ' rx-poss-wide') + standoutPositions(r.phone, ' rx-poss-phone') : standoutPositions(r.pos)) : standoutCard(r))).join('');
 
 function viewRecap() {
   const L = fxLeague();

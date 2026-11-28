@@ -111,7 +111,10 @@ test('the recap\'s views: Combined as before, Players the player awards, Fantasy
         assert.ok(x !== X.mvp && !seen.has(x), `${label}: not the Player of the period, no one twice`);
         seen.add(x);
       }
-      assert.ok(X.atPos.length >= 2, 'the positions have their best');
+      assert.ok(X.atPos.length >= 4, 'the positions have their best');
+      // a desktop's five (PG, SG, SF, PF, C), a phone's three broad ones (guard, forward, center): both drawn, the width shows one
+      assert.ok(X.atPos.every(({ label }) => /^Best (PG|SG|SF|PF|C)$/.test(label)) && X.atPosPhone.every(({ label }) => /^Best (guard|forward|center)$/.test(label)));
+      for (const { label, x } of X.atPosPhone) assert.ok(x !== X.mvp && app.get('SPORT').recapPosPhone.find(r => r[0] === label)[1].some(q => x.p.pos.includes(q)), label);
       // laid out as the owner picked (Nov 28, 2026): each best beside its worst, Game of the period and Worst game too,
       // the positions in one card; short cards, one number each (his whole line on hovering it), no stat lines
       const rows = app.recapPlayerRows(X);
@@ -122,6 +125,8 @@ test('the recap\'s views: Combined as before, Players the player awards, Fantasy
       assert.equal((ph.match(/class="rx-pair"/g) || []).length, 3);
       assert.equal((ph.match(/class="rx-card rx-half"/g) || []).length, 6);
       assert.ok(ph.includes('Best at each position') && !ph.includes('rx-stats') && ph.includes('Game of the period') && ph.includes('Worst game'));
+      assert.ok(ph.includes('rx-poss rx-poss-wide') && ph.includes('rx-poss rx-poss-phone') && />PG</.test(ph) && />Guard</.test(ph));
+      assert.ok(!app.recapText(L, X, 'players').includes('Best guard'), "the text and the picture: a desktop's five");
       const above = ph.slice(ph.indexOf('Above his average'), ph.indexOf('</article>', ph.indexOf('Above his average')));
       assert.match(above, /class="rx-num" data-tip="[^"]*over his[^"]*"><b>\+[\d.]+<\/b> VAL/, 'how far over his season, his line on hover');
       ui.recapView = 'all';
