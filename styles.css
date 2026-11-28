@@ -612,13 +612,15 @@ label [data-photo], #detailBody [data-photo] { cursor: inherit; }
 .rx-half.rx-lead .rx-name { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; } /* (his team after his name) */
 .rx-half.rx-lead .rx-name .pname { display: inline; }
 .rx-half.rx-lead .rx-team { display: inline; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-.rx-ltop { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 8px; }
+.rx-ltop { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rx-ltop > .rx-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* (short of room, the award gives way: the photos stay beside it) */
+.rx-ltop > .rx-next { flex: none; }
 .rx-next { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .rx-ltop .rx-next-k { display: none; } /* (a desktop's: each small photo's tip says its place) */
 .rx-next-k { white-space: nowrap; font-size: .66rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .rx-next-faces { display: flex; }
 .rx-next-faces > span { position: relative; display: flex; cursor: pointer; }
-.rx-next-faces > span + span { margin-left: -8px; }
+.rx-next-faces > span + span { margin-left: -12px; }
 .rx-next-faces .hs { outline: 2px solid var(--surface); }
 @media (max-width: 560px) {
   .rx-lead .rx-body { flex-direction: column; gap: 8px; }
