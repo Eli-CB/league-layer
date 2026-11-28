@@ -343,7 +343,7 @@ function landBoard() {
 }
 // The Recap's picture as it goes to the league chat (recapCanvas in share.js), in its own colors, with each award's photo
 const LAND_RECAP = [
-  ['Player of the period', '4 G, per game', 'V. Wembanyama', 1641705, 'Alley Oops', [['.561', 'FG%'], ['29.5', 'PTS'], ['11.3', 'REB'], ['4.8', 'BLK']]],
+  ['Best period', '4 G, per game', 'V. Wembanyama', 1641705, 'Alley Oops', [['.561', 'FG%'], ['29.5', 'PTS'], ['11.3', 'REB'], ['4.8', 'BLK']]],
   ['Game of the period', '', 'J. Brunson', 1628973, 'Bench Mob', [['.684', 'FG%'], ['6', '3PM'], ['44', 'PTS'], ['9', 'AST']]],
   ['Bench regret', '', '', 0, '', '<b>Sixth Men</b>: starting <b>D. Vassell</b> over <b>B. Hield</b> would have won 5–4'],
 ];

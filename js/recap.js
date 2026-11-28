@@ -5,7 +5,7 @@
 // ----- Weekly recap -----
 // A finished week across the whole league, counted from the week's real lineups and box scores as How week N ended
 // counts one matchup: every final, then the standouts. Fantrax, Sleeper and ESPN basketball leagues (hasWeekLineups);
-// in Sleeper's one-game weeks a starter's week is the game that counted, so Player of the period is the best such game.
+// in Sleeper's one-game weeks a starter's week is the game that counted, so Best period is the best such game.
 const recaps = new Map(); // "league|period" -> recap, or null when the week's lineups aren't there
 keep('box league', id => dropKept(recaps, id));
 
@@ -119,15 +119,15 @@ function buildRecap(L, P, period) {
       carry: carry && carry.share >= 0.2 ? { ...carry, pts: lineFp(carry.line), of: score.get(carry.tid) } : null,
     };
   }
-  // Hockey: the best goalie's week (when Player of the period isn't one), and every starter's three-goal game
+  // Hockey: the best goalie's week (when Best period isn't one), and every starter's three-goal game
   const isGoalie = line => !!(line.sa || line.gs);
   const goalie = isHockey() ? best(weeks.filter(x => isGoalie(x.line)), x => x.v) : null;
   const mvp = best(weeks, x => x.v);
   // Football: the best team defense started
   const defense = isFootball() ? best(weeks.filter(x => x.p.pos[0] === 'DEF'), x => x.v) : null;
   // The Players view: the starters furthest above and below their season's value a game (2+ games, as Worst period;
-  // a season of 3+ games), never the Player of the period or Worst period again; the best starter at each of the sport's
-  // positions (SPORT.recapPos; on a phone recapPosPhone, where a sport has one) after the Player of the period, no one twice
+  // a season of 3+ games), never the Best period or Worst period again; the best starter at each of the sport's
+  // positions (SPORT.recapPos; on a phone recapPosPhone, where a sport has one) after the Best period, no one twice
   const brick = L.oneGame ? null : best(weeks.filter(x => x.line.gp1 >= 2), x => -x.v / x.line.gp1);
   // (this season's alone, not the blend the projections use; an archived season's own)
   const basis = String(basisNow()).startsWith('arch:') ? basisNow() : 'cur';
@@ -268,7 +268,7 @@ function recapItems(X, view = 'all', keys = null) {
   const vsSeason = x => `${x.diff > 0 ? '+' : '−'}${fmtValue(Math.abs(x.diff))} ${x.diff > 0 ? 'over' : 'under'} his ${fmtValue(x.usual)} ${unit} a game this season`;
   const final = g => `${fmtFp(g.sc.me)}–${fmtFp(g.sc.opp)}`;
   const make = {
-    mvp: () => X.mvp && stand('Player of the period', X.mvp, !isOneGame()),
+    mvp: () => X.mvp && stand('Best period', X.mvp, !isOneGame()),
     goalie: () => X.goalie && stand('Goalie of the period', X.goalie, true),
     defense: () => X.defense && stand('Defense of the period', X.defense, false),
     game: () => X.game && stand('Game of the period', X.game, false),
@@ -354,7 +354,7 @@ const recapRows = (X, view) => (view === 'players' ? recapPlayerRows(X) : view =
   const pairs = [[lead('mvp'), lead('brick')], [get('game'), get('dud')]].map(pair => ({ pair })).filter(r => r.pair.some(Boolean));
   return [...pairs, ...items.filter(x => !paired.includes(x.key))];
 })(recapItems(X, 'all')));
-// The four after the Player of the period or the Worst period: [{ p, tid, tip }], the tip "2nd: N. Jokić, his team: 1.8 VAL, 4 G"
+// The four after the Best period or the Worst period: [{ p, tid, tip }], the tip "2nd: N. Jokić, his team: 1.8 VAL, 4 G"
 function recapNext(X, k) {
   const unit = isPoints() ? 'FP' : 'VAL';
   return (k === 'mvp' ? X.mvpNext : X.brickNext || []).map((x, i) => ({ p: x.p, tid: x.tid,
@@ -422,16 +422,18 @@ function standoutHalf(x) {
     + `<div class="rx-name">${cardName(x)}</div><div class="rx-team">${teamLink(x.tid)}</div></div><div class="rx-stats">${stats}</div></div></div></article>`;
 }
 // Combined's lead card (the owner's ask, Nov 28, 2026): the player card's big photo (playerPhoto: him before his team's
-// logo), the award, his name, team and stat line, then the next four's small photos stacked, each its place, name and
+// logo), the award, his name with his team after it (the owner's ask: the card no taller than the photo; under it on a
+// phone), his stat line, then the next four's small photos stacked, each its place, name and
 // number on hovering it (a tap opens his card)
 function standoutLead(x) {
   const raw = nbaById.get(x.p.nbaId), photo = raw ? playerPhoto(raw, 'rx-ph') : headshot(x.p, 64);
   const stats = x.tiles ? tileSpans(lineSpans(x)) : `<span class="rx-words">${esc(x.stats)}</span>`;
   const next = (x.next || []).length ? `<div class="rx-next"><span class="rx-next-k">${ordinal(2)}–${ordinal(x.next.length + 1)}</span><span class="rx-next-faces">${
     x.next.map(n => `<span data-tip="${esc(esc(n.tip))}">${headshot(n.p, hsPx(30, 28))}</span>`).join('')}</span></div>` : '';
-  return `<article class="rx-card rx-half rx-lead"><div class="rx-body">${photo}<div class="rx-ltxt">`
-    + `<div class="rx-label"><span class="rx-award">${x.label}</span>${x.tiles && x.per ? ` <span class="rx-per">· ${x.per} G</span>` : ''}</div>`
-    + `<div class="rx-name">${cardName(x)}</div><div class="rx-team">${teamLink(x.tid)}</div><div class="rx-stats">${stats}</div>${next}</div></div></article>`;
+  // (on a desktop the small photos sit right of the award, so the words fit the big photo's height; on a phone, last)
+  return `<article class="rx-card rx-half rx-lead"><div class="rx-body">${photo}<div class="rx-ltxt"><div class="rx-ltop">`
+    + `<div class="rx-label"><span class="rx-award">${x.label}</span>${x.tiles && x.per ? ` <span class="rx-per">· ${x.per} G</span>` : ''}</div>${next}</div>`
+    + `<div class="rx-name">${cardName(x)}<span class="rx-team">${teamLink(x.tid)}</span></div><div class="rx-stats">${stats}</div></div></div></article>`;
 }
 // The best at each position, in one card, a column each in one row: his photo, the position in its color (posTags), his
 // name and fantasy team; no number (the owner's ask: kept to a row)
