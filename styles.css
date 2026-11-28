@@ -578,7 +578,8 @@ label [data-photo], #detailBody [data-photo] { cursor: inherit; }
 .rx-head { display: grid; grid-template-columns: 1fr auto 1fr; } /* the Recap's head: the views left, the period picker centered, Share right */
 .rx-pick { justify-self: center; }
 .rx-share { justify-self: end; }
-@media (max-width: 1000px) { .rx-head { grid-template-areas: "views views views" ". pick share"; } .rx-views { grid-area: views; } .rx-pick { grid-area: pick; } .rx-share { grid-area: share; } }
+/* (narrower: Share in the views' row, its (i) left out for the room; the picker centered under them) */
+@media (max-width: 1000px) { .rx-head { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "views share" "pick pick"; } .rx-views { grid-area: views; min-width: 0; } .rx-views .seg { min-width: 0; overflow-x: auto; } .rx-views .info-btn { display: none; } .rx-pick { grid-area: pick; } .rx-share { grid-area: share; } }
 .rx-views { display: flex; align-items: center; gap: 6px; } /* the Recap's Combined / Players / Fantasy teams, and its (i), in the title's place */
 .rx-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 430px), 1fr)); }
 .rx-card { display: flex; min-width: 0; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--surface); }
