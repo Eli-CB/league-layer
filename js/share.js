@@ -328,29 +328,30 @@ async function shareCanvas(H) {
 
   // A pair's short card (the page's standoutHalf): his photo on the left, the award (orange, a worst one gray), his name,
   // then his one number (orange, red below zero; a worst one white) and his fantasy team; no stat line
-  // A pair's card (the page's standoutHalf): his photo on the left; the award (orange, a worst one gray) and a week's
-  // games; his name and his fantasy team under it; his stat line, no value (above or below his average: how far first)
-  const gap = 22, hw = (w - gap) / 2, hd = 96;
+  // A pair's card (the page's standoutHalf), as a header row (the owner's pick of four mocks, Nov 28, 2026: no empty
+  // space above and below a big photo): his small photo beside the award (orange, a worst one gray) and a week's games,
+  // his name and his fantasy team; then his stat line the card's full width, no value (above or below his average: how
+  // far first)
+  const gap = 22, hw = (w - gap) / 2, hd = 84, pad = 28, head = 26 + hd + 20;
   const halfLay = it => {
-    const tw = hw - 28 - hd - 26 - 28;
     const lead = it.short ? [{ v: it.short[0], k: it.short[1], hot: true }] : [];
     const units = it.tiles ? statUnits([...lead, ...cardTiles(it.tiles, it.per)]) : [...statUnits(lead), ...wordUnits([[it.stats || '', '']])];
-    return { tw, lines: lay(units, tw, 24, 16) };
+    return lay(units, hw - pad * 2, 24, 16);
   };
-  const half = (it, x, y, h, worst, L) => {
+  const half = (it, x, y, h, worst, lines) => {
     round(x, y, hw, h, 28, C.card);
-    photo(it.p, x + 28, y + (h - hd) / 2, hd);
-    const tx = x + 28 + hd + 26, tw = L.tw;
+    photo(it.p, x + pad, y + 26, hd);
+    const tx = x + pad + hd + 20, tw = x + hw - pad - tx;
     font(20, 700, 2); const lab = fitText(ctx, it.label.toUpperCase(), tw), lw = ctx.measureText(lab).width;
     text(lab, tx, y + 30, worst ? C.muted : C.accent);
     const per = it.tiles && it.per ? ` · ${it.per} G` : '';
     if (per && lw + ctx.measureText(per).width <= tw) text(per, tx + lw, y + 30, C.muted);
-    font(34, 700, -0.5); text(fitText(ctx, shortName(it.p.name), tw), tx, y + 62, C.text);
-    font(24, 600); text(fitText(ctx, fxTeamName(it.tid), tw), tx, y + 106, C.soft);
-    drawLay(L.lines, tx, y + 146, 24, 34);
+    font(32, 700, -0.5); text(fitText(ctx, shortName(it.p.name), tw), tx, y + 58, C.text);
+    font(22, 600); text(fitText(ctx, fxTeamName(it.tid), tw), tx, y + 98, C.soft);
+    drawLay(lines, x + pad, y + head, 24, 34);
   };
   const pair = (it, y) => {
-    const Ls = it.pair.map(x => x && halfLay(x)), h = Math.max(...Ls.map(L => (L ? 146 + L.lines.length * 34 + 22 : 0)), hd + 56);
+    const Ls = it.pair.map(x => x && halfLay(x)), h = head + Math.max(...Ls.map(L => (L ? L.length : 0))) * 34 + 18;
     it.pair.forEach((x, i) => x && half(x, x0 + i * (hw + gap), y, h, i === 1, Ls[i]));
     return y + h;
   };

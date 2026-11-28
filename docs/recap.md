@@ -20,4 +20,5 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
   desktop and in the picture and text, G / F / C on a phone (`recapPosPhone`, the owner's ask: both cards drawn, CSS shows one; an award's last word is its position).
   A starter counts at the lineup spot he filled that period (the owner's ask, Nov 28, 2026: Towns in the C spot isn't a PF): a PG spot PG
   only, a broad one (G, F, Flx) the positions he's eligible for in it (`countsAt`); Fantrax's spots only (Sleeper, ESPN: every eligible position). The picture draws the same rows (`shareCanvas`'s
-  `pair` / `pos` rows).
+  `pair` / `pos` rows; a pair's card as a header row, small photo beside the name and the stat line full width under it: the owner's pick of
+  four mocks, Nov 28, 2026, against the empty space around a big photo).
