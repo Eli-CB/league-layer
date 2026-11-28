@@ -14,9 +14,10 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
   league's Carried / Tough luck / Lucky win). `recapItems(X, view)` names each award once (`make`); Share, the picture and the link
   (`&view=`) follow the view; the Players view has no results, on the tab or in the picture.
 - The Players view's layout is the owner's pick of four mocks (Nov 28, 2026, "C"): each best beside its worst (`recapPlayerRows`: pairs, a
-  side left empty when the league has no such award), short cards with no stat line (`standoutHalf`: photo on the left, one number, his line
-  on hovering it), the positions in one card (`standoutPositions`); side by side on a phone too. Basketball's positions: PG, SG, SF, PF, C on a
-  desktop and in the picture and text, guard / forward / center on a phone (`recapPosPhone`, the owner's ask: both cards drawn, CSS shows one).
+  side left empty when the league has no such award), cards with his stat line and no value (`standoutHalf`, the owner's ask: VAL took the
+  room; above / below his average lead with how far), the positions in one card, a column each in one row (phones too), each position in its
+  color and no number (`standoutPositions`); side by side on a phone too. Basketball's positions: PG, SG, SF, PF, C on a
+  desktop and in the picture and text, G / F / C on a phone (`recapPosPhone`, the owner's ask: both cards drawn, CSS shows one; an award's last word is its position).
   A starter counts at the lineup spot he filled that period (the owner's ask, Nov 28, 2026: Towns in the C spot isn't a PF): a PG spot PG
   only, a broad one (G, F, Flx) the positions he's eligible for in it (`countsAt`); Fantrax's spots only (Sleeper, ESPN: every eligible position). The picture draws the same rows (`shareCanvas`'s
   `pair` / `pos` rows).

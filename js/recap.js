@@ -340,6 +340,9 @@ function recapText(L, X, view = 'all') {
 // the lighter text (a team award's standout player: "Quickest: Hart (5s)"). Every face the small round photo on the right, a player award's too (the owner's ask, Nov
 // 2026; the share picture, shareCanvas, is laid out the same). label: the award's title as HTML (the Draft tab's opens its
 // breakdown)
+// a card's numbers: [value, label, class, tip] each "<b>7</b> REB"; a player's line in them (cardTiles: no minutes)
+const tileSpans = list => list.map(([v, k, cls, tip]) => `<span${tip ? ` data-tip="${esc(esc(tip))}"` : ''}><b${cls ? ` class="${cls}"` : ''}>${esc(v)}</b> ${esc(k)}</span>`).join('');
+const lineSpans = x => cardTiles(x.tiles, x.per).map(t => [t.v, `${t.k}${t.made ? ` ${t.made}` : ''}`, '']);
 const standoutFaces = faces => `<div class="rx-faces">${faces.map(f => headshot(f, hsPx(44, 36))).join('')}</div>`;
 function standoutCard(x, label = `<div class="rx-label"><span class="rx-award">${x.label}</span>${x.tiles && x.per ? ` <span class="rx-per">· ${x.per} G, per game</span>` : ''}</div>`) {
   if (!x.p) {
@@ -349,9 +352,7 @@ function standoutCard(x, label = `<div class="rx-label"><span class="rx-award">$
       + `${faces.length ? standoutFaces(faces) : ''}${flags.length ? `<div class="rx-flags">${flags.map(r => `<div>${r.map(flagImg).join('')}</div>`).join('')}</div>` : ''}`
       + `${logos.length ? `<div class="rx-logos">${logos.map(t => teamLogo(t, hsPx(44, 36))).join('')}</div>` : ''}</article>`;
   }
-  const stats = x.tiles
-    ? [[x.score[0], x.score[1], isBelowZero(x.score[0]) ? 'pos-bad' : ''], ...cardTiles(x.tiles, x.per).map(t => [t.v, `${t.k}${t.made ? ` ${t.made}` : ''}`, ''])]
-      .map(([v, k, cls]) => `<span><b${cls ? ` class="${cls}"` : ''}>${esc(v)}</b> ${esc(k)}</span>`).join('')
+  const stats = x.tiles ? tileSpans([[x.score[0], x.score[1], isBelowZero(x.score[0]) ? 'pos-bad' : ''], ...lineSpans(x)])
     : `<span class="rx-words">${esc(x.stats)}</span>`; // (football's line, a draft award's: words)
   return `<article class="rx-card rx-player"><div class="rx-body">
     ${label}
@@ -360,21 +361,23 @@ function standoutCard(x, label = `<div class="rx-label"><span class="rx-award">$
   </div>${standoutFaces([x.p])}</article>`;
 }
 
-// A player award's short card (the Players view's pairs): his photo on the left, the award, his name (one initial) and
-// fantasy team, one number on the right (his value or points, or how far from his season a game) with his whole line on
-// hovering it; no stat line (the owner's pick, Nov 28, 2026). An empty side: an empty cell, so the worst stays on the right
-const shortTip = x => esc(esc(`${x.stats}${x.aside ? ` · ${x.aside}` : ''}`)); // (a data-tip is HTML: escaped twice)
-const shortNum = (x, tag = 'div') => { const [v, u] = x.short || x.score; return `<${tag} class="rx-num${isBelowZero(v) ? ' pos-bad' : ''}" data-tip="${shortTip(x)}"><b>${esc(v)}</b> ${esc(u)}</${tag}>`; };
+// A player award's card in the Players view's pairs (the owner's pick, Nov 28, 2026): his photo on the left, the award
+// (a week's games beside it), his name (one initial) and fantasy team, his stat line without his value (the owner's ask:
+// VAL took the room); above or below his average leads with how far, his season's a game on hovering it. An empty side:
+// an empty cell, so the worst stays on the right
 const cardName = x => playerBtn(x.p.nbaId, x.p.name, esc(nameShown(x.p.name, x.p.nbaId, 'short')));
 function standoutHalf(x) {
   if (!x) return '<div class="rx-empty"></div>';
-  return `<article class="rx-card rx-half">${standoutFaces([x.p])}<div class="rx-body"><div class="rx-label"><span class="rx-award">${x.label}</span></div>`
-    + `<div class="rx-name">${cardName(x)}</div><div class="rx-team">${teamLink(x.tid)}</div></div>${shortNum(x)}</article>`;
+  const lead = x.short ? [[x.short[0], x.short[1], isBelowZero(x.short[0]) ? 'pos-bad' : '', x.aside]] : [];
+  const stats = x.tiles ? tileSpans([...lead, ...lineSpans(x)]) : `${tileSpans(lead)}<span class="rx-words">${esc(x.stats)}</span>`;
+  return `<article class="rx-card rx-half">${standoutFaces([x.p])}<div class="rx-body"><div class="rx-label"><span class="rx-award">${x.label}</span>${x.tiles && x.per ? ` <span class="rx-per">· ${x.per} G</span>` : ''}</div>`
+    + `<div class="rx-name">${cardName(x)}<span class="rx-team">${teamLink(x.tid)}</span></div><div class="rx-stats">${stats}</div></div></article>`;
 }
-// The best at each position, in one card: each his photo, the position, his name, number and fantasy team
+// The best at each position, in one card, a column each in one row: his photo, the position in its color (posTags), his
+// name and fantasy team; no number (the owner's ask: kept to a row)
 const standoutPositions = (list, cls = '') => `<article class="rx-card rx-poss${cls}"><div class="rx-body"><div class="rx-label"><span class="rx-award">Best at each position</span></div><div class="rx-pos">${
-  list.map(x => `<div class="rx-pos-one">${headshot(x.p, hsPx(40, 36))}<div class="rx-pos-txt"><div class="rx-pos-k">${esc(x.pos[0].toUpperCase() + x.pos.slice(1))}</div>`
-    + `<div class="rx-pos-n">${cardName(x)} ${shortNum(x, 'span')}</div><div class="rx-team">${teamLink(x.tid)}</div></div></div>`).join('')}</div></div></article>`;
+  list.map(x => `<div class="rx-pos-one">${headshot(x.p, hsPx(44, 36))}<div class="rx-pos-k">${posTags([x.pos])}</div>`
+    + `<div class="rx-pos-n">${cardName(x)}</div><div class="rx-team">${teamLink(x.tid)}</div></div>`).join('')}</div></div></article>`;
 const playerRowsHtml = X => recapPlayerRows(X).map(r => (r.pair ? `<div class="rx-pair">${r.pair.map(standoutHalf).join('')}</div>`
   // (a sport with broad positions for phones: both cards, the screen's width shows one, rx-poss-wide / rx-poss-phone)
   : r.pos ? (r.phone ? standoutPositions(r.pos, ' rx-poss-wide') + standoutPositions(r.phone, ' rx-poss-phone') : standoutPositions(r.pos)) : standoutCard(r))).join('');

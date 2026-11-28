@@ -18,7 +18,7 @@ const SPORTS = {
     // the Recap's Players view: the best starter at each of these, [award, the positions that count] (recapItems); on a
     // phone the broad ones (recapPosPhone: no room for five across, the owner's ask, Nov 28, 2026)
     recapPos: [['Best PG', ['PG']], ['Best SG', ['SG']], ['Best SF', ['SF']], ['Best PF', ['PF']], ['Best C', ['C']]],
-    recapPosPhone: [['Best guard', ['PG', 'SG', 'G']], ['Best forward', ['SF', 'PF', 'F']], ['Best center', ['C']]],
+    recapPosPhone: [['Best G', ['PG', 'SG', 'G']], ['Best F', ['SF', 'PF', 'F']], ['Best C', ['C']]], // (the award's last word: the position, drawn in its color)
     // The standard 9 categories, in the order most leagues display them (used when a league's own list is unknown).
     // Percentage categories name the makes and attempts they're built from.
     cats: [
@@ -101,7 +101,7 @@ const SPORTS = {
     elig: { C: ['C'], LW: ['LW'], RW: ['RW'], W: ['LW', 'RW'], F: ['C', 'LW', 'RW'], D: ['D'], G: ['G'], FLX: ['C', 'LW', 'RW', 'D'] },
     defaultSlots: ['C', 'C', 'W', 'W', 'W', 'W', 'D', 'D', 'D', 'D', 'G', 'G'],
     broadPos: { W: ['LW', 'RW'], F: ['C', 'LW', 'RW'] },
-    recapPos: [['Best forward', ['C', 'LW', 'RW', 'W', 'F']], ['Best defenseman', ['D']]], // (goalies: Goalie of the period)
+    recapPos: [['Best F', ['C', 'LW', 'RW', 'W', 'F']], ['Best D', ['D']]], // (goalies: Goalie of the period)
     cats: [
       { key: 'g', label: 'G' }, { key: 'a', label: 'A' }, { key: 'pm', label: '+/−' }, { key: 'sog', label: 'SOG' },
       { key: 'hit', label: 'HIT' }, { key: 'blk', label: 'BLK' }, { key: 'w', label: 'W' },

@@ -95,7 +95,7 @@ test('the recap\'s views: Combined as before, Players the player awards, Fantasy
       assert.ok(X, `${id}: a recap`);
       const labels = v => app.recapItems(X, v).map(x => x.label);
       // Combined is the recap as it was: no new awards in it
-      assert.ok(!labels('all').some(l => /average|Best (guard|forward|center)|Closest win/.test(l)), labels('all').join());
+      assert.ok(!labels('all').some(l => /average|Best (PG|SG|SF|PF|C|G|F)$|Closest win/.test(l)), labels('all').join());
       // Players: player awards only, each a player's card; the period's best and worst, above and below his season, a position's best
       const P = app.recapItems(X, 'players');
       assert.ok(P.length && P.every(x => x.p), 'every Players award is a player');
@@ -113,7 +113,7 @@ test('the recap\'s views: Combined as before, Players the player awards, Fantasy
       }
       assert.ok(X.atPos.length >= 4, 'the positions have their best');
       // a desktop's five (PG, SG, SF, PF, C), a phone's three broad ones (guard, forward, center): both drawn, the width shows one
-      assert.ok(X.atPos.every(({ label }) => /^Best (PG|SG|SF|PF|C)$/.test(label)) && X.atPosPhone.every(({ label }) => /^Best (guard|forward|center)$/.test(label)));
+      assert.ok(X.atPos.every(({ label }) => /^Best (PG|SG|SF|PF|C)$/.test(label)) && X.atPosPhone.every(({ label }) => /^Best (G|F|C)$/.test(label)));
       // each at a position of the lineup spot he filled that period (a C spot: a center, never a PF too), when Fantrax says
       const rp = app.pastWeeksOf(L, X.period).weeks.find(w => w.n === X.period.n), elig = app.get('SPORT').elig;
       let slotted = 0;
@@ -141,11 +141,16 @@ test('the recap\'s views: Combined as before, Players the player awards, Fantasy
       const ph = app.viewRecap();
       assert.equal((ph.match(/class="rx-pair"/g) || []).length, 3);
       assert.equal((ph.match(/class="rx-card rx-half"/g) || []).length, 6);
-      assert.ok(ph.includes('Best at each position') && !ph.includes('rx-stats') && ph.includes('Game of the period') && ph.includes('Worst game'));
-      assert.ok(ph.includes('rx-poss rx-poss-wide') && ph.includes('rx-poss rx-poss-phone') && />PG</.test(ph) && />Guard</.test(ph));
+      assert.ok(ph.includes('Best at each position') && ph.includes('Game of the period') && ph.includes('Worst game'));
+      // each card's stat line without his value (the owner's ask: VAL took the room); the positions in their colors, no number
+      const cards = ph.split('class="rx-card rx-half"').slice(1).map(c => c.slice(0, c.indexOf('</article>')));
+      assert.ok(cards.every(c => c.includes('class="rx-stats"') && / PTS</.test(c)), 'a stat line in every card');
+      assert.ok(cards.filter(c => !/average/.test(c)).every(c => !/ VAL</.test(c)), 'no VAL but how far from his season');
+      const poss = ph.slice(ph.indexOf('rx-poss rx-poss-wide'));
+      assert.ok(ph.includes('rx-poss rx-poss-phone') && /class="pt pt-PG pc pc-/.test(poss) && /class="pt pt-G pc pc-/.test(ph) && !/rx-num| VAL</.test(poss.slice(0, poss.indexOf('</article>'))));
       assert.ok(!app.recapText(L, X, 'players').includes('Best guard'), "the text and the picture: a desktop's five");
       const above = ph.slice(ph.indexOf('Above his average'), ph.indexOf('</article>', ph.indexOf('Above his average')));
-      assert.match(above, /class="rx-num" data-tip="[^"]*over his[^"]*"><b>\+[\d.]+<\/b> VAL/, 'how far over his season, his line on hover');
+      assert.match(above, /<span data-tip="[^"]*over his[^"]*"><b>\+[\d.]+<\/b> VAL<\/span>/, 'how far over his season first, his season on hover');
       ui.recapView = 'all';
       // Fantasy teams: no player cards; bench regret, street clothes, best period, the closest win (a points league's
       // Best period is the top score)

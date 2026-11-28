@@ -259,7 +259,7 @@ async function sharePad(tall = 5000) {
 // view's rows (recapPlayerRows): { pair: [best, worst] } side by side, { pos: [players] } in one card
 async function shareCanvas(H) {
   const items = H.items, games = H.games || [];
-  const K = await sharePad(900 + sum(items.map(it => (it.pair ? 230 : it.pos ? 380 : it.p ? 400 : 340))) + games.length * 100);
+  const K = await sharePad(900 + sum(items.map(it => (it.pair ? 360 : it.pos ? 380 : it.p ? 400 : 340))) + games.length * 100);
   const { C, W, inner, ctx, font, text, round, clip, photo, lay, drawLay } = K;
   // (flags from flagcdn.com, which lets a canvas use them; one that won't load is left out)
   const flagIms = new Map(), codes = [...new Set(items.flatMap(it => (it.flags || []).flat()))], clubIms = new Map();
@@ -328,36 +328,43 @@ async function shareCanvas(H) {
 
   // A pair's short card (the page's standoutHalf): his photo on the left, the award (orange, a worst one gray), his name,
   // then his one number (orange, red below zero; a worst one white) and his fantasy team; no stat line
-  const halfH = 196, gap = 22, hw = (w - gap) / 2, hd = 96;
-  const half = (it, x, y, worst) => {
-    round(x, y, hw, halfH, 28, C.card);
-    photo(it.p, x + 28, y + (halfH - hd) / 2, hd);
-    const tx = x + 28 + hd + 26, tw = x + hw - 28 - tx;
-    font(20, 700, 2); text(fitText(ctx, it.label.toUpperCase(), tw), tx, y + 34, worst ? C.muted : C.accent);
-    font(36, 700, -0.5); text(fitText(ctx, shortName(it.p.name), tw), tx, y + 68, C.text);
-    const [v, u] = it.short || it.score;
-    font(32, 700); const vw = ctx.measureText(v).width;
-    text(v, tx, y + 124, isBelowZero(v) ? C.bad : worst ? C.text : C.accent);
-    font(24, 500); const uw = ctx.measureText(` ${u}`).width; text(` ${u}`, tx + vw, y + 131, C.muted);
-    font(24, 600); const room = tw - vw - uw - 18;
-    if (room > 60) text(fitText(ctx, fxTeamName(it.tid), room), tx + vw + uw + 18, y + 131, C.soft);
+  // A pair's card (the page's standoutHalf): his photo on the left; the award (orange, a worst one gray) and a week's
+  // games; his name and his fantasy team under it; his stat line, no value (above or below his average: how far first)
+  const gap = 22, hw = (w - gap) / 2, hd = 96;
+  const halfLay = it => {
+    const tw = hw - 28 - hd - 26 - 28;
+    const lead = it.short ? [{ v: it.short[0], k: it.short[1], hot: true }] : [];
+    const units = it.tiles ? statUnits([...lead, ...cardTiles(it.tiles, it.per)]) : [...statUnits(lead), ...wordUnits([[it.stats || '', '']])];
+    return { tw, lines: lay(units, tw, 24, 16) };
   };
-  const pair = (it, y) => { it.pair.forEach((x, i) => x && half(x, x0 + i * (hw + gap), y, i === 1)); return y + halfH; };
-  // the best at each position: one card, a column each (his photo, the position, his name, his number and team)
+  const half = (it, x, y, h, worst, L) => {
+    round(x, y, hw, h, 28, C.card);
+    photo(it.p, x + 28, y + (h - hd) / 2, hd);
+    const tx = x + 28 + hd + 26, tw = L.tw;
+    font(20, 700, 2); const lab = fitText(ctx, it.label.toUpperCase(), tw), lw = ctx.measureText(lab).width;
+    text(lab, tx, y + 30, worst ? C.muted : C.accent);
+    const per = it.tiles && it.per ? ` · ${it.per} G` : '';
+    if (per && lw + ctx.measureText(per).width <= tw) text(per, tx + lw, y + 30, C.muted);
+    font(34, 700, -0.5); text(fitText(ctx, shortName(it.p.name), tw), tx, y + 62, C.text);
+    font(24, 600); text(fitText(ctx, fxTeamName(it.tid), tw), tx, y + 106, C.soft);
+    drawLay(L.lines, tx, y + 146, 24, 34);
+  };
+  const pair = (it, y) => {
+    const Ls = it.pair.map(x => x && halfLay(x)), h = Math.max(...Ls.map(L => (L ? 146 + L.lines.length * 34 + 22 : 0)), hd + 56);
+    it.pair.forEach((x, i) => x && half(x, x0 + i * (hw + gap), y, h, i === 1, Ls[i]));
+    return y + h;
+  };
+  // the best at each position: one card, a column each (his photo, the position in its color, his name and team; no number)
   const posCard = (it, y) => {
-    const n = it.pos.length, cw = (w - 56) / n, h = 352, pd = 104;
+    const n = it.pos.length, cw = (w - 56) / n, h = 318, pd = 104;
     round(x0, y, w, h, 28, C.card);
     font(22, 700, 2); text('BEST AT EACH POSITION', x0 + 40, y + 32, C.accent);
     it.pos.forEach((x, i) => {
       const cx = x0 + 28 + cw * i + cw / 2, mw = cw - 24;
       photo(x.p, cx - pd / 2, y + 82, pd);
-      font(20, 700, 2); text(fitText(ctx, x.pos.toUpperCase(), mw), cx, y + 204, C.muted, 'center');
-      font(32, 700, -0.3); text(fitText(ctx, shortName(x.p.name), mw), cx, y + 234, C.text, 'center');
-      const [v, u] = x.score;
-      font(28, 700); const vw = ctx.measureText(v).width; font(22, 500); const uw = ctx.measureText(` ${u}`).width;
-      font(28, 700); text(v, cx - (vw + uw) / 2, y + 278, isBelowZero(v) ? C.bad : C.accent);
-      font(22, 500); text(` ${u}`, cx - (vw + uw) / 2 + vw, y + 283, C.muted);
-      font(22, 600); text(fitText(ctx, fxTeamName(x.tid), mw), cx, y + 316, C.soft, 'center');
+      font(22, 700, 1); text(fitText(ctx, x.pos, mw), cx, y + 202, slotInk(x.pos) || C.muted, 'center');
+      font(28, 700, -0.3); text(fitText(ctx, shortName(x.p.name), mw), cx, y + 234, C.text, 'center');
+      font(22, 600); text(fitText(ctx, fxTeamName(x.tid), mw), cx, y + 276, C.soft, 'center');
     });
     return y + h;
   };

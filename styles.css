@@ -604,33 +604,27 @@ label [data-photo], #detailBody [data-photo] { cursor: inherit; }
 .rx-pair { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; } /* (side by side on a phone too: each card stacks) */
 .rx-half { align-items: center; }
 .rx-half .rx-faces { margin: 0 0 0 14px; }
-.rx-half .rx-body { padding: 12px 12px; }
-.rx-half .rx-team { display: block; margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rx-num { flex: none; padding-right: 16px; font-size: .78rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; cursor: default; }
-.rx-num b { font-size: 1.05rem; font-weight: 700; color: var(--text); }
-.rx-num.pos-bad b { color: var(--bad); }
-.rx-pos { display: grid; gap: 12px 20px; margin-top: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); }
-.rx-poss-wide .rx-pos { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 12px; } /* basketball's five, a column each: photo, position, name, number, team */
-.rx-poss-wide .rx-pos-one { flex-direction: column; text-align: center; gap: 6px; }
-.rx-poss-wide .rx-pos-txt { width: 100%; }
-.rx-poss-wide .rx-pos-n .rx-num { display: block; padding: 0; }
+.rx-half .rx-body { padding: 12px 14px 12px 12px; }
+.rx-half .rx-stats { margin-top: 6px; }
+.rx-stats [data-tip] { cursor: default; }
+/* the best at each position: a column each, in one row (phones too) */
+.rx-pos { display: grid; gap: 8px; margin-top: 10px; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
+.rx-pos-one { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; text-align: center; }
+.rx-pos-k { margin-top: 2px; line-height: 1; }
+.rx-pos-n { max-width: 100%; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rx-pos-one .rx-team { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8rem; }
 .rx-poss-phone { display: none; }
 @media (max-width: 640px) { .rx-poss-wide { display: none; } .rx-poss-phone { display: flex; } } /* (as isPhone) */
-.rx-pos-one { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.rx-pos-txt { min-width: 0; }
-.rx-pos-k { font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-.rx-pos-n { font-weight: 700; white-space: nowrap; }
-.rx-pos-n .rx-num { padding: 0 0 0 4px; }
-.rx-pos-one .rx-team { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .82rem; }
 @media (max-width: 560px) {
   .rx-pair { gap: 8px; }
   .rx-half { flex-direction: column; align-items: stretch; }
   .rx-half .rx-faces { margin: 12px 0 0 12px; }
-  .rx-half .rx-body { padding: 6px 12px 0; }
+  .rx-half .rx-body { padding: 6px 12px 12px; }
   .rx-half .rx-award { white-space: normal; }
-  .rx-half .rx-name { font-size: 1rem; }
+  .rx-half .rx-name { display: block; font-size: 1rem; }
   .rx-half .rx-name .pname { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
-  .rx-half .rx-num { padding: 4px 12px 12px; }
+  .rx-half .rx-team { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rx-half .rx-stats { gap: 0 8px; font-size: .76rem; }
 }
 .rx-faces > .hs { outline: 3px solid var(--surface); }
 .rx-faces > .hs + .hs { margin-left: -10px; }
