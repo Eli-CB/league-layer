@@ -30,7 +30,9 @@ test('weekly recap: every final of a finished week, the standouts, and a message
     assert.ok(X.mvpNext.length === 4 && X.mvpNext.every((x, i) => x !== X.mvp && x.v <= (i ? X.mvpNext[i - 1].v : X.mvp.v)), 'the next four best');
     assert.ok(X.brickNext.length === 4 && X.brickNext.every(x => x !== X.brick && x.line.gp1 >= 2 && x.v / x.line.gp1 >= X.brick.v / X.brick.line.gp1), 'the next four worst');
     assert.equal((html.match(/class="rx-next-faces"/g) || []).length, 2);
-    assert.match(html, new RegExp(`data-tip="2nd: ${app.esc(app.esc(X.mvpNext[0].p.name))}, [^"]*: [\\d.]+ VAL, \\d G"><span class="hs`));
+    assert.match(html, new RegExp(`data-tip="2nd: ${app.esc(app.esc(X.mvpNext[0].p.name))}, [^"]*: [\\d.]+ VAL, \\d G" style="z-index:4"><span class="hs`));
+    // 2nd on top of 3rd and so on (the owner's ask)
+    assert.ok(html.includes('style="z-index:4"') && html.includes('style="z-index:1"'), '2nd on top');
     // Combined: the highlights (the owner's picks, Nov 28, 2026): the Best period beside the Worst period, the
     // Game of the period beside the Worst game, then the bench regret, the closest win and the category king; the best and
     // worst team as their all-play records in the results

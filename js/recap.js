@@ -429,7 +429,8 @@ function standoutLead(x) {
   const raw = nbaById.get(x.p.nbaId), photo = raw ? playerPhoto(raw, 'rx-ph') : headshot(x.p, 64);
   const stats = x.tiles ? tileSpans(lineSpans(x)) : `<span class="rx-words">${esc(x.stats)}</span>`;
   const next = (x.next || []).length ? `<div class="rx-next"><span class="rx-next-k">${ordinal(2)}–${ordinal(x.next.length + 1)}</span><span class="rx-next-faces">${
-    x.next.map(n => `<span data-tip="${esc(esc(n.tip))}">${headshot(n.p, hsPx(30, 28))}</span>`).join('')}</span></div>` : '';
+    // (2nd on top of 3rd and so on, the owner's ask: each a layer above the next)
+    x.next.map((n, i) => `<span data-tip="${esc(esc(n.tip))}" style="z-index:${x.next.length - i}">${headshot(n.p, hsPx(30, 28))}</span>`).join('')}</span></div>` : '';
   // (on a desktop the small photos sit right of the award, so the words fit the big photo's height; on a phone, last)
   return `<article class="rx-card rx-half rx-lead"><div class="rx-body">${photo}<div class="rx-ltxt"><div class="rx-ltop">`
     + `<div class="rx-label"><span class="rx-award">${x.label}</span>${x.tiles && x.per ? ` <span class="rx-per">· ${x.per} G</span>` : ''}</div>${next}</div>`

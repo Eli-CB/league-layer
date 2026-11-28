@@ -617,7 +617,7 @@ label [data-photo], #detailBody [data-photo] { cursor: inherit; }
 .rx-ltop .rx-next-k { display: none; } /* (a desktop's: each small photo's tip says its place) */
 .rx-next-k { white-space: nowrap; font-size: .66rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .rx-next-faces { display: flex; }
-.rx-next-faces > span { display: flex; cursor: pointer; }
+.rx-next-faces > span { position: relative; display: flex; cursor: pointer; }
 .rx-next-faces > span + span { margin-left: -8px; }
 .rx-next-faces .hs { outline: 2px solid var(--surface); }
 @media (max-width: 560px) {

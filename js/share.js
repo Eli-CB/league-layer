@@ -372,7 +372,8 @@ async function shareCanvas(H) {
     if (next.length) {
       ty += 20; font(18, 700, 2); const k = `${ordinal(2)}–${ordinal(next.length + 1)}`.toUpperCase(), kw = ctx.measureText(k).width;
       text(k, x + pad, ty + nd / 2 - 9, C.muted);
-      next.forEach((n, i) => photo(n.p, x + pad + kw + 16 + i * (nd - 14), ty, nd, C.card));
+      // (drawn from 5th back to 2nd, so 2nd is on top: the owner's ask)
+      next.map((n, i) => [n, i]).reverse().forEach(([n, i]) => photo(n.p, x + pad + kw + 16 + i * (nd - 14), ty, nd, C.card));
     }
   };
   const pair = (it, y) => {
