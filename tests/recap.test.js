@@ -168,6 +168,10 @@ test('the recap\'s views: Combined as before, Players the player awards, Fantasy
         // Worst period: the all-play record that would have beaten the fewest teams, not the best one's team
         const worst = T.find(x => x.label === 'Worst period'), recs = Object.values(X.rank.rec), low = Math.min(...recs.map(a => a.w + a.t / 2));
         assert.ok(worst && X.allPlayWorst.w + X.allPlayWorst.t / 2 === low && X.allPlayWorst.tid !== X.allPlay.tid && /would have beaten (only \d+ of \d+ teams|no other team)/.test(worst.text), worst && worst.text);
+        // Category king: the team ahead of every other in its category, by the most against that category's spread
+        const k = X.king, kc = T.find(x => x.label === 'Category king');
+        assert.ok(k && kc && kc.text.includes(k.c.label) && (k.c.neg ? k.v < k.next : k.v > k.next), kc && kc.text);
+        assert.match(kc.text, /(had|shot) (the fewest \S+, )?[\d.]+ (\S+ )?[\d.]+ (more|fewer|better) than the next team \([\d.]+\)$/);
       }
       else assert.ok(T.find(x => x.label === 'Best period').text.includes(`${app.fmtFp(Math.max(...Object.values(X.rank.score)))}, the most in the league`));
       // the toggle, the view kept, the Players view without the results; the share follows the view

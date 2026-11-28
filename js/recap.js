@@ -163,7 +163,7 @@ function buildRecap(L, P, period) {
   // A category league's: the fewest categories apart, then the one whose tightest category won was closest (the owner's
   // ask, Nov 28, 2026: "won STL by 1"): each gap measured against how far apart that category's totals were across the
   // league that period (its standard deviation), so 1 STL and 5 PTS compare fairly. tight: { c, x, y } that category
-  let nearest;
+  let nearest, king = null;
   if (isPoints()) nearest = best(decided, g => -g.margin);
   else {
     const cats = scoreCats(), val = (s, c) => (c.pct ? (s[c.att] ? s[c.made] / s[c.att] : null) : lineStat(s, c.key));
@@ -171,6 +171,16 @@ function buildRecap(L, P, period) {
       const xs = R.map(S => val(S.tot, c)).filter(v => v != null), m = sum(xs) / (xs.length || 1);
       return Math.sqrt(sum(xs.map(v => (v - m) ** 2)) / (xs.length || 1));
     });
+    // Category king (the owner's pick, Nov 28, 2026): the team furthest ahead of every other in one category, its lead
+    // over the next team measured against that category's spread (the fewest in one that counts against you: TO)
+    if (R.length > 2) {
+      king = best(cats.flatMap((c, i) => {
+        const vals = sortDesc(R.map(S => ({ tid: S.tid, v: val(S.tot, c) })).filter(x => x.v != null), x => (c.neg ? -x.v : x.v));
+        if (vals.length < 3 || !spread[i]) return [];
+        const lead = Math.abs(vals[0].v - vals[1].v);
+        return lead > 1e-9 ? [{ c, tid: vals[0].tid, v: vals[0].v, next: vals[1].v, z: lead / spread[i] }] : [];
+      }), k => k.z);
+    }
     const tight = g => {
       let out = null;
       cats.forEach((c, i) => {
@@ -191,7 +201,7 @@ function buildRecap(L, P, period) {
   return {
     ...pointsBits, est,
     above, below, atPos, atPosPhone,
-    nearest: est ? null : nearest, topScore: est ? null : topScore, lowScore: est ? null : lowScore,
+    nearest: est ? null : nearest, king, topScore: est ? null : topScore, lowScore: est ? null : lowScore,
     goalie: goalie && goalie !== mvp ? goalie : null,
     hats: isHockey() ? single.filter(x => !isGoalie(x.line) && lineStat(x.line, 'g') >= 3) : [],
     defense: defense && defense !== mvp ? defense : null,
@@ -230,9 +240,12 @@ const scoreLine = sc => (sc.est ? '≈ ' : '') + (isPoints() ? `${fmtFp(sc.me)}�
 const RECAP_VIEWS = [
   ['all', 'Combined', '', ['mvp', 'goalie', 'defense', 'game', 'brick', 'dud', 'missed', 'regret', 'hats', 'carry', 'unlucky', 'lucky', 'close', 'allPlay']],
   ['players', 'Players', 'PLAYER ', ['mvp', 'brick', 'game', 'dud', 'above', 'below', 'atPos', 'goalie', 'defense', 'hats']],
-  ['teams', 'Fantasy teams', 'TEAM ', ['regret', 'missed', 'bestTeam', 'worstTeam', 'nearest', 'carry', 'unlucky', 'lucky']],
+  ['teams', 'Fantasy teams', 'TEAM ', ['regret', 'missed', 'bestTeam', 'worstTeam', 'nearest', 'king', 'carry', 'unlucky', 'lucky']],
 ];
 const recapView = v => RECAP_VIEWS.find(r => r[0] === v) || RECAP_VIEWS[0];
+
+// a category's number as the recap writes it: a percentage ".482", a count "14" (or "7.5")
+const catNum = (v, c) => (c.pct ? v.toFixed(3).replace(/^0/, '') : fmt(v, Math.abs(v - Math.round(v)) < 1e-6 ? 0 : 1));
 
 // The standouts as { label, html, text for sharing } (no emoji, the owner's ask); a player's instead { label, text, p, tid,
 // stats (his line in words), tiles (lineTiles), per (the games a week's line is a game of), score: [value or points, unit],
@@ -343,10 +356,19 @@ function recapItems(X, view = 'all', keys = null) {
       const g = X.nearest, m = g.margin;
       const by = isPoints() ? `by ${fmt(m, m < 1 ? 2 : 1)}` : `by ${m} ${m === 1 ? 'category' : 'categories'}`;
       // its tightest category won: "Closest category: STL by 1 (9–8)", ".482–.479" a percentage's
-      const t = g.tight, num = (v, c) => (c.pct ? v.toFixed(3).replace(/^0/, '') : fmt(v, Math.abs(v - Math.round(v)) < 1e-6 ? 0 : 1));
-      const close = t ? `Closest category: ${t.c.label} by ${num(Math.abs(t.x - t.y), t.c)} (${num(t.x, t.c)}–${num(t.y, t.c)})` : '';
+      const t = g.tight;
+      const close = t ? `Closest category: ${t.c.label} by ${catNum(Math.abs(t.x - t.y), t.c)} (${catNum(t.x, t.c)}–${catNum(t.y, t.c)})` : '';
       return it('Closest win', `<b>${teamLink(g.a)}</b> beat ${teamLink(g.b)} ${scoreLine(g.sc)}, ${by}`,
         `${team(g.a)} beat ${team(g.b)} ${scoreLine(g.sc)}, ${by}${close ? `. ${close}` : ''}`, close ? { aside: esc(close) } : {});
+    },
+    // "had 38 BLK, 14 more than the next team (24)"; TO: "the fewest TO, 18, 6 fewer than the next team (24)"
+    king: () => {
+      if (!X.king) return null;
+      const k = X.king, c = k.c, gap = catNum(Math.abs(k.v - k.next), c);
+      const said = c.neg ? `had the fewest ${c.label}, ${catNum(k.v, c)}, ${gap} fewer than the next team (${catNum(k.next, c)})`
+        : c.pct ? `shot ${catNum(k.v, c)} ${c.label}, ${gap} better than the next team (${catNum(k.next, c)})`
+        : `had ${catNum(k.v, c)} ${c.label}, ${gap} more than the next team (${catNum(k.next, c)})`;
+      return it('Category king', `<b>${teamLink(k.tid)}</b> ${said}`, `${team(k.tid)} ${said}`);
     },
   };
   return (keys || recapView(view)[3]).flatMap(k => [].concat(make[k]() || []).map(x => ({ key: k, ...x })));
