@@ -388,13 +388,7 @@ async function shareCanvas(H) {
     text(sc, W / 2, y + 26, C.accent, 'center');
     // a team's name cut to fit, its badge (Best, Worst) kept whole on the outer edge
     const side = (tid, left, weight, color) => {
-      const k = H.mark ? H.mark(tid) : '', edge = left ? x0 + 32 : x0 + w - 32;
-      font(17, 700, 1.5);
-      const label = k ? RECAP_MARK[k].toUpperCase() : '', bw = k ? ctx.measureText(label).width + 24 : 0, room = bw ? bw + 12 : 0;
-      if (k) {
-        const ink = k === 'top' ? C.good : C.bad, bx = left ? edge : edge - bw;
-        round(bx, y + 26, bw, 32, 16, hexA(ink, 0.16)); text(label, bx + bw / 2, y + 34, ink, 'center');
-      }
+      const k = H.mark ? H.mark(tid) : '', edge = left ? x0 + 32 : x0 + w - 32, room = 0; // (no Best / Worst badges: the owner's ask)
       // (the best and worst team's all-play record by its name, on the inner side, green or red: "(9-0)")
       const rec = H.rec ? H.rec(tid) : '';
       font(30, 700); const rw = rec ? ctx.measureText(rec).width + 12 : 0;

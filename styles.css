@@ -568,11 +568,6 @@ label [data-photo], #detailBody [data-photo] { cursor: inherit; }
 .rc-final .rc-t.won { font-weight: 800; }
 .rc-score { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; padding: 3px 12px; border-radius: 999px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); }
 /* the week's top and bottom team: a badge on the row's outer edge */
-.rc-badge { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: .66rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; vertical-align: 1px; cursor: default; }
-.rc-t:first-child .rc-badge { margin-right: 6px; }
-.rc-t:last-child .rc-badge { margin-left: 6px; }
-.rc-badge.rc-top { background: var(--good-soft); color: var(--good); }
-.rc-badge.rc-bottom { background: var(--bad-soft); color: var(--bad); }
 .rc-rec { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; cursor: default; } /* the best and worst team's all-play record */
 .rc-t:first-child .rc-rec { margin-left: 6px; }
 .rc-t:last-child .rc-rec { margin-right: 6px; }

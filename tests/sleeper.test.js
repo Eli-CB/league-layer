@@ -297,8 +297,6 @@ test('Sleeper recap and awards: one counted game per starter', () => asSleeper(a
     assert.ok(!html.includes('Game of the period') && html.includes('Player of the period'));
     assert.ok(X.missed.every(x => x.games === 1 && x.sched === 1), 'Street clothes: a start without any game');
     if (X.missed.length) assert.ok(app.recapItems(X, 'teams').some(x => x.text.includes('started without playing a game')));
-    // a points period's Best period is its top score (the Fantasy teams view's; the share text and the image come from the same list)
-    assert.ok(app.recapText(L, X, 'teams').includes('Best period: ') && app.recapText(L, X, 'teams').includes(', the most in the league'));
     // the results crown the week's top score and mark the lowest
     const scores = Object.entries(X.rank.score), hi = Math.max(...scores.map(s => s[1])), lo = Math.min(...scores.map(s => s[1]));
     assert.deepEqual(Array.from(X.rank.top, String), scores.filter(s => s[1] === hi).map(s => s[0]));
@@ -315,12 +313,9 @@ test('Sleeper recap and awards: one counted game per starter', () => asSleeper(a
     assert.ok(X.carry && X.carry.share >= 0.2 && X.carry.pts < X.carry.of, "Carried: a fifth or more of his team's points");
     assert.ok(app.recapItems(X, 'teams').some(x => x.label === 'Carried'));
     assert.ok(!X.goalie && !X.hats.length && !X.defense, 'no hockey or football items in basketball');
-    // the Fantasy teams view: a points period's Best period is its top score, and the closest win at any margin; the
-    // Players view: one game a period, so above or below his season on that game (no Worst period)
-    const T = app.recapItems(X, 'teams'), best = T.find(x => x.label === 'Best period'), close = T.find(x => x.label === 'Closest win');
-    assert.ok(best && best.text.endsWith(`scored ${app.fmtFp(hi)}, the most in the league`), best && best.text);
-    const worst = T.find(x => x.label === 'Worst period');
-    assert.ok(worst && worst.text.endsWith(`scored ${app.fmtFp(lo)}, the fewest in the league`), worst && worst.text);
+    // the Fantasy teams view: the closest win at any margin; the Players view: one game a period, so above or below his
+    // season on that game (no Worst period)
+    const T = app.recapItems(X, 'teams'), close = T.find(x => x.label === 'Closest win');
     assert.ok(close && X.nearest.margin === tight.margin && /, by [\d.]+$/.test(close.text), close && close.text);
     const Pl = app.recapItems(X, 'players');
     assert.ok(Pl.every(x => x.p) && !Pl.some(x => x.label === 'Worst period') && (X.above || X.below));
@@ -439,8 +434,8 @@ test("Sleeper basketball: weeks before the site saw one end are estimates, marke
       assert.ok(X.games.every(g => L.results[1][g.a] === 'W' && g.won && g.sc.est && app.scoreLine(g.sc).startsWith('≈')), "Sleeper's winners, scores marked");
       const flipped = X.games.find(g => g.a === flipWin);
       assert.ok(flipped && flipped.sc.me < flipped.sc.opp, 'the winner as Sleeper has it, though the lineups give him less');
-      assert.ok(!X.unlucky && !X.lucky && !X.carry && !X.regret && !X.rank && !X.nearest && !X.topScore, 'nothing that hangs on an estimated score');
-      assert.ok(html.includes('≈ estimated') && !html.includes('rc-badge'));
+      assert.ok(!X.unlucky && !X.lucky && !X.carry && !X.regret && !X.rank && !X.nearest, 'nothing that hangs on an estimated score');
+      assert.ok(html.includes('≈ estimated') && !html.includes('rc-rec'));
       // the finished-week card: Sleeper's result, no bench swaps
       app.get('ui').tab = 'week';
       const card = await onDay('2026-11-03', () => app.pastWeekCard('2026-10-20'));

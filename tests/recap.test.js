@@ -52,20 +52,18 @@ test('weekly recap: every final of a finished week, the standouts, and a message
     assert.ok(X.missed.every(x => x.games > 0 && x.games <= x.sched));
     if (X.missed.length) assert.ok(teams.includes('Street clothes') && teams.includes('while starting'));
     if (X.regret) assert.ok(X.regret.up > 0, 'a bench regret changes a result');
-    assert.ok(X.allPlay.w + X.allPlay.l + X.allPlay.t === L.teams.length - 1);
-    // the results crown the week's best all-play record and mark the worst, every team tied included
+    // the results mark the week's best all-play record and the worst, every team tied included
     const recs = Object.values(X.rank.rec), vals = recs.map(a => a.w + a.t / 2);
+    assert.ok(recs.every(a => a.w + a.l + a.t === L.teams.length - 1), 'against every other team');
     assert.deepEqual(Array.from(X.rank.top, String).sort(), recs.filter(a => a.w + a.t / 2 === Math.max(...vals)).map(a => String(a.tid)).sort());
     assert.deepEqual(Array.from(X.rank.bottom, String).sort(), recs.filter(a => a.w + a.t / 2 === Math.min(...vals)).map(a => String(a.tid)).sort());
-    assert.ok(X.rank.top.includes(X.allPlay.tid), 'Best period is the crowned one');
     const results = html.split('class="rc-finals"')[1];
-    assert.equal((results.match(/class="rc-badge rc-top"[^>]*>Best</g) || []).length, X.rank.top.length);
-    assert.equal((results.match(/class="rc-badge rc-bottom"[^>]*>Worst</g) || []).length, X.rank.bottom.length);
+    // no Best / Worst badges and no Best or Worst period cards (the owner's ask, Nov 28, 2026): the records say it
+    assert.ok(!every.includes('rc-badge') && !every.includes('rx-award">Best period') && !every.includes('rx-note"><div class="rx-body"><div class="rx-label"><span class="rx-award">Worst period'), 'no badges, no team period cards');
     assert.match(results, /title="Best period in the league: \d+-\d+(-\d+)? against every other team"/);
-    for (const label of ['Player of the period', 'Game of the period', 'Best period']) assert.ok(every.includes(label), label);
+    for (const label of ['Player of the period', 'Game of the period']) assert.ok(every.includes(label), label);
     const words = L.teams.reduce((t, tm) => t.split(app.esc(tm.name)).join(' '), every.replace(/<[^>]+>/g, ' ')); // (not a team's name: "BYE WEEK")
     assert.ok(!/\bweek/i.test(words) && !/\bweek/i.test(app.get('INFO').recap.join(' ')), 'the recap says period, never week (the owner\'s ask)');
-    assert.match(teams, /would have beaten (every other team|\d+ of \d+ teams)/, 'Best period counts teams beaten, not categories');
     // the best and worst team's all-play record by its name, green and red, on every view with the results
     for (const [k, ids] of [['top', X.rank.top], ['bottom', X.rank.bottom]]) for (const tid of ids) {
       const a = X.rank.rec[tid], r = `(${a.w}-${a.l}${a.t ? `-${a.t}` : ''})`;
@@ -108,7 +106,7 @@ test('the recap\'s views: Combined the highlights, Players the player awards, Fa
       assert.ok(X, `${id}: a recap`);
       const labels = v => app.recapItems(X, v).map(x => x.label);
       // Combined: the highlights, nothing else
-      assert.ok(!labels('all').some(l => /average|Best (PG|SG|SF|PF|C|G|F)$|Street|Best period|Category king.*Category king/.test(l)), labels('all').join());
+      assert.ok(!labels('all').some(l => /average|Best (PG|SG|SF|PF|C|G|F)$|Street|Best period/.test(l)), labels('all').join());
       // Players: player awards only, each a player's card; the period's best and worst, above and below his season, a position's best
       const P = app.recapItems(X, 'players');
       assert.ok(P.length && P.every(x => x.p), 'every Players award is a player');
@@ -165,11 +163,11 @@ test('the recap\'s views: Combined the highlights, Players the player awards, Fa
       const above = ph.slice(ph.indexOf('Above his average'), ph.indexOf('</article>', ph.indexOf('Above his average')));
       assert.match(above, /<span data-tip="[^"]*over his[^"]*"><b>\+[\d.]+<\/b> VAL<\/span>/, 'how far over his season first, his season on hover');
       ui.recapView = 'all';
-      // Fantasy teams: no player cards; bench regret, street clothes, best period, the closest win (a points league's
-      // Best period is the top score)
+      // Fantasy teams: no player cards; bench regret, street clothes, the closest win, the category king (no Best or Worst
+      // period: the results' records say it)
       const T = app.recapItems(X, 'teams');
       assert.ok(T.every(x => !x.p), 'no player cards');
-      assert.ok(labels('teams').includes('Best period') && labels('teams').includes('Closest win'), labels('teams').join());
+      assert.ok(labels('teams').includes('Closest win') && !labels('teams').some(l => /period$/.test(l)), labels('teams').join());
       const close = T.find(x => x.label === 'Closest win');
       assert.ok(X.games.filter(g => g.won && g.margin > 0).every(g => g.margin >= X.nearest.margin));
       if (!app.isPoints()) {
@@ -178,15 +176,11 @@ test('the recap\'s views: Combined the highlights, Players the player awards, Fa
         assert.match(close.text, /, by \d+ categor(y|ies)\. Closest category: \S+ by [\d.]+ \([\d.]+–[\d.]+\)$/);
         const t = X.nearest.tight;
         assert.ok(t && (t.c.neg ? t.x < t.y : t.x > t.y) && close.aside.startsWith('Closest category: '), close.aside);
-        // Worst period: the all-play record that would have beaten the fewest teams, not the best one's team
-        const worst = T.find(x => x.label === 'Worst period'), recs = Object.values(X.rank.rec), low = Math.min(...recs.map(a => a.w + a.t / 2));
-        assert.ok(worst && X.allPlayWorst.w + X.allPlayWorst.t / 2 === low && X.allPlayWorst.tid !== X.allPlay.tid && /would have beaten (only \d+ of \d+ teams|no other team)/.test(worst.text), worst && worst.text);
         // Category king: the team ahead of every other in its category, by the most against that category's spread
         const k = X.king, kc = T.find(x => x.label === 'Category king');
         assert.ok(k && kc && kc.text.includes(k.c.label) && (k.c.neg ? k.v < k.next : k.v > k.next), kc && kc.text);
         assert.match(kc.text, /(had|shot) (the fewest \S+, )?[\d.]+ (\S+ )?[\d.]+ (more|fewer|better) than the next team \([\d.]+\)$/);
       }
-      else assert.ok(T.find(x => x.label === 'Best period').text.includes(`${app.fmtFp(Math.max(...Object.values(X.rank.score)))}, the most in the league`));
       // the toggle, the view kept, the Players view without the results; the share follows the view
       assert.match(app.viewRecap(), /aria-label="Recap view"[^]*data-view="all" aria-pressed="true"/);
       for (const [v, results] of [['players', false], ['teams', true]]) {

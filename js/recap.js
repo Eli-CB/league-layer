@@ -190,15 +190,11 @@ function buildRecap(L, P, period) {
     };
     nearest = best(decided.map(g => ({ ...g, tight: tight(g) })), g => -g.margin - (g.tight ? Math.min(g.tight.z, 9) / 10 : 1));
   }
-  const score = new Map(R.map(S => [S.tid, lineFp(S.tot)]));
-  const topScore = isPoints() && R.length > 2 ? best(R.map(S => ({ tid: S.tid, pts: score.get(S.tid) })), s => s.pts) : null;
-  // the Fantasy teams view's Worst period: the fewest points, or the worst all-play record (never the best one's team)
-  const lowScore = isPoints() && R.length > 2 ? best(R.map(S => ({ tid: S.tid, pts: score.get(S.tid) })), s => -s.pts) : null;
   if (est) { pointsBits = {}; regret = null; rank = null; }
   return {
     ...pointsBits, est,
     above, below, atPos, atPosPhone,
-    nearest: est ? null : nearest, king, topScore: est ? null : topScore, lowScore: est ? null : lowScore,
+    nearest: est ? null : nearest, king,
     goalie: goalie && goalie !== mvp ? goalie : null,
     hats: isHockey() ? single.filter(x => !isGoalie(x.line) && lineStat(x.line, 'g') >= 3) : [],
     defense: defense && defense !== mvp ? defense : null,
@@ -211,17 +207,14 @@ function buildRecap(L, P, period) {
     // the most games missed; a tie lists up to three (the ones whose team played least first) and counts the rest
     missed: most ? missedBy.filter(x => x.games === most).sort((a, b) => a.sched - b.sched) : [],
     regret,
-    allPlay: best(allPlay, x => x.w + x.t / 2),
-    allPlayWorst: best(allPlay, x => -(x.w + x.t / 2)),
     teams: R.length,
     rank,
   };
 }
 
-// The week's top and bottom team in the results (and the picture's): 'top', 'bottom' or '' (a badge, Best or Worst: no
-// emoji in the recap, the owner's ask), and why, for its tooltip
+// The week's top and bottom team in the results (and the picture's): 'top', 'bottom' or '' (their records green and red,
+// recapRecord; no badges, the owner's ask, Nov 28, 2026), and why, for its tooltip
 const recapMark = (X, tid) => (!X.rank ? '' : X.rank.top.includes(tid) ? 'top' : X.rank.bottom.includes(tid) ? 'bottom' : '');
-const RECAP_MARK = { top: 'Best', bottom: 'Worst' }; // (the owner's words)
 function recapMarkTip(X, tid) {
   const top = X.rank.top.includes(tid);
   if (isPoints()) return `${top ? 'Most' : 'Fewest'} points this period: ${fmtFp(X.rank.score[tid])}`;
@@ -230,7 +223,7 @@ function recapMarkTip(X, tid) {
 }
 
 // The period's best and worst team's all-play record, beside its name in the results, green or red (the owner's ask,
-// Nov 28, 2026: in place of Combined's Best and Worst period): "(9-0)", "(1-7-1)"; '' for any other team
+// Nov 28, 2026: in place of the Best and Worst period cards and the Best / Worst badges): "(9-0)", "(1-7-1)"; '' for any other team
 const recapRecord = (X, tid) => { const a = recapMark(X, tid) && X.rank.rec[tid]; return a ? `(${a.w}-${a.l}${a.t ? `-${a.t}` : ''})` : ''; };
 
 // (≈: a Sleeper week the site could only estimate, buildRecap)
@@ -238,12 +231,12 @@ const scoreLine = sc => (sc.est ? '≈ ' : '') + (isPoints() ? `${fmtFp(sc.me)}�
 
 // The Recap's three views (the owner's ask, Nov 28, 2026): Combined, the highlights (the owner's picks: the Player of the
 // period beside the Worst period, the Game of the period beside the Worst game, the bench regret, the closest win, the
-// category king; the best and worst team as their all-play records in the results, recapRecord); Players, the player
-// awards; Fantasy teams, the team ones. [key, button, the picture's kicker word, the awards in order (recapItems)]
+// category king); Players, the player awards; Fantasy teams, the team ones. The best and worst team: their all-play
+// records in the results (recapRecord), no cards. [key, button, the picture's kicker word, the awards in order (recapItems)]
 const RECAP_VIEWS = [
   ['all', 'Combined', '', ['mvp', 'brick', 'game', 'dud', 'regret', 'nearest', 'king']],
   ['players', 'Players', 'PLAYER ', ['mvp', 'brick', 'game', 'dud', 'above', 'below', 'atPos', 'goalie', 'defense', 'hats']],
-  ['teams', 'Fantasy teams', 'TEAM ', ['regret', 'missed', 'bestTeam', 'worstTeam', 'nearest', 'king', 'carry', 'unlucky', 'lucky']],
+  ['teams', 'Fantasy teams', 'TEAM ', ['regret', 'missed', 'nearest', 'king', 'carry', 'unlucky', 'lucky']],
 ];
 const recapView = v => RECAP_VIEWS.find(r => r[0] === v) || RECAP_VIEWS[0];
 
@@ -319,34 +312,6 @@ function recapItems(X, view = 'all', keys = null) {
       if (!X.lucky) return null;
       const g = X.lucky, said = `won with ${fmtFp(g.sc.me)}, the ${g.place === X.teams ? 'fewest' : ordinal(g.place) + ' most'} in the league`;
       return it('Lucky win', `<b>${teamLink(g.a)}</b> ${said}, over ${teamLink(g.b)} ${final(g)}`, `${team(g.a)} ${said}, over ${team(g.b)} ${final(g)}`);
-    },
-    // Best period: a category week is hard to read from the finals (Combined has only this one); a points week's is its
-    // top score, told in the Fantasy teams view (bestTeam)
-    allPlay: () => {
-      if (!X.allPlay || X.teams <= 2 || isPoints()) return null;
-      // matchups won against every other team's week, not categories
-      const a = X.allPlay, n = X.teams - 1;
-      const beat = `${a.w === n ? `every other team (${n} of ${n})` : `${a.w} of ${n} teams`}${a.t ? `, tied ${a.t}` : ''}`;
-      return it('Best period', `<b>${teamLink(a.tid)}</b> would have beaten ${beat}`, `${team(a.tid)} would have beaten ${beat}`);
-    },
-    bestTeam: () => {
-      if (!isPoints()) return make.allPlay();
-      if (!X.topScore) return null;
-      const said = `scored ${fmtFp(X.topScore.pts)}, the most in the league`;
-      return it('Best period', `<b>${teamLink(X.topScore.tid)}</b> ${said}`, `${team(X.topScore.tid)} ${said}`);
-    },
-    // the bottom of it (the owner's ask, Nov 28, 2026): the fewest points, or the period that would have beaten the fewest
-    worstTeam: () => {
-      if (isPoints()) {
-        if (!X.lowScore || (X.topScore && X.lowScore.tid === X.topScore.tid)) return null;
-        const said = `scored ${fmtFp(X.lowScore.pts)}, the fewest in the league`;
-        return it('Worst period', `<b>${teamLink(X.lowScore.tid)}</b> ${said}`, `${team(X.lowScore.tid)} ${said}`);
-      }
-      const a = X.allPlayWorst, n = X.teams - 1;
-      if (!a || X.teams <= 2 || (X.allPlay && a.tid === X.allPlay.tid)) return null;
-      const beat = a.w ? `only ${a.w} of ${n} teams` : 'no other team';
-      const said = `would have beaten ${beat}${a.t ? `, tied ${a.t}` : ''}`;
-      return it('Worst period', `<b>${teamLink(a.tid)}</b> ${said}`, `${team(a.tid)} ${said}`);
     },
     // the closest final that had a winner, any margin
     nearest: () => {
@@ -492,10 +457,9 @@ function viewRecap() {
   const picker = done.length > 1 ? stepper('recap-step', 'period', `<select class="ctx-team" data-change="recap-week" aria-label="Period">${done.map(p => `<option value="${p.n}" ${p.n === period.n ? 'selected' : ''}>Period ${p.n}</option>`).join('')}</select>`,
     { first: period.n === done[0].n, last: period.n === done[done.length - 1].n }) : '';
   // the finals, the week's top and bottom teams marked on the row's outer edge (before the left team, after the right)
-  const mark = tid => { const k = recapMark(X, tid); return k ? `<span class="rc-badge rc-${k}" title="${esc(recapMarkTip(X, tid))}">${RECAP_MARK[k]}</span>` : ''; };
   // (and its all-play record by the name, on the inner side: recapRecord)
   const rec = tid => { const r = recapRecord(X, tid); return r ? `<span class="rc-rec rc-${recapMark(X, tid)}" title="${esc(recapMarkTip(X, tid))}">${r}</span>` : ''; };
-  const finals = X.games.map(g => `<li class="rc-final${g.a === me || g.b === me ? ' me' : ''}"><span class="rc-t${g.won ? ' won' : ''}">${mark(g.a)}${teamLink(g.a)}${rec(g.a)}</span><span class="rc-score">${scoreLine(g.sc)}</span><span class="rc-t">${rec(g.b)}${teamLink(g.b)}${mark(g.b)}</span></li>`).join('');
+  const finals = X.games.map(g => `<li class="rc-final${g.a === me || g.b === me ? ' me' : ''}"><span class="rc-t${g.won ? ' won' : ''}">${teamLink(g.a)}${rec(g.a)}</span><span class="rc-score">${scoreLine(g.sc)}</span><span class="rc-t">${rec(g.b)}${teamLink(g.b)}</span></li>`).join('');
   // Combined, Players or Fantasy teams (RECAP_VIEWS), where the title was (the owner's ask: the picker says the period;
   // the title stays for screen readers), the picker centered (rx-head); the Players view leaves out the results
   const view = recapView(ui.recapView)[0];
