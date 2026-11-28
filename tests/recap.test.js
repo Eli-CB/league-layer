@@ -159,7 +159,16 @@ test('the recap\'s views: Combined as before, Players the player awards, Fantasy
       assert.ok(labels('teams').includes('Best period') && labels('teams').includes('Closest win'), labels('teams').join());
       const close = T.find(x => x.label === 'Closest win');
       assert.ok(X.games.filter(g => g.won && g.margin > 0).every(g => g.margin >= X.nearest.margin));
-      if (!app.isPoints()) assert.match(close.text, /, by \d+ categor(y|ies)$/);
+      if (!app.isPoints()) {
+        // its tightest category, one the winner won (the owner's ask: "won STL by 1"), and of the games as close in
+        // categories, the one whose tightest category was tightest
+        assert.match(close.text, /, by \d+ categor(y|ies)\. Closest category: \S+ by [\d.]+ \([\d.]+–[\d.]+\)$/);
+        const t = X.nearest.tight;
+        assert.ok(t && (t.c.neg ? t.x < t.y : t.x > t.y) && close.aside.startsWith('Closest category: '), close.aside);
+        // Worst period: the all-play record that would have beaten the fewest teams, not the best one's team
+        const worst = T.find(x => x.label === 'Worst period'), recs = Object.values(X.rank.rec), low = Math.min(...recs.map(a => a.w + a.t / 2));
+        assert.ok(worst && X.allPlayWorst.w + X.allPlayWorst.t / 2 === low && X.allPlayWorst.tid !== X.allPlay.tid && /would have beaten (only \d+ of \d+ teams|no other team)/.test(worst.text), worst && worst.text);
+      }
       else assert.ok(T.find(x => x.label === 'Best period').text.includes(`${app.fmtFp(Math.max(...Object.values(X.rank.score)))}, the most in the league`));
       // the toggle, the view kept, the Players view without the results; the share follows the view
       assert.match(app.viewRecap(), /aria-label="Recap view"[^]*data-view="all" aria-pressed="true"/);

@@ -321,6 +321,8 @@ test('Sleeper recap and awards: one counted game per starter', () => asSleeper(a
     // Players view: one game a period, so above or below his season on that game (no Worst period)
     const T = app.recapItems(X, 'teams'), best = T.find(x => x.label === 'Best period'), close = T.find(x => x.label === 'Closest win');
     assert.ok(best && best.text.endsWith(`scored ${app.fmtFp(hi)}, the most in the league`), best && best.text);
+    const worst = T.find(x => x.label === 'Worst period');
+    assert.ok(worst && worst.text.endsWith(`scored ${app.fmtFp(lo)}, the fewest in the league`), worst && worst.text);
     assert.ok(close && X.nearest.margin === tight.margin && /, by [\d.]+$/.test(close.text), close && close.text);
     const Pl = app.recapItems(X, 'players');
     assert.ok(Pl.every(x => x.p) && !Pl.some(x => x.label === 'Worst period') && (X.above || X.below));

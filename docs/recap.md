@@ -10,7 +10,9 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
 - Three views (the owner's ask, Nov 28, 2026), `RECAP_VIEWS` + `ui.recapView`: Combined (the recap as it always was: keep new awards out of it), Players
   (Player of the period, Worst period, Game of the period, Worst game, Above / Below his average: furthest from his season's value a game, this season's alone, 2+ games, not the
   Player of the period or Worst period again; the best starter at each of `SPORT.recapPos`, after the Player of the period, no one twice),
-  Fantasy teams (Bench regret, Street clothes, Best period: a points league's top score here only, Closest win: any margin, then a points
+  Fantasy teams (Bench regret, Street clothes, Best period: a points league's top score here only, Worst period: the fewest all-play wins or
+  points, Closest win: any margin; a category league's fewest categories apart, then its tightest category won, each gap against that
+  category's spread across the league that period, named in an aside: the owner's ask, Nov 28, 2026; then a points
   league's Carried / Tough luck / Lucky win). `recapItems(X, view)` names each award once (`make`); Share, the picture and the link
   (`&view=`) follow the view; the Players view has no results, on the tab or in the picture.
 - The Players view's layout is the owner's pick of four mocks (Nov 28, 2026, "C"): each best beside its worst (`recapPlayerRows`: pairs, a

@@ -160,13 +160,38 @@ function buildRecap(L, P, period) {
   const atPos = posBest(SPORT.recapPos), atPosPhone = SPORT.recapPosPhone ? posBest(SPORT.recapPosPhone) : null;
   // The Fantasy teams view: the closest final that had a winner, and in a points league the period's top score
   const decided = games.filter(g => g.won && g.margin > 0);
-  const nearest = best(decided, g => -g.margin);
-  const topScore = isPoints() && R.length > 2 ? best(R.map(S => ({ tid: S.tid, pts: lineFp(S.tot) })), s => s.pts) : null;
+  // A category league's: the fewest categories apart, then the one whose tightest category won was closest (the owner's
+  // ask, Nov 28, 2026: "won STL by 1"): each gap measured against how far apart that category's totals were across the
+  // league that period (its standard deviation), so 1 STL and 5 PTS compare fairly. tight: { c, x, y } that category
+  let nearest;
+  if (isPoints()) nearest = best(decided, g => -g.margin);
+  else {
+    const cats = scoreCats(), val = (s, c) => (c.pct ? (s[c.att] ? s[c.made] / s[c.att] : null) : lineStat(s, c.key));
+    const spread = cats.map(c => {
+      const xs = R.map(S => val(S.tot, c)).filter(v => v != null), m = sum(xs) / (xs.length || 1);
+      return Math.sqrt(sum(xs.map(v => (v - m) ** 2)) / (xs.length || 1));
+    });
+    const tight = g => {
+      let out = null;
+      cats.forEach((c, i) => {
+        const x = val(by.get(g.a).tot, c), y = val(by.get(g.b).tot, c);
+        if (x == null || y == null || !spread[i] || (c.neg ? y - x : x - y) <= 1e-9) return;
+        const z = Math.abs(x - y) / spread[i];
+        if (!out || z < out.z) out = { c, x, y, z };
+      });
+      return out;
+    };
+    nearest = best(decided.map(g => ({ ...g, tight: tight(g) })), g => -g.margin - (g.tight ? Math.min(g.tight.z, 9) / 10 : 1));
+  }
+  const score = new Map(R.map(S => [S.tid, lineFp(S.tot)]));
+  const topScore = isPoints() && R.length > 2 ? best(R.map(S => ({ tid: S.tid, pts: score.get(S.tid) })), s => s.pts) : null;
+  // the Fantasy teams view's Worst period: the fewest points, or the worst all-play record (never the best one's team)
+  const lowScore = isPoints() && R.length > 2 ? best(R.map(S => ({ tid: S.tid, pts: score.get(S.tid) })), s => -s.pts) : null;
   if (est) { pointsBits = {}; regret = null; rank = null; }
   return {
     ...pointsBits, est,
     above, below, atPos, atPosPhone,
-    nearest: est ? null : nearest, topScore: est ? null : topScore,
+    nearest: est ? null : nearest, topScore: est ? null : topScore, lowScore: est ? null : lowScore,
     goalie: goalie && goalie !== mvp ? goalie : null,
     hats: isHockey() ? single.filter(x => !isGoalie(x.line) && lineStat(x.line, 'g') >= 3) : [],
     defense: defense && defense !== mvp ? defense : null,
@@ -180,6 +205,7 @@ function buildRecap(L, P, period) {
     missed: most ? missedBy.filter(x => x.games === most).sort((a, b) => a.sched - b.sched) : [],
     regret,
     allPlay: best(allPlay, x => x.w + x.t / 2),
+    allPlayWorst: best(allPlay, x => -(x.w + x.t / 2)),
     teams: R.length,
     rank,
   };
@@ -204,7 +230,7 @@ const scoreLine = sc => (sc.est ? '≈ ' : '') + (isPoints() ? `${fmtFp(sc.me)}�
 const RECAP_VIEWS = [
   ['all', 'Combined', '', ['mvp', 'goalie', 'defense', 'game', 'brick', 'dud', 'missed', 'regret', 'hats', 'carry', 'unlucky', 'lucky', 'close', 'allPlay']],
   ['players', 'Players', 'PLAYER ', ['mvp', 'brick', 'game', 'dud', 'above', 'below', 'atPos', 'goalie', 'defense', 'hats']],
-  ['teams', 'Fantasy teams', 'TEAM ', ['regret', 'missed', 'bestTeam', 'nearest', 'carry', 'unlucky', 'lucky']],
+  ['teams', 'Fantasy teams', 'TEAM ', ['regret', 'missed', 'bestTeam', 'worstTeam', 'nearest', 'carry', 'unlucky', 'lucky']],
 ];
 const recapView = v => RECAP_VIEWS.find(r => r[0] === v) || RECAP_VIEWS[0];
 
@@ -298,12 +324,29 @@ function recapItems(X, view = 'all', keys = null) {
       const said = `scored ${fmtFp(X.topScore.pts)}, the most in the league`;
       return it('Best period', `<b>${teamLink(X.topScore.tid)}</b> ${said}`, `${team(X.topScore.tid)} ${said}`);
     },
+    // the bottom of it (the owner's ask, Nov 28, 2026): the fewest points, or the period that would have beaten the fewest
+    worstTeam: () => {
+      if (isPoints()) {
+        if (!X.lowScore || (X.topScore && X.lowScore.tid === X.topScore.tid)) return null;
+        const said = `scored ${fmtFp(X.lowScore.pts)}, the fewest in the league`;
+        return it('Worst period', `<b>${teamLink(X.lowScore.tid)}</b> ${said}`, `${team(X.lowScore.tid)} ${said}`);
+      }
+      const a = X.allPlayWorst, n = X.teams - 1;
+      if (!a || X.teams <= 2 || (X.allPlay && a.tid === X.allPlay.tid)) return null;
+      const beat = a.w ? `only ${a.w} of ${n} teams` : 'no other team';
+      const said = `would have beaten ${beat}${a.t ? `, tied ${a.t}` : ''}`;
+      return it('Worst period', `<b>${teamLink(a.tid)}</b> ${said}`, `${team(a.tid)} ${said}`);
+    },
     // the closest final that had a winner, any margin (Combined's Nail-biter: a points league's, under 5%)
     nearest: () => {
       if (!X.nearest) return null;
       const g = X.nearest, m = g.margin;
       const by = isPoints() ? `by ${fmt(m, m < 1 ? 2 : 1)}` : `by ${m} ${m === 1 ? 'category' : 'categories'}`;
-      return it('Closest win', `<b>${teamLink(g.a)}</b> beat ${teamLink(g.b)} ${scoreLine(g.sc)}, ${by}`, `${team(g.a)} beat ${team(g.b)} ${scoreLine(g.sc)}, ${by}`);
+      // its tightest category won: "Closest category: STL by 1 (9–8)", ".482–.479" a percentage's
+      const t = g.tight, num = (v, c) => (c.pct ? v.toFixed(3).replace(/^0/, '') : fmt(v, Math.abs(v - Math.round(v)) < 1e-6 ? 0 : 1));
+      const close = t ? `Closest category: ${t.c.label} by ${num(Math.abs(t.x - t.y), t.c)} (${num(t.x, t.c)}–${num(t.y, t.c)})` : '';
+      return it('Closest win', `<b>${teamLink(g.a)}</b> beat ${teamLink(g.b)} ${scoreLine(g.sc)}, ${by}`,
+        `${team(g.a)} beat ${team(g.b)} ${scoreLine(g.sc)}, ${by}${close ? `. ${close}` : ''}`, close ? { aside: esc(close) } : {});
     },
   };
   return (keys || recapView(view)[3]).flatMap(k => [].concat(make[k]() || []).map(x => ({ key: k, ...x })));
