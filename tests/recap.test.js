@@ -15,18 +15,24 @@ test('weekly recap: every final of a finished week, the standouts, and a message
     assert.match(html, /Period 1 recap/);
     const X = app.get('recaps').get(`${L.id}|1`);
     assert.equal(X.games.length, L.matchups['1'].length, 'every matchup');
+    // every view drawn: Combined (the highlights), Players and Fantasy teams
+    const view = v => { ui.recapView = v; try { return app.viewRecap(); } finally { ui.recapView = 'all'; } };
+    const players = view('players'), teams = view('teams'), every = html + players + teams;
     // no emoji anywhere in the recap (the owner's ask); each player standout a card with his small round photo, as the
     // other standouts' faces, never the big one (the owner's ask, Nov 2026)
-    assert.ok(!/\p{Extended_Pictographic}/u.test(html), 'no emoji on the tab');
-    assert.equal((html.match(/class="rx-card rx-player"/g) || []).length, app.recapItems(X).filter(x => x.p).length);
-    assert.ok(!html.includes('pc-photo'), 'no big photo on the tab');
-    assert.match(html, new RegExp(`class="rx-faces"><span class="hs[^"]*" style="width:44px;height:44px[^"]*" data-photo="${X.mvp.p.nbaId}"`), "the player's round photo, which opens his card");
-    // kept short (the owner's ask, Nov 2026): his name with one initial and his fantasy team on one line, a week's games
-    // beside the award, no NBA team, positions or minutes, a week's percentages without makes/attempts (a game's keep them)
+    assert.ok(!/\p{Extended_Pictographic}/u.test(every), 'no emoji on the tab');
+    assert.ok(!every.includes('pc-photo'), 'no big photo on the tab');
+    assert.match(html, new RegExp(`class="rx-hrow"><span class="hs[^"]*" style="width:44px;height:44px[^"]*" data-photo="${X.mvp.p.nbaId}"`), "the player's round photo, which opens his card");
+    // Combined: the highlights (the owner's pick, Nov 28, 2026): the Player of the period beside the Worst period, then
+    // the best and worst team, the closest win and the category king
+    assert.equal(app.recapItems(X).map(x => x.label).join(), 'Player of the period,Worst period,Best period,Worst period,Closest win,Category king');
+    assert.equal((html.match(/class="rx-pair"/g) || []).length, 1);
+    // kept short (the owner's ask, Nov 2026): his name with one initial, his fantasy team, a week's games beside the
+    // award, no NBA team, positions or minutes, a week's percentages without makes/attempts (a game's keep them)
     const mvpCard = html.slice(html.indexOf('Player of the period'), html.indexOf('</article>', html.indexOf('Player of the period')));
-    assert.ok(mvpCard.includes(`${X.mvp.line.gp1} G, per game</span>`) && mvpCard.includes(`>${app.esc(app.shortName(X.mvp.p.name))}</button><span class="rx-team">`), 'short name, team beside it');
+    assert.ok(mvpCard.includes(`· ${X.mvp.line.gp1} G</span>`) && mvpCard.includes(`>${app.esc(app.shortName(X.mvp.p.name))}</button></div><div class="rx-team">`), 'short name, team under it');
     assert.ok(!html.includes('rx-meta') && !mvpCard.includes('class="pt ') && !mvpCard.includes('data-action="sport-team"') && !mvpCard.includes(' MIN') && !/\d\/\d/.test(mvpCard), 'no NBA team, positions, minutes or a week\'s makes/attempts');
-    const gameCard = html.slice(html.indexOf('Game of the period'), html.indexOf('</article>', html.indexOf('Game of the period')));
+    const gameCard = players.slice(players.indexOf('Game of the period'), players.indexOf('</article>', players.indexOf('Game of the period')));
     assert.ok(gameCard.includes(` ${X.game.line.fgm}/${X.game.line.fga}`), "a game's makes/attempts kept");
     // the finals agree with Fantrax's standings (week 1 is the only finished week)
     for (const g of X.games) {
@@ -40,10 +46,10 @@ test('weekly recap: every final of a finished week, the standouts, and a message
     // the brick did the least over the week, the dud had the worst single game
     assert.ok(X.brick && X.dud);
     assert.ok(X.brick.line.gp1 >= 2 && X.brick.v / X.brick.line.gp1 <= X.mvp.v / X.mvp.line.gp1 && X.dud.v <= X.game.v && X.dud.line.gp1 === 1);
-    assert.ok(html.includes('Worst period') && html.includes('Worst game'));
+    assert.ok(html.includes('Worst period') && players.includes('Worst game'));
     // Street clothes: games missed while starting, never more than his team played
     assert.ok(X.missed.every(x => x.games > 0 && x.games <= x.sched));
-    if (X.missed.length) assert.ok(html.includes('Street clothes') && html.includes('while starting'));
+    if (X.missed.length) assert.ok(teams.includes('Street clothes') && teams.includes('while starting'));
     if (X.regret) assert.ok(X.regret.up > 0, 'a bench regret changes a result');
     assert.ok(X.allPlay.w + X.allPlay.l + X.allPlay.t === L.teams.length - 1);
     // the results crown the week's best all-play record and mark the worst, every team tied included
@@ -55,8 +61,8 @@ test('weekly recap: every final of a finished week, the standouts, and a message
     assert.equal((results.match(/class="rc-badge rc-top"[^>]*>Best</g) || []).length, X.rank.top.length);
     assert.equal((results.match(/class="rc-badge rc-bottom"[^>]*>Worst</g) || []).length, X.rank.bottom.length);
     assert.match(results, /title="Best period in the league: \d+-\d+(-\d+)? against every other team"/);
-    for (const label of ['Player of the period', 'Game of the period', 'Best period']) assert.ok(html.includes(label), label);
-    const words = L.teams.reduce((t, tm) => t.split(app.esc(tm.name)).join(' '), html.replace(/<[^>]+>/g, ' ')); // (not a team's name: "BYE WEEK")
+    for (const label of ['Player of the period', 'Game of the period', 'Best period']) assert.ok(every.includes(label), label);
+    const words = L.teams.reduce((t, tm) => t.split(app.esc(tm.name)).join(' '), every.replace(/<[^>]+>/g, ' ')); // (not a team's name: "BYE WEEK")
     assert.ok(!/\bweek/i.test(words) && !/\bweek/i.test(app.get('INFO').recap.join(' ')), 'the recap says period, never week (the owner\'s ask)');
     assert.match(html, /would have beaten (every other team|\d+ of \d+ teams)/, 'Best period counts teams beaten, not categories');
     // the message: the standouts only (everyone has the results), each with its full line in the league's categories
@@ -65,9 +71,9 @@ test('weekly recap: every final of a finished week, the standouts, and a message
     assert.ok(!X.games.some(g => text.includes(`${app.fxTeamName(g.a)} ${app.scoreLine(g.sc)} ${app.fxTeamName(g.b)}`)), 'no results');
     assert.ok(text.includes('Player of the period: ') && !/<[a-z]/.test(text), 'plain text, no markup');
     for (const c of app.scoreCats()) assert.ok(text.includes(` ${c.pct ? c.label.replace('%', '') : c.label}`), `${c.label} in the lines`);
-    assert.ok(text.includes(`${X.game.line.fgm}/${X.game.line.fga} FG`), 'shooting as makes/attempts');
-    assert.ok(!/Biggest win|Closest/.test(text + html), 'not the biggest win or the closest');
-    assert.ok(!html.includes('inl-p'), 'names without photos, in line with the text');
+    assert.ok(app.recapText(L, X, 'players').includes(`${X.game.line.fgm}/${X.game.line.fga} FG`), 'shooting as makes/attempts');
+    assert.ok(!/Biggest win/.test(text + html), 'not the biggest win');
+    assert.ok(!every.includes('inl-p'), 'names without photos, in line with the text');
     assert.ok(app.recapUrl(L, 1).endsWith(`?league=${L.id}&period=1#recap`), app.recapUrl(L, 1));
     // the image: each player standout brings its player, team and stat line (stats kept whole: ' · ' between them)
     const items = app.recapItems(X), mvp = items.find(x => x.label === 'Player of the period');
@@ -82,7 +88,7 @@ test('weekly recap: every final of a finished week, the standouts, and a message
   assert.ok(!app.hasWeekLineups({ source: 'espn', sport: 'nfl' }) && !app.hasWeekLineups({ source: 'yahoo' }));
 });
 
-test('the recap\'s views: Combined as before, Players the player awards, Fantasy teams the team ones (the owner\'s ask)', async () => {
+test('the recap\'s views: Combined the highlights, Players the player awards, Fantasy teams the team ones (the owner\'s ask)', async () => {
   const ui = app.get('ui');
   for (const id of [CATS9]) { // (a points league's: Sleeper's, tests/sleeper.test.js)
     const L = await app.useLeague(id);
@@ -94,8 +100,8 @@ test('the recap\'s views: Combined as before, Players the player awards, Fantasy
       const X = app.get('recaps').get(`${L.id}|1`);
       assert.ok(X, `${id}: a recap`);
       const labels = v => app.recapItems(X, v).map(x => x.label);
-      // Combined is the recap as it was: no new awards in it
-      assert.ok(!labels('all').some(l => /average|Best (PG|SG|SF|PF|C|G|F)$|Closest win/.test(l)), labels('all').join());
+      // Combined: the highlights, nothing else
+      assert.ok(!labels('all').some(l => /average|Best (PG|SG|SF|PF|C|G|F)$|Game of|Worst game|Street|regret/.test(l)), labels('all').join());
       // Players: player awards only, each a player's card; the period's best and worst, above and below his season, a position's best
       const P = app.recapItems(X, 'players');
       assert.ok(P.length && P.every(x => x.p), 'every Players award is a player');

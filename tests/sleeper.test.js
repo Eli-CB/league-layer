@@ -296,9 +296,9 @@ test('Sleeper recap and awards: one counted game per starter', () => asSleeper(a
     assert.ok(X.dud && X.dud.line.gp1 === 1);
     assert.ok(!html.includes('Game of the period') && html.includes('Player of the period'));
     assert.ok(X.missed.every(x => x.games === 1 && x.sched === 1), 'Street clothes: a start without any game');
-    if (X.missed.length) assert.ok(html.includes('started without playing a game'));
-    // a points week's best is the top score, already in the finals; the share text and the image come from the same list
-    assert.ok(X.allPlay && !app.recapItems(X).some(x => x.label === 'Best period') && !html.includes('Best period') && !app.recapText(L, X).includes('Best period'));
+    if (X.missed.length) assert.ok(app.recapItems(X, 'teams').some(x => x.text.includes('started without playing a game')));
+    // a points period's Best period is its top score (Combined's highlights too); the share text and the image come from the same list
+    assert.ok(html.includes('Best period') && app.recapText(L, X).includes('Best period: ') && app.recapText(L, X).includes(', the most in the league'));
     // the results crown the week's top score and mark the lowest
     const scores = Object.entries(X.rank.score), hi = Math.max(...scores.map(s => s[1])), lo = Math.min(...scores.map(s => s[1]));
     assert.deepEqual(Array.from(X.rank.top, String), scores.filter(s => s[1] === hi).map(s => s[0]));
@@ -307,15 +307,13 @@ test('Sleeper recap and awards: one counted game per starter', () => asSleeper(a
     assert.equal(app.recapMark(X, X.rank.bottom[0]), 'bottom');
     assert.ok(html.includes(`title="Most points this period: ${app.fmtFp(hi)}"`) && html.includes(`title="Fewest points this period: ${app.fmtFp(lo)}"`));
     // a points week's luck: the best score that lost and the worst that won (each only on the wrong side of the middle),
-    // the closest final, and the starter with the biggest share of his team's points
+    // and the starter with the biggest share of his team's points
     const decided = X.games.filter(g => g.margin > 0);
     const tight = decided.reduce((a, b) => (b.margin < a.margin ? b : a));
-    if (tight.margin >= 0.05 * tight.sc.me) assert.equal(X.close, null, 'no Nail-biter: the closest final is 5% of the winner or more');
-    else if (X.close) assert.equal(X.close.margin, tight.margin, 'Nail-biter: the closest final');
     if (X.unlucky) assert.ok(X.unlucky.place <= 6 && X.unlucky.sc.opp === Math.max(...decided.map(g => g.sc.opp)), 'Tough luck: the best losing score');
     if (X.lucky) assert.ok(X.lucky.place > 6 && X.lucky.sc.me === Math.min(...decided.map(g => g.sc.me)), 'Lucky win: the worst winning score');
     assert.ok(X.carry && X.carry.share >= 0.2 && X.carry.pts < X.carry.of, "Carried: a fifth or more of his team's points");
-    assert.ok(app.recapItems(X).some(x => x.label === 'Carried'));
+    assert.ok(app.recapItems(X, 'teams').some(x => x.label === 'Carried'));
     assert.ok(!X.goalie && !X.hats.length && !X.defense, 'no hockey or football items in basketball');
     // the Fantasy teams view: a points period's Best period is its top score, and the closest win at any margin; the
     // Players view: one game a period, so above or below his season on that game (no Worst period)
@@ -441,7 +439,7 @@ test("Sleeper basketball: weeks before the site saw one end are estimates, marke
       assert.ok(X.games.every(g => L.results[1][g.a] === 'W' && g.won && g.sc.est && app.scoreLine(g.sc).startsWith('≈')), "Sleeper's winners, scores marked");
       const flipped = X.games.find(g => g.a === flipWin);
       assert.ok(flipped && flipped.sc.me < flipped.sc.opp, 'the winner as Sleeper has it, though the lineups give him less');
-      assert.ok(!X.unlucky && !X.lucky && !X.close && !X.carry && !X.regret && !X.rank && !X.nearest && !X.topScore, 'nothing that hangs on an estimated score');
+      assert.ok(!X.unlucky && !X.lucky && !X.carry && !X.regret && !X.rank && !X.nearest && !X.topScore, 'nothing that hangs on an estimated score');
       assert.ok(html.includes('≈ estimated') && !html.includes('rc-badge'));
       // the finished-week card: Sleeper's result, no bench swaps
       app.get('ui').tab = 'week';
