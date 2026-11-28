@@ -259,12 +259,13 @@ async function sharePad(tall = 5000) {
 // view's rows (recapPlayerRows): { pair: [best, worst] } side by side, { pos: [players] } in one card
 async function shareCanvas(H) {
   const items = H.items, games = H.games || [];
-  const K = await sharePad(900 + sum(items.map(it => (it.pair ? 360 : it.pos ? 380 : it.p ? 400 : 340))) + games.length * 100);
-  const { C, W, inner, ctx, font, text, round, clip, photo, lay, drawLay } = K;
+  const K = await sharePad(900 + sum(items.map(it => (it.pair ? (it.pair.some(x => x && x.lead) ? 720 : 360) : it.pos ? 380 : it.p ? 400 : 340))) + games.length * 100);
+  const { C, W, inner, ctx, font, text, round, clip, photo, panel, lay, drawLay } = K;
   // (flags from flagcdn.com, which lets a canvas use them; one that won't load is left out)
   const flagIms = new Map(), codes = [...new Set(items.flatMap(it => (it.flags || []).flat()))], clubIms = new Map();
-  const players = items.flatMap(it => (it.pair || it.pos || [it]).filter(x => x && x.p).map(x => x.p));
-  await Promise.all([K.prep([...players, ...items.flatMap(it => it.faces || [])], false),
+  const players = items.flatMap(it => (it.pair || it.pos || [it]).filter(x => x && x.p).flatMap(x => [x.p, ...(x.next || []).map(n => n.p)]));
+  const leads = items.flatMap(it => (it.pair || []).filter(x => x && x.lead).map(x => x.p));
+  await Promise.all([K.prep([...players, ...items.flatMap(it => it.faces || [])], false), K.prep(leads, true),
     ...codes.map(c => canvasImg(`https://flagcdn.com/w80/${c.toLowerCase()}.png`, true).then(im => { if (im) flagIms.set(c, im); })),
     ...items.flatMap(it => it.logos || []).map(t => logoImg(t).then(im => { if (im) clubIms.set(t, im); }))]);
   const x0 = C.pad, w = inner, fd = 104; // (every photo one size, a player's as a note's faces, as on the page)
@@ -350,9 +351,35 @@ async function shareCanvas(H) {
     font(22, 600); text(fitText(ctx, fxTeamName(it.tid), tw), tx, y + 98, C.soft);
     drawLay(lines, x + pad, y + head, 24, 34);
   };
+  // Combined's lead card (the page's standoutLead): his big photo on his team's colors across the top (panel: ESPN's
+  // cutout, else his round photo), the award, name and team, his stat line, then the next four's small photos stacked
+  const ph = 230, nd = 60;
+  const leadLay = it => lay(it.tiles ? statUnits(cardTiles(it.tiles, it.per)) : wordUnits([[it.stats || '', '']]), hw - pad * 2, 24, 16);
+  const leadH = (it, lines) => pad + ph + 22 + 30 + 44 + 40 + lines.length * 34 + ((it.next || []).length ? nd + 20 : 0) + 18;
+  const lead = (it, x, y, h, worst, lines) => {
+    round(x, y, hw, h, 28, C.card);
+    panel(it.p, x + pad, y + pad, hw - pad * 2, ph, 20);
+    let ty = y + pad + ph + 22;
+    const tw = hw - pad * 2;
+    font(20, 700, 2); const lab = fitText(ctx, it.label.toUpperCase(), tw), lw = ctx.measureText(lab).width;
+    text(lab, x + pad, ty, worst ? C.muted : C.accent);
+    const per = it.tiles && it.per ? ` · ${it.per} G` : '';
+    if (per && lw + ctx.measureText(per).width <= tw) text(per, x + pad + lw, ty, C.muted);
+    ty += 30; font(34, 700, -0.5); text(fitText(ctx, shortName(it.p.name), tw), x + pad, ty, C.text);
+    ty += 44; font(22, 600); text(fitText(ctx, fxTeamName(it.tid), tw), x + pad, ty, C.soft);
+    ty += 40; drawLay(lines, x + pad, ty, 24, 34); ty += lines.length * 34;
+    const next = it.next || [];
+    if (next.length) {
+      ty += 20; font(18, 700, 2); const k = `${ordinal(2)}–${ordinal(next.length + 1)}`.toUpperCase(), kw = ctx.measureText(k).width;
+      text(k, x + pad, ty + nd / 2 - 9, C.muted);
+      next.forEach((n, i) => photo(n.p, x + pad + kw + 16 + i * (nd - 14), ty, nd, C.card));
+    }
+  };
   const pair = (it, y) => {
-    const Ls = it.pair.map(x => x && halfLay(x)), h = head + Math.max(...Ls.map(L => (L ? L.length : 0))) * 34 + 18;
-    it.pair.forEach((x, i) => x && half(x, x0 + i * (hw + gap), y, h, i === 1, Ls[i]));
+    const isLead = it.pair.some(x => x && x.lead);
+    const Ls = it.pair.map(x => x && (x.lead ? leadLay(x) : halfLay(x)));
+    const h = isLead ? Math.max(...it.pair.map((x, i) => (x ? leadH(x, Ls[i]) : 0))) : head + Math.max(...Ls.map(L => (L ? L.length : 0))) * 34 + 18;
+    it.pair.forEach((x, i) => x && (x.lead ? lead : half)(x, x0 + i * (hw + gap), y, h, i === 1, Ls[i]));
     return y + h;
   };
   // the best at each position: one card, a column each (his photo, the position in its color, his name and team; no number)

@@ -203,6 +203,9 @@ function buildRecap(L, P, period) {
     game: L.oneGame ? null : best(single, x => x.v), // one-game weeks: the player of the period's game
     // the least a starter did a game over the week, among those with 2 or more games (one short night isn't a week)
     brick,
+    // the next four after each (Combined's small photos under the big one, the owner's ask, Nov 28, 2026)
+    mvpNext: mvp ? sortDesc(weeks.filter(x => x !== mvp), x => x.v).slice(0, 4) : [],
+    brickNext: brick ? sortDesc(weeks.filter(x => x !== brick && x.line.gp1 >= 2), x => -x.v / x.line.gp1).slice(0, 4) : [],
     dud: best(single, x => -x.v), // the single worst game
     // the most games missed; a tie lists up to three (the ones whose team played least first) and counts the rest
     missed: most ? missedBy.filter(x => x.games === most).sort((a, b) => a.sched - b.sched) : [],
@@ -230,11 +233,11 @@ const recapRecord = (X, tid) => { const a = recapMark(X, tid) && X.rank.rec[tid]
 const scoreLine = sc => (sc.est ? '≈ ' : '') + (isPoints() ? `${fmtFp(sc.me)}–${fmtFp(sc.opp)}` : `${sc.me}–${sc.opp}${sc.ties ? `–${sc.ties}` : ''}`);
 
 // The Recap's three views (the owner's ask, Nov 28, 2026): Combined, the highlights (the owner's picks: the Player of the
-// period beside the Worst period, the Game of the period beside the Worst game, the bench regret, the closest win, the
-// category king); Players, the player awards; Fantasy teams, the team ones. The best and worst team: their all-play
+// period beside the Worst period, each with his big photo and the next four's small ones, the Game of the period beside
+// the Worst game, the bench regret, the closest win); Players, the player awards; Fantasy teams, the team ones. The best and worst team: their all-play
 // records in the results (recapRecord), no cards. [key, button, the picture's kicker word, the awards in order (recapItems)]
 const RECAP_VIEWS = [
-  ['all', 'Combined', '', ['mvp', 'brick', 'game', 'dud', 'regret', 'nearest', 'king']],
+  ['all', 'Combined', '', ['mvp', 'brick', 'game', 'dud', 'regret', 'nearest']],
   ['players', 'Players', 'PLAYER ', ['mvp', 'brick', 'game', 'dud', 'above', 'below', 'atPos', 'goalie', 'defense', 'hats']],
   ['teams', 'Fantasy teams', 'TEAM ', ['regret', 'missed', 'nearest', 'king', 'carry', 'unlucky', 'lucky']],
 ];
@@ -346,9 +349,17 @@ function recapItems(X, view = 'all', keys = null) {
 // side left empty where the league has no such award), then the team awards; Fantasy teams', its awards
 const recapRows = (X, view) => (view === 'players' ? recapPlayerRows(X) : view === 'teams' ? recapItems(X, 'teams') : (items => {
   const get = k => items.find(x => x.key === k) || null, paired = ['mvp', 'brick', 'game', 'dud'];
-  const pairs = [['mvp', 'brick'], ['game', 'dud']].map(([a, b]) => ({ pair: [get(a), get(b)] })).filter(r => r.pair.some(Boolean));
+  // (the first pair as lead cards: the big photo, and the next four, recapNext)
+  const lead = k => { const x = get(k); return x && { ...x, lead: true, next: recapNext(X, k) }; };
+  const pairs = [[lead('mvp'), lead('brick')], [get('game'), get('dud')]].map(pair => ({ pair })).filter(r => r.pair.some(Boolean));
   return [...pairs, ...items.filter(x => !paired.includes(x.key))];
 })(recapItems(X, 'all')));
+// The four after the Player of the period or the Worst period: [{ p, tid, tip }], the tip "2nd: N. Jokić, his team: 1.8 VAL, 4 G"
+function recapNext(X, k) {
+  const unit = isPoints() ? 'FP' : 'VAL';
+  return (k === 'mvp' ? X.mvpNext : X.brickNext || []).map((x, i) => ({ p: x.p, tid: x.tid,
+    tip: `${ordinal(i + 2)}: ${x.p.name}, ${fxTeamName(x.tid)}: ${k === 'mvp' ? `${isPoints() ? fmtFp(x.v) : fmtValue(x.v, 1)} ${unit}` : `${fmtValue(x.v / x.line.gp1)} ${unit} a game`}, ${x.line.gp1} G` }));
+}
 function recapPlayerRows(X) {
   const items = recapItems(X, 'players'), get = k => items.find(x => x.key === k) || null;
   const rows = [['mvp', 'brick'], ['game', 'dud'], ['above', 'below']].map(([a, b]) => ({ pair: [get(a), get(b)] })).filter(r => r.pair.some(Boolean));
@@ -410,6 +421,18 @@ function standoutHalf(x) {
     + `<div class="rx-label"><span class="rx-award">${x.label}</span>${x.tiles && x.per ? ` <span class="rx-per">· ${x.per} G</span>` : ''}</div>`
     + `<div class="rx-name">${cardName(x)}</div><div class="rx-team">${teamLink(x.tid)}</div></div><div class="rx-stats">${stats}</div></div></div></article>`;
 }
+// Combined's lead card (the owner's ask, Nov 28, 2026): the player card's big photo (playerPhoto: him before his team's
+// logo), the award, his name, team and stat line, then the next four's small photos stacked, each its place, name and
+// number on hovering it (a tap opens his card)
+function standoutLead(x) {
+  const raw = nbaById.get(x.p.nbaId), photo = raw ? playerPhoto(raw, 'rx-ph') : headshot(x.p, 64);
+  const stats = x.tiles ? tileSpans(lineSpans(x)) : `<span class="rx-words">${esc(x.stats)}</span>`;
+  const next = (x.next || []).length ? `<div class="rx-next"><span class="rx-next-k">${ordinal(2)}–${ordinal(x.next.length + 1)}</span><span class="rx-next-faces">${
+    x.next.map(n => `<span data-tip="${esc(esc(n.tip))}">${headshot(n.p, hsPx(30, 28))}</span>`).join('')}</span></div>` : '';
+  return `<article class="rx-card rx-half rx-lead"><div class="rx-body">${photo}<div class="rx-ltxt">`
+    + `<div class="rx-label"><span class="rx-award">${x.label}</span>${x.tiles && x.per ? ` <span class="rx-per">· ${x.per} G</span>` : ''}</div>`
+    + `<div class="rx-name">${cardName(x)}</div><div class="rx-team">${teamLink(x.tid)}</div><div class="rx-stats">${stats}</div>${next}</div></div></article>`;
+}
 // The best at each position, in one card, a column each in one row: his photo, the position in its color (posTags), his
 // name and fantasy team; no number (the owner's ask: kept to a row)
 const standoutPositions = (list, cls = '') => `<article class="rx-card rx-poss${cls}"><div class="rx-body"><div class="rx-label"><span class="rx-award">Best at each position</span></div><div class="rx-pos">${
@@ -423,7 +446,7 @@ function rowsHtml(rows) {
   for (const r of rows) {
     if (!r.pair && !r.pos) { grid.push(standoutCard(r)); continue; }
     flush();
-    out.push(r.pair ? `<div class="rx-pair">${r.pair.map(standoutHalf).join('')}</div>`
+    out.push(r.pair ? `<div class="rx-pair">${r.pair.map(x => (x && x.lead ? standoutLead(x) : standoutHalf(x))).join('')}</div>`
       // (a sport with broad positions for phones: both cards, the screen's width shows one, rx-poss-wide / rx-poss-phone)
       : r.phone ? standoutPositions(r.pos, ' rx-poss-wide') + standoutPositions(r.phone, ' rx-poss-phone') : standoutPositions(r.pos));
   }

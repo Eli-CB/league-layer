@@ -604,6 +604,21 @@ label [data-photo], #detailBody [data-photo] { cursor: inherit; }
 .rx-rows { display: grid; gap: 12px; } /* the Recap's Players view: each best beside its worst */
 .rx-pair { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; } /* (side by side on a phone too) */
 .rx-half .rx-body { padding: 12px 14px; }
+/* Combined's lead cards: the big photo, then the award, name, team, stats and the next four's small photos stacked */
+.rx-lead .rx-body { display: flex; align-items: flex-start; gap: 14px; }
+.rx-lead .pc-photo.rx-ph { width: 150px; cursor: pointer; }
+.rx-ltxt { flex: 1; min-width: 0; }
+.rx-lead .rx-stats { margin-top: 6px; }
+.rx-next { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 10px; }
+.rx-next-k { white-space: nowrap; font-size: .66rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.rx-next-faces { display: flex; }
+.rx-next-faces > span { display: flex; cursor: pointer; }
+.rx-next-faces > span + span { margin-left: -8px; }
+.rx-next-faces .hs { outline: 2px solid var(--surface); }
+@media (max-width: 560px) {
+  .rx-lead .rx-body { flex-direction: column; gap: 8px; }
+  .rx-lead .pc-photo.rx-ph { width: 100%; border-radius: 8px; }
+}
 .rx-hrow { display: flex; align-items: center; gap: 10px; min-width: 0; } /* a pair's card: photo, the award, name and team, the stats right of them */
 .rx-hrow > .hs { flex: none; }
 .rx-htxt { flex: 0 0 46%; min-width: 0; } /* (one width, so every card's stats start in line) */

@@ -21,12 +21,20 @@ test('weekly recap: every final of a finished week, the standouts, and a message
     // no emoji anywhere in the recap (the owner's ask); each player standout a card with his small round photo, as the
     // other standouts' faces, never the big one (the owner's ask, Nov 2026)
     assert.ok(!/\p{Extended_Pictographic}/u.test(every), 'no emoji on the tab');
-    assert.ok(!every.includes('pc-photo'), 'no big photo on the tab');
-    assert.match(html, new RegExp(`class="rx-hrow"><span class="hs[^"]*" style="width:44px;height:44px[^"]*" data-photo="${X.mvp.p.nbaId}"`), "the player's round photo, which opens his card");
+    // the big photo only on Combined's Player of the period and Worst period (the owner's ask, Nov 28, 2026), each with the
+    // next four's small photos stacked under, their place, name and number on hovering one; every other player his round photo
+    assert.equal((html.match(/class="pc-photo rx-ph/g) || []).length, 2, 'two big photos');
+    assert.ok(!(players + teams).includes('pc-photo'), 'none on the other views');
+    assert.match(html, new RegExp(`class="pc-photo rx-ph[^"]*" data-photo="${X.mvp.p.nbaId}"`), "his big photo, which opens his card");
+    assert.match(players, new RegExp(`class="rx-hrow"><span class="hs[^"]*" style="width:44px;height:44px[^"]*" data-photo="${X.mvp.p.nbaId}"`), "the player's round photo, which opens his card");
+    assert.ok(X.mvpNext.length === 4 && X.mvpNext.every((x, i) => x !== X.mvp && x.v <= (i ? X.mvpNext[i - 1].v : X.mvp.v)), 'the next four best');
+    assert.ok(X.brickNext.length === 4 && X.brickNext.every(x => x !== X.brick && x.line.gp1 >= 2 && x.v / x.line.gp1 >= X.brick.v / X.brick.line.gp1), 'the next four worst');
+    assert.equal((html.match(/class="rx-next-faces"/g) || []).length, 2);
+    assert.match(html, new RegExp(`data-tip="2nd: ${app.esc(app.esc(X.mvpNext[0].p.name))}, [^"]*: [\\d.]+ VAL, \\d G"><span class="hs`));
     // Combined: the highlights (the owner's picks, Nov 28, 2026): the Player of the period beside the Worst period, the
     // Game of the period beside the Worst game, then the bench regret, the closest win and the category king; the best and
     // worst team as their all-play records in the results
-    assert.equal(app.recapItems(X).map(x => x.label).join(), 'Player of the period,Worst period,Game of the period,Worst game,Bench regret,Closest win,Category king');
+    assert.equal(app.recapItems(X).map(x => x.label).join(), 'Player of the period,Worst period,Game of the period,Worst game,Bench regret,Closest win');
     assert.equal((html.match(/class="rx-pair"/g) || []).length, 2);
     // kept short (the owner's ask, Nov 2026): his name with one initial, his fantasy team, a week's games beside the
     // award, no NBA team, positions or minutes, a week's percentages without makes/attempts (a game's keep them)
