@@ -191,7 +191,7 @@ const scoreLine = sc => (sc.est ? '≈ ' : '') + (isPoints() ? `${fmtFp(sc.me)}�
 // player awards; Fantasy teams, the team ones. [key, button, the picture's kicker word, the awards in order (recapItems)]
 const RECAP_VIEWS = [
   ['all', 'Combined', '', ['mvp', 'goalie', 'defense', 'game', 'brick', 'dud', 'missed', 'regret', 'hats', 'carry', 'unlucky', 'lucky', 'close', 'allPlay']],
-  ['players', 'Players', 'PLAYER ', ['mvp', 'brick', 'above', 'below', 'atPos', 'goalie', 'defense', 'hats']],
+  ['players', 'Players', 'PLAYER ', ['mvp', 'brick', 'game', 'dud', 'above', 'below', 'atPos', 'goalie', 'defense', 'hats']],
   ['teams', 'Fantasy teams', 'TEAM ', ['regret', 'missed', 'bestTeam', 'nearest', 'carry', 'unlucky', 'lucky']],
 ];
 const recapView = v => RECAP_VIEWS.find(r => r[0] === v) || RECAP_VIEWS[0];
@@ -199,7 +199,7 @@ const recapView = v => RECAP_VIEWS.find(r => r[0] === v) || RECAP_VIEWS[0];
 // The standouts as { label, html, text for sharing } (no emoji, the owner's ask); a player's instead { label, text, p, tid,
 // stats (his line in words), tiles (lineTiles), per (the games a week's line is a game of), score: [value or points, unit],
 // any aside (a line under his numbers) }, drawn as a card with his photo; one naming players also { faces }. Names in a
-// line are plain links, in line with the text. view: one of RECAP_VIEWS
+// line are plain links, in line with the text. Each also { key }: its award's name in make. view: one of RECAP_VIEWS
 function recapItems(X, view = 'all') {
   const team = tid => fxTeamName(tid);
   const it = (label, html, text, more) => ({ label, html, text, ...more });
@@ -211,7 +211,8 @@ function recapItems(X, view = 'all') {
       tiles: lineTiles(x.line, perGame), per: perGame ? x.line.gp1 : 0, score: [isPoints() && !perGame ? fmtFp(x.v) : fmtValue(x.v, perGame ? 1 : 2), unit], aside });
   };
   // above or below his season: his value a game, beside his season's a game (the others show the period's whole value)
-  const versus = (label, x) => ({ ...stand(label, x, true, vsSeason(x)), score: [fmtValue(x.v / x.line.gp1), unit] });
+  // (short: what the Players view's short card shows, how far from his season)
+  const versus = (label, x) => ({ ...stand(label, x, true, vsSeason(x)), score: [fmtValue(x.v / x.line.gp1), unit], short: [`${x.diff > 0 ? '+' : '−'}${fmtValue(Math.abs(x.diff))}`, unit] });
   // his period a game against his season's: "+2.1 over his 3.4 VAL a game this season"
   const vsSeason = x => `${x.diff > 0 ? '+' : '−'}${fmtValue(Math.abs(x.diff))} ${x.diff > 0 ? 'over' : 'under'} his ${fmtValue(x.usual)} ${unit} a game this season`;
   const final = g => `${fmtFp(g.sc.me)}–${fmtFp(g.sc.opp)}`;
@@ -224,7 +225,7 @@ function recapItems(X, view = 'all') {
     dud: () => X.dud && stand('Worst game', X.dud, false),
     above: () => X.above && versus('Above his average', X.above),
     below: () => X.below && versus('Below his average', X.below),
-    atPos: () => (X.atPos || []).map(({ label, x }) => stand(label, x, !isOneGame())),
+    atPos: () => (X.atPos || []).map(({ label, x }) => ({ ...stand(label, x, !isOneGame()), pos: label.replace(/^Best /, '') })),
     missed: () => {
       if (!X.missed || !X.missed.length) return null;
       // nobody's photo: names in line with the text, as the others
@@ -291,7 +292,19 @@ function recapItems(X, view = 'all') {
       return it('Closest win', `<b>${teamLink(g.a)}</b> beat ${teamLink(g.b)} ${scoreLine(g.sc)}, ${by}`, `${team(g.a)} beat ${team(g.b)} ${scoreLine(g.sc)}, ${by}`);
     },
   };
-  return recapView(view)[3].flatMap(k => make[k]() || []);
+  return recapView(view)[3].flatMap(k => [].concat(make[k]() || []).map(x => ({ key: k, ...x })));
+}
+
+// The Players view laid out as the owner picked from the mocks (Nov 28, 2026): each best beside its worst (Player of the
+// period and Worst period, Game of the period and Worst game, above and below his average), a side left empty when the
+// league has no such award (Sleeper's one-game periods); the best at each position in one card; then the sport's own
+// (Goalie and Defense of the period, Hat trick) as the other views draw them. Rows: { pair: [best, worst] }, { pos: [items] }, or an item
+function recapPlayerRows(X) {
+  const items = recapItems(X, 'players'), get = k => items.find(x => x.key === k) || null;
+  const rows = [['mvp', 'brick'], ['game', 'dud'], ['above', 'below']].map(([a, b]) => ({ pair: [get(a), get(b)] })).filter(r => r.pair.some(Boolean));
+  const pos = items.filter(x => x.key === 'atPos');
+  if (pos.length) rows.push({ pos });
+  return [...rows, ...items.filter(x => ['goalie', 'defense', 'hats'].includes(x.key))];
 }
 
 // The address that opens this recap in the league: anyone in it can pick their team and land here (on its view, but Combined)
@@ -331,6 +344,24 @@ function standoutCard(x, label = `<div class="rx-label"><span class="rx-award">$
   </div>${standoutFaces([x.p])}</article>`;
 }
 
+// A player award's short card (the Players view's pairs): his photo on the left, the award, his name (one initial) and
+// fantasy team, one number on the right (his value or points, or how far from his season a game) with his whole line on
+// hovering it; no stat line (the owner's pick, Nov 28, 2026). An empty side: an empty cell, so the worst stays on the right
+const shortTip = x => esc(esc(`${x.stats}${x.aside ? ` · ${x.aside}` : ''}`)); // (a data-tip is HTML: escaped twice)
+const shortNum = (x, tag = 'div') => { const [v, u] = x.short || x.score; return `<${tag} class="rx-num${isBelowZero(v) ? ' pos-bad' : ''}" data-tip="${shortTip(x)}"><b>${esc(v)}</b> ${esc(u)}</${tag}>`; };
+const cardName = x => playerBtn(x.p.nbaId, x.p.name, esc(nameShown(x.p.name, x.p.nbaId, 'short')));
+function standoutHalf(x) {
+  if (!x) return '<div class="rx-empty"></div>';
+  return `<article class="rx-card rx-half">${standoutFaces([x.p])}<div class="rx-body"><div class="rx-label"><span class="rx-award">${x.label}</span></div>`
+    + `<div class="rx-name">${cardName(x)}</div><div class="rx-team">${teamLink(x.tid)}</div></div>${shortNum(x)}</article>`;
+}
+// The best at each position, in one card: each his photo, the position, his name, number and fantasy team
+const standoutPositions = list => `<article class="rx-card rx-poss"><div class="rx-body"><div class="rx-label"><span class="rx-award">Best at each position</span></div><div class="rx-pos">${
+  list.map(x => `<div class="rx-pos-one">${headshot(x.p, hsPx(40, 36))}<div class="rx-pos-txt"><div class="rx-pos-k">${esc(x.pos[0].toUpperCase() + x.pos.slice(1))}</div>`
+    + `<div class="rx-pos-n">${cardName(x)} ${shortNum(x, 'span')}</div><div class="rx-team">${teamLink(x.tid)}</div></div></div>`).join('')}</div></div></article>`;
+const playerRowsHtml = X => recapPlayerRows(X).map(r => (r.pair ? `<div class="rx-pair">${r.pair.map(standoutHalf).join('')}</div>`
+  : r.pos ? standoutPositions(r.pos) : standoutCard(r))).join('');
+
 function viewRecap() {
   const L = fxLeague();
   if (!L || !NBA) return '';
@@ -361,11 +392,11 @@ function viewRecap() {
   const finals = X.games.map(g => `<li class="rc-final${g.a === me || g.b === me ? ' me' : ''}"><span class="rc-t${g.won ? ' won' : ''}">${mark(g.a)}${teamLink(g.a)}</span><span class="rc-score">${scoreLine(g.sc)}</span><span class="rc-t">${teamLink(g.b)}${mark(g.b)}</span></li>`).join('');
   // Combined, Players or Fantasy teams (RECAP_VIEWS); the Players view leaves out the results
   const view = recapView(ui.recapView)[0];
-  const items = recapItems(X, view).map(x => standoutCard(x)).join('');
+  const items = view === 'players' ? playerRowsHtml(X) : recapItems(X, view).map(x => standoutCard(x)).join('');
   return `<div class="card">
     <div class="card-head"><h2>Period ${period.n} recap ${infoBtn('recap')}</h2>${picker}${items ? shareBtn('recap-share', ` data-week="${period.n}" data-view="${view}"`) : ''}</div>
     <div class="rx-views">${segBtns('Recap view', 'recap-view', 'view', RECAP_VIEWS.map(([k, l]) => [k, l]), view)}</div>
-    ${items ? `<div class="rx-grid">${items}</div>` : '<p class="muted small" style="margin:0">Nothing stood out.</p>'}
+    ${items ? `<div class="${view === 'players' ? 'rx-rows' : 'rx-grid'}">${items}</div>` : '<p class="muted small" style="margin:0">Nothing stood out.</p>'}
   </div>
   ${view === 'players' ? '' : `<div class="card"><div class="card-head"><h2>Results</h2></div>
     <ul class="rc-finals">${finals}</ul>
@@ -377,7 +408,8 @@ function viewRecap() {
 // The picture of a week's recap: the view's standouts, then every final but in the Players view (no dates under the
 // league's name: kept short, the owner's ask)
 const recapCanvas = (L, X, view = 'all') => shareCanvas({
-  kicker: recapTitle(X, view).toUpperCase(), title: L.name, items: recapItems(X, view), games: view === 'players' ? [] : X.games, mark: tid => recapMark(X, tid),
+  kicker: recapTitle(X, view).toUpperCase(), title: L.name, items: view === 'players' ? recapPlayerRows(X) : recapItems(X, view),
+  games: view === 'players' ? [] : X.games, mark: tid => recapMark(X, tid),
 });
 const recapFileName = (L, X, view = 'all') => `${L.name.replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'league'}-period-${X.period.n}${view !== 'all' ? `-${recapView(view)[2].trim().toLowerCase()}s` : ''}.png`;
 // The Recap's share (shareWith, share.js), of the view on screen

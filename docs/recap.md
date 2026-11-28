@@ -8,8 +8,12 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
   image) or the text: the standouts + a link `?league=<id>&period=<n>#recap` (links shared before Nov 20, 2026 say `&week=`, still read: `openSharedLink` connects the league, asks for the team, then shows it).
   Fantrax, Sleeper and ESPN basketball (`hasWeekLineups`; the Matchup tab doesn't point to it, Nov 2026).
 - Three views (the owner's ask, Nov 28, 2026), `RECAP_VIEWS` + `ui.recapView`: Combined (the recap as it always was: keep new awards out of it), Players
-  (Player of the period, Worst period, Above / Below his average: furthest from his season's value a game, this season's alone, 2+ games, not the
+  (Player of the period, Worst period, Game of the period, Worst game, Above / Below his average: furthest from his season's value a game, this season's alone, 2+ games, not the
   Player of the period or Worst period again; the best starter at each of `SPORT.recapPos`, after the Player of the period, no one twice),
   Fantasy teams (Bench regret, Street clothes, Best period: a points league's top score here only, Closest win: any margin, then a points
   league's Carried / Tough luck / Lucky win). `recapItems(X, view)` names each award once (`make`); Share, the picture and the link
   (`&view=`) follow the view; the Players view has no results, on the tab or in the picture.
+- The Players view's layout is the owner's pick of four mocks (Nov 28, 2026, "C"): each best beside its worst (`recapPlayerRows`: pairs, a
+  side left empty when the league has no such award), short cards with no stat line (`standoutHalf`: photo on the left, one number, his line
+  on hovering it), the positions in one card (`standoutPositions`); side by side on a phone too. The picture draws the same rows (`shareCanvas`'s
+  `pair` / `pos` rows).

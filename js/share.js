@@ -255,14 +255,16 @@ async function sharePad(tall = 5000) {
 // mark: tid -> 'top' | 'bottom' | '' }.
 // An item: { label, html, text }, a player's also { p, tid, stats (words), tiles (lineTiles), per (games a week's numbers
 // are a game of), score: [number, unit] }, one naming players { faces }, Passport { flags: a row of country codes a team },
-// a tied Homer { logos: real teams }, a team award's standout { aside: its own line, lighter }
+// a tied Homer { logos: real teams }, a team award's standout { aside: its own line, lighter }; or the Recap's Players
+// view's rows (recapPlayerRows): { pair: [best, worst] } side by side, { pos: [players] } in one card
 async function shareCanvas(H) {
   const items = H.items, games = H.games || [];
-  const K = await sharePad(900 + sum(items.map(it => (it.p ? 400 : 340))) + games.length * 100);
+  const K = await sharePad(900 + sum(items.map(it => (it.pair ? 230 : it.pos ? 380 : it.p ? 400 : 340))) + games.length * 100);
   const { C, W, inner, ctx, font, text, round, clip, photo, lay, drawLay } = K;
   // (flags from flagcdn.com, which lets a canvas use them; one that won't load is left out)
   const flagIms = new Map(), codes = [...new Set(items.flatMap(it => (it.flags || []).flat()))], clubIms = new Map();
-  await Promise.all([K.prep([...items.filter(it => it.p).map(it => it.p), ...items.flatMap(it => it.faces || [])], false),
+  const players = items.flatMap(it => (it.pair || it.pos || [it]).filter(x => x && x.p).map(x => x.p));
+  await Promise.all([K.prep([...players, ...items.flatMap(it => it.faces || [])], false),
     ...codes.map(c => canvasImg(`https://flagcdn.com/w80/${c.toLowerCase()}.png`, true).then(im => { if (im) flagIms.set(c, im); })),
     ...items.flatMap(it => it.logos || []).map(t => logoImg(t).then(im => { if (im) clubIms.set(t, im); }))]);
   const x0 = C.pad, w = inner, fd = 104; // (every photo one size, a player's as a note's faces, as on the page)
@@ -324,8 +326,44 @@ async function shareCanvas(H) {
     return y + h;
   };
 
+  // A pair's short card (the page's standoutHalf): his photo on the left, the award (orange, a worst one gray), his name,
+  // then his one number (orange, red below zero; a worst one white) and his fantasy team; no stat line
+  const halfH = 196, gap = 22, hw = (w - gap) / 2, hd = 96;
+  const half = (it, x, y, worst) => {
+    round(x, y, hw, halfH, 28, C.card);
+    photo(it.p, x + 28, y + (halfH - hd) / 2, hd);
+    const tx = x + 28 + hd + 26, tw = x + hw - 28 - tx;
+    font(20, 700, 2); text(fitText(ctx, it.label.toUpperCase(), tw), tx, y + 34, worst ? C.muted : C.accent);
+    font(36, 700, -0.5); text(fitText(ctx, shortName(it.p.name), tw), tx, y + 68, C.text);
+    const [v, u] = it.short || it.score;
+    font(32, 700); const vw = ctx.measureText(v).width;
+    text(v, tx, y + 124, isBelowZero(v) ? C.bad : worst ? C.text : C.accent);
+    font(24, 500); const uw = ctx.measureText(` ${u}`).width; text(` ${u}`, tx + vw, y + 131, C.muted);
+    font(24, 600); const room = tw - vw - uw - 18;
+    if (room > 60) text(fitText(ctx, fxTeamName(it.tid), room), tx + vw + uw + 18, y + 131, C.soft);
+  };
+  const pair = (it, y) => { it.pair.forEach((x, i) => x && half(x, x0 + i * (hw + gap), y, i === 1)); return y + halfH; };
+  // the best at each position: one card, a column each (his photo, the position, his name, his number and team)
+  const posCard = (it, y) => {
+    const n = it.pos.length, cw = (w - 56) / n, h = 352, pd = 104;
+    round(x0, y, w, h, 28, C.card);
+    font(22, 700, 2); text('BEST AT EACH POSITION', x0 + 40, y + 32, C.accent);
+    it.pos.forEach((x, i) => {
+      const cx = x0 + 28 + cw * i + cw / 2, mw = cw - 24;
+      photo(x.p, cx - pd / 2, y + 82, pd);
+      font(20, 700, 2); text(fitText(ctx, x.pos.toUpperCase(), mw), cx, y + 204, C.muted, 'center');
+      font(32, 700, -0.3); text(fitText(ctx, shortName(x.p.name), mw), cx, y + 234, C.text, 'center');
+      const [v, u] = x.score;
+      font(28, 700); const vw = ctx.measureText(v).width; font(22, 500); const uw = ctx.measureText(` ${u}`).width;
+      font(28, 700); text(v, cx - (vw + uw) / 2, y + 278, isBelowZero(v) ? C.bad : C.accent);
+      font(22, 500); text(` ${u}`, cx - (vw + uw) / 2 + vw, y + 283, C.muted);
+      font(22, 600); text(fitText(ctx, fxTeamName(x.tid), mw), cx, y + 316, C.soft, 'center');
+    });
+    return y + h;
+  };
+
   let y = K.top(H);
-  items.forEach(it => { y = (it.p ? player : note)(it, y) + 22; });
+  items.forEach(it => { y = (it.pair ? pair : it.pos ? posCard : it.p ? player : note)(it, y) + 22; });
 
   // every final, winner on the left in bold, the score in the middle
   if (games.length) {

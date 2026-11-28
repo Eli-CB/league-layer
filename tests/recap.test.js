@@ -112,6 +112,19 @@ test('the recap\'s views: Combined as before, Players the player awards, Fantasy
         seen.add(x);
       }
       assert.ok(X.atPos.length >= 2, 'the positions have their best');
+      // laid out as the owner picked (Nov 28, 2026): each best beside its worst, Game of the period and Worst game too,
+      // the positions in one card; short cards, one number each (his whole line on hovering it), no stat lines
+      const rows = app.recapPlayerRows(X);
+      assert.equal(rows.filter(r => r.pair).map(r => r.pair.map(x => x && x.key).join('/')).join(), 'mvp/brick,game/dud,above/below');
+      assert.equal(rows.find(r => r.pos).pos.length, X.atPos.length);
+      ui.recapView = 'players';
+      const ph = app.viewRecap();
+      assert.equal((ph.match(/class="rx-pair"/g) || []).length, 3);
+      assert.equal((ph.match(/class="rx-card rx-half"/g) || []).length, 6);
+      assert.ok(ph.includes('Best at each position') && !ph.includes('rx-stats') && ph.includes('Game of the period') && ph.includes('Worst game'));
+      const above = ph.slice(ph.indexOf('Above his average'), ph.indexOf('</article>', ph.indexOf('Above his average')));
+      assert.match(above, /class="rx-num" data-tip="[^"]*over his[^"]*"><b>\+[\d.]+<\/b> VAL/, 'how far over his season, his line on hover');
+      ui.recapView = 'all';
       // Fantasy teams: no player cards; bench regret, street clothes, best period, the closest win (a points league's
       // Best period is the top score)
       const T = app.recapItems(X, 'teams');
