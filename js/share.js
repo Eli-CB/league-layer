@@ -395,7 +395,12 @@ async function shareCanvas(H) {
         const ink = k === 'top' ? C.good : C.bad, bx = left ? edge : edge - bw;
         round(bx, y + 26, bw, 32, 16, hexA(ink, 0.16)); text(label, bx + bw / 2, y + 34, ink, 'center');
       }
-      font(30, weight); text(fitText(ctx, fxTeamName(tid), colW - room), left ? edge + room : edge - room, y + 26, color, left ? 'left' : 'right');
+      // (the best and worst team's all-play record by its name, on the inner side, green or red: "(9-0)")
+      const rec = H.rec ? H.rec(tid) : '';
+      font(30, 700); const rw = rec ? ctx.measureText(rec).width + 12 : 0;
+      font(30, weight); const name = fitText(ctx, fxTeamName(tid), colW - room - rw), nw = ctx.measureText(name).width;
+      text(name, left ? edge + room : edge - room, y + 26, color, left ? 'left' : 'right');
+      if (rec) { font(30, 700); text(rec, left ? edge + room + nw + 12 : edge - room - nw - 12, y + 26, k === 'top' ? C.good : C.bad, left ? 'left' : 'right'); }
     };
     side(g.a, true, g.won ? 700 : 500, C.text);
     side(g.b, false, 500, C.muted);

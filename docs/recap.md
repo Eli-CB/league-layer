@@ -7,8 +7,9 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
   recap as a picture (`recapCanvas`: 1080 px PNG on a canvas, headshots from the sheet `IMG.sheet`; Share image / Copy image / Save
   image) or the text: the standouts + a link `?league=<id>&period=<n>#recap` (links shared before Nov 20, 2026 say `&week=`, still read: `openSharedLink` connects the league, asks for the team, then shows it).
   Fantrax, Sleeper and ESPN basketball (`hasWeekLineups`; the Matchup tab doesn't point to it, Nov 2026).
-- Three views (the owner's ask, Nov 28, 2026), `RECAP_VIEWS` + `ui.recapView`: Combined (the highlights, the owner's pick, Nov 28, 2026: the Player of the period beside the Worst period, Best and Worst period,
-  Closest win, Category king; `recapRows` lays out every view, `rowsHtml` draws it), Players
+- Three views (the owner's ask, Nov 28, 2026), `RECAP_VIEWS` + `ui.recapView`: Combined (the highlights, the owner's picks, Nov 28, 2026: the Player of the period beside the Worst period, the Game of the period
+  beside the Worst game, Bench regret, Closest win, Category king; the best and worst team as their all-play record by the name in the results,
+  green / red, page and picture: `recapRecord`; `recapRows` lays out every view, `rowsHtml` draws it), Players
   (Player of the period, Worst period, Game of the period, Worst game, Above / Below his average: furthest from his season's value a game, this season's alone, 2+ games, not the
   Player of the period or Worst period again; the best starter at each of `SPORT.recapPos`, after the Player of the period, no one twice),
   Fantasy teams (Bench regret, Street clothes, Best period: a points league's top score here only, Worst period: the fewest all-play wins or

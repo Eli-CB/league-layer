@@ -23,10 +23,11 @@ test('weekly recap: every final of a finished week, the standouts, and a message
     assert.ok(!/\p{Extended_Pictographic}/u.test(every), 'no emoji on the tab');
     assert.ok(!every.includes('pc-photo'), 'no big photo on the tab');
     assert.match(html, new RegExp(`class="rx-hrow"><span class="hs[^"]*" style="width:44px;height:44px[^"]*" data-photo="${X.mvp.p.nbaId}"`), "the player's round photo, which opens his card");
-    // Combined: the highlights (the owner's pick, Nov 28, 2026): the Player of the period beside the Worst period, then
-    // the best and worst team, the closest win and the category king
-    assert.equal(app.recapItems(X).map(x => x.label).join(), 'Player of the period,Worst period,Best period,Worst period,Closest win,Category king');
-    assert.equal((html.match(/class="rx-pair"/g) || []).length, 1);
+    // Combined: the highlights (the owner's picks, Nov 28, 2026): the Player of the period beside the Worst period, the
+    // Game of the period beside the Worst game, then the bench regret, the closest win and the category king; the best and
+    // worst team as their all-play records in the results
+    assert.equal(app.recapItems(X).map(x => x.label).join(), 'Player of the period,Worst period,Game of the period,Worst game,Bench regret,Closest win,Category king');
+    assert.equal((html.match(/class="rx-pair"/g) || []).length, 2);
     // kept short (the owner's ask, Nov 2026): his name with one initial, his fantasy team, a week's games beside the
     // award, no NBA team, positions or minutes, a week's percentages without makes/attempts (a game's keep them)
     const mvpCard = html.slice(html.indexOf('Player of the period'), html.indexOf('</article>', html.indexOf('Player of the period')));
@@ -64,7 +65,13 @@ test('weekly recap: every final of a finished week, the standouts, and a message
     for (const label of ['Player of the period', 'Game of the period', 'Best period']) assert.ok(every.includes(label), label);
     const words = L.teams.reduce((t, tm) => t.split(app.esc(tm.name)).join(' '), every.replace(/<[^>]+>/g, ' ')); // (not a team's name: "BYE WEEK")
     assert.ok(!/\bweek/i.test(words) && !/\bweek/i.test(app.get('INFO').recap.join(' ')), 'the recap says period, never week (the owner\'s ask)');
-    assert.match(html, /would have beaten (every other team|\d+ of \d+ teams)/, 'Best period counts teams beaten, not categories');
+    assert.match(teams, /would have beaten (every other team|\d+ of \d+ teams)/, 'Best period counts teams beaten, not categories');
+    // the best and worst team's all-play record by its name, green and red, on every view with the results
+    for (const [k, ids] of [['top', X.rank.top], ['bottom', X.rank.bottom]]) for (const tid of ids) {
+      const a = X.rank.rec[tid], r = `(${a.w}-${a.l}${a.t ? `-${a.t}` : ''})`;
+      assert.ok(results.includes(`<span class="rc-rec rc-${k}" title="`) && results.includes(`>${r}</span>`) && app.recapRecord(X, tid) === r, r);
+    }
+    assert.equal((results.match(/class="rc-rec /g) || []).length, X.rank.top.length + X.rank.bottom.length, 'only the best and worst');
     // the message: the standouts only (everyone has the results), each with its full line in the league's categories
     const text = app.recapText(L, X);
     assert.ok(text.startsWith(`${L.name} · Period 1 recap`) && !/\p{Extended_Pictographic}/u.test(text), text.slice(0, 80));
@@ -101,7 +108,7 @@ test('the recap\'s views: Combined the highlights, Players the player awards, Fa
       assert.ok(X, `${id}: a recap`);
       const labels = v => app.recapItems(X, v).map(x => x.label);
       // Combined: the highlights, nothing else
-      assert.ok(!labels('all').some(l => /average|Best (PG|SG|SF|PF|C|G|F)$|Game of|Worst game|Street|regret/.test(l)), labels('all').join());
+      assert.ok(!labels('all').some(l => /average|Best (PG|SG|SF|PF|C|G|F)$|Street|Best period|Category king.*Category king/.test(l)), labels('all').join());
       // Players: player awards only, each a player's card; the period's best and worst, above and below his season, a position's best
       const P = app.recapItems(X, 'players');
       assert.ok(P.length && P.every(x => x.p), 'every Players award is a player');

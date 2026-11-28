@@ -573,6 +573,11 @@ label [data-photo], #detailBody [data-photo] { cursor: inherit; }
 .rc-t:last-child .rc-badge { margin-left: 6px; }
 .rc-badge.rc-top { background: var(--good-soft); color: var(--good); }
 .rc-badge.rc-bottom { background: var(--bad-soft); color: var(--bad); }
+.rc-rec { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; cursor: default; } /* the best and worst team's all-play record */
+.rc-t:first-child .rc-rec { margin-left: 6px; }
+.rc-t:last-child .rc-rec { margin-right: 6px; }
+.rc-rec.rc-top { color: var(--good); }
+.rc-rec.rc-bottom { color: var(--bad); }
 /* its standouts as cards (the Draft Recap's awards too), each with the small round faces of the players it names
    on the right, a player's own card too */
 .rx-head { display: grid; grid-template-columns: 1fr auto 1fr; } /* the Recap's head: the views left, the period picker centered, Share right */

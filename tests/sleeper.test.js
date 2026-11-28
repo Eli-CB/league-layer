@@ -297,8 +297,8 @@ test('Sleeper recap and awards: one counted game per starter', () => asSleeper(a
     assert.ok(!html.includes('Game of the period') && html.includes('Player of the period'));
     assert.ok(X.missed.every(x => x.games === 1 && x.sched === 1), 'Street clothes: a start without any game');
     if (X.missed.length) assert.ok(app.recapItems(X, 'teams').some(x => x.text.includes('started without playing a game')));
-    // a points period's Best period is its top score (Combined's highlights too); the share text and the image come from the same list
-    assert.ok(html.includes('Best period') && app.recapText(L, X).includes('Best period: ') && app.recapText(L, X).includes(', the most in the league'));
+    // a points period's Best period is its top score (the Fantasy teams view's; the share text and the image come from the same list)
+    assert.ok(app.recapText(L, X, 'teams').includes('Best period: ') && app.recapText(L, X, 'teams').includes(', the most in the league'));
     // the results crown the week's top score and mark the lowest
     const scores = Object.entries(X.rank.score), hi = Math.max(...scores.map(s => s[1])), lo = Math.min(...scores.map(s => s[1]));
     assert.deepEqual(Array.from(X.rank.top, String), scores.filter(s => s[1] === hi).map(s => s[0]));
