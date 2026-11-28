@@ -23,8 +23,8 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
   (`&view=`) follow the view; the Players view has no results, on the tab or in the picture.
 - The Players view's layout is the owner's pick of four mocks (Nov 28, 2026, "C"): each best beside its worst (`recapPlayerRows`: pairs, a
   side left empty when the league has no such award), cards with his stat line and no value (`standoutHalf`, the owner's ask: VAL took the
-  room; one row: small photo, award / name / team in a column of one width, the stats to their right (the owner's ask; the
-  picture keeps them under); on a phone all stacked: too narrow; above / below his average lead with how far), the positions in one card, a column each in one row (phones too), each position in its
+  room; as the lead card with the small photo: award, name with his team after it, stats under, all from the top (the owner's
+  ask, Nov 28, 2026; it replaced stats right of the name); on a phone all stacked: too narrow; above / below his average lead with how far), the positions in one card, a column each in one row (phones too), each position in its
   color and no number (`standoutPositions`); side by side on a phone too. Basketball's positions: PG, SG, SF, PF, C on a
   desktop and in the picture and text, G / F / C on a phone (`recapPosPhone`, the owner's ask: both cards drawn, CSS shows one; an award's last word is its position).
   A starter counts at the lineup spot he filled that period (the owner's ask, Nov 28, 2026: Towns in the C spot isn't a PF): a PG spot PG

@@ -417,9 +417,10 @@ function standoutHalf(x) {
   if (!x) return '<div class="rx-empty"></div>';
   const lead = x.short ? [[x.short[0], x.short[1], isBelowZero(x.short[0]) ? 'pos-bad' : '', x.aside]] : [];
   const stats = x.tiles ? tileSpans([...lead, ...lineSpans(x)]) : `${tileSpans(lead)}<span class="rx-words">${esc(x.stats)}</span>`;
-  return `<article class="rx-card rx-half"><div class="rx-body"><div class="rx-hrow">${headshot(x.p, hsPx(44, 36))}<div class="rx-htxt">`
+  // (as the lead card, with the small photo: his team after his name, the stats under them, all from the top: the owner's ask)
+  return `<article class="rx-card rx-half"><div class="rx-body"><div class="rx-hrow">${headshot(x.p, hsPx(44, 36))}<div class="rx-ltxt">`
     + `<div class="rx-label"><span class="rx-award">${x.label}</span>${x.tiles && x.per ? ` <span class="rx-per">· ${x.per} G</span>` : ''}</div>`
-    + `<div class="rx-name">${cardName(x)}</div><div class="rx-team">${teamLink(x.tid)}</div></div><div class="rx-stats">${stats}</div></div></div></article>`;
+    + `<div class="rx-name">${cardName(x)}<span class="rx-team">${teamLink(x.tid)}</span></div><div class="rx-stats">${stats}</div></div></div></div></article>`;
 }
 // Combined's lead card (the owner's ask, Nov 28, 2026): the player card's big photo (playerPhoto: him before his team's
 // logo), the award, his name with his team after it (the owner's ask: the card no taller than the photo; under it on a

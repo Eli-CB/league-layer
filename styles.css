@@ -608,10 +608,8 @@ label [data-photo], #detailBody [data-photo] { cursor: inherit; }
 .rx-lead .rx-body { display: flex; align-items: flex-start; gap: 14px; }
 .rx-lead .pc-photo.rx-ph { width: 168px; cursor: pointer; } /* (as tall as the award, name and stats beside it) */
 .rx-ltxt { flex: 1; min-width: 0; }
-.rx-lead .rx-stats { margin-top: 4px; }
-.rx-half.rx-lead .rx-name { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; } /* (his team after his name) */
-.rx-half.rx-lead .rx-name .pname { display: inline; }
-.rx-half.rx-lead .rx-team { display: inline; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.rx-half .rx-stats { margin-top: 4px; }
+
 .rx-ltop { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .rx-ltop > .rx-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* (short of room, the award gives way: the photos stay beside it) */
 .rx-ltop > .rx-next { flex: none; }
@@ -625,21 +623,16 @@ label [data-photo], #detailBody [data-photo] { cursor: inherit; }
 @media (max-width: 560px) {
   .rx-lead .rx-body { flex-direction: column; gap: 8px; }
   .rx-lead .pc-photo.rx-ph { width: 100%; border-radius: 8px; }
-  .rx-half.rx-lead .rx-name { display: block; }
-  .rx-half.rx-lead .rx-name .pname { display: block; }
-  .rx-half.rx-lead .rx-team { display: block; }
   .rx-ltxt { display: flex; flex-direction: column; }
   .rx-ltop { display: contents; } /* (a phone's: the small photos last, with their places) */
   .rx-next { order: 1; margin-top: 10px; }
   .rx-ltop .rx-next-k { display: inline; }
 }
-.rx-hrow { display: flex; align-items: center; gap: 10px; min-width: 0; } /* a pair's card: photo, the award, name and team, the stats right of them */
+.rx-hrow { display: flex; align-items: flex-start; gap: 12px; min-width: 0; } /* a pair's card: the small photo, then the award, name and team, stats */
 .rx-hrow > .hs { flex: none; }
-.rx-htxt { flex: 0 0 46%; min-width: 0; } /* (one width, so every card's stats start in line) */
-.rx-hrow > .rx-stats { flex: 1; min-width: 0; margin-left: 6px; }
-.rx-half .rx-name { display: block; margin-top: 1px; }
-.rx-half .rx-name .pname { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
-.rx-half .rx-team { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rx-half .rx-name { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; margin-top: 1px; } /* (his team after his name) */
+.rx-half .rx-name .pname { display: inline; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.rx-half .rx-team { display: inline; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 
 .rx-stats [data-tip] { cursor: default; }
 /* the best at each position: a column each, in one row (phones too) */
@@ -654,8 +647,7 @@ label [data-photo], #detailBody [data-photo] { cursor: inherit; }
   .rx-pair { gap: 8px; }
   .rx-half .rx-body { padding: 10px 10px 12px; }
   .rx-hrow { flex-direction: column; align-items: flex-start; gap: 6px; } /* (too narrow for the photo beside the name: above it, the stats under) */
-  .rx-htxt { flex: none; max-width: 100%; }
-  .rx-hrow > .rx-stats { margin: 2px 0 0; }
+  .rx-half .rx-name, .rx-half .rx-name .pname, .rx-half .rx-team { display: block; }
   .rx-half .rx-award { white-space: normal; }
   .rx-half .rx-name { font-size: .98rem; }
   .rx-half .rx-team { font-size: .8rem; }
