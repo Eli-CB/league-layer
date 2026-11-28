@@ -308,6 +308,10 @@ test('hockey history: weeks, recaps and awards run on its box scores, and a heal
   const X = [...a.get('recaps').values()].find(Boolean);
   assert.ok(!X.goalie || (X.goalie.line.sa || X.goalie.line.gs) && X.goalie !== X.mvp, 'Goalie of the period: a goalie, not the Player of the period');
   assert.ok(X.hats.every(x => a.lineStat(x.line, 'g') >= 3));
+  // the Recap's Players and Fantasy teams views: the sport's own positions, only real numbers
+  assert.ok(X.atPos.every(({ label, x }) => a.get('SPORT').recapPos.find(r => r[0] === label)[1].some(q => x.p.pos.includes(q))));
+  for (const v of ['players', 'teams']) { ui.recapView = v; ui.tab = 'recap'; assert.ok(!/undefined|NaN|\[object/.test(a.viewRecap().replace(/<[^>]*>/g, ' ')), v); }
+  ui.recapView = 'all'; ui.tab = 'standings';
   ui.tab = 'standings';
 });
 

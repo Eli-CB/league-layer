@@ -82,6 +82,60 @@ test('weekly recap: every final of a finished week, the standouts, and a message
   assert.ok(!app.hasWeekLineups({ source: 'espn', sport: 'nfl' }) && !app.hasWeekLineups({ source: 'yahoo' }));
 });
 
+test('the recap\'s views: Combined as before, Players the player awards, Fantasy teams the team ones (the owner\'s ask)', async () => {
+  const ui = app.get('ui');
+  for (const id of [CATS9]) { // (a points league's: Sleeper's, tests/sleeper.test.js)
+    const L = await app.useLeague(id);
+    useTeam(L.teams[0].id);
+    ui.tab = 'recap';
+    try {
+      app.viewRecap();
+      await new Promise(r => setTimeout(r, 20));
+      const X = app.get('recaps').get(`${L.id}|1`);
+      assert.ok(X, `${id}: a recap`);
+      const labels = v => app.recapItems(X, v).map(x => x.label);
+      // Combined is the recap as it was: no new awards in it
+      assert.ok(!labels('all').some(l => /average|Best (guard|forward|center)|Closest win/.test(l)), labels('all').join());
+      // Players: player awards only, each a player's card; the period's best and worst, above and below his season, a position's best
+      const P = app.recapItems(X, 'players');
+      assert.ok(P.length && P.every(x => x.p), 'every Players award is a player');
+      assert.equal(labels('players').slice(0, 2).join(), 'Player of the period,Worst period');
+      if (X.above) assert.ok(X.above.diff > 0 && X.above.v / X.above.line.gp1 > X.above.usual && X.above.line.gp1 >= 2);
+      if (X.below) assert.ok(X.below.diff < 0 && X.below.line.gp1 >= 2);
+      assert.ok(X.above || X.below, 'someone played off his season');
+      for (const x of [X.above, X.below].filter(Boolean)) assert.match(P.find(i => i.p.nbaId === x.p.nbaId && i.tid === x.tid && /average/.test(i.label)).aside, /^[+−][\d.]+ (over|under) his -?[\d.]+ (VAL|FP) a game this season$/);
+      const seen = new Set();
+      for (const { label, x } of X.atPos) {
+        const [, pos] = app.get('SPORT').recapPos.find(r => r[0] === label);
+        assert.ok(x.p.pos.some(p => pos.includes(p)), `${label}: ${x.p.pos}`);
+        assert.ok(x !== X.mvp && !seen.has(x), `${label}: not the Player of the period, no one twice`);
+        seen.add(x);
+      }
+      assert.ok(X.atPos.length >= 2, 'the positions have their best');
+      // Fantasy teams: no player cards; bench regret, street clothes, best period, the closest win (a points league's
+      // Best period is the top score)
+      const T = app.recapItems(X, 'teams');
+      assert.ok(T.every(x => !x.p), 'no player cards');
+      assert.ok(labels('teams').includes('Best period') && labels('teams').includes('Closest win'), labels('teams').join());
+      const close = T.find(x => x.label === 'Closest win');
+      assert.ok(X.games.filter(g => g.won && g.margin > 0).every(g => g.margin >= X.nearest.margin));
+      if (!app.isPoints()) assert.match(close.text, /, by \d+ categor(y|ies)$/);
+      else assert.ok(T.find(x => x.label === 'Best period').text.includes(`${app.fmtFp(Math.max(...Object.values(X.rank.score)))}, the most in the league`));
+      // the toggle, the view kept, the Players view without the results; the share follows the view
+      assert.match(app.viewRecap(), /aria-label="Recap view"[^]*data-view="all" aria-pressed="true"/);
+      for (const [v, results] of [['players', false], ['teams', true]]) {
+        ui.recapView = v;
+        const html = app.viewRecap();
+        assert.ok(html.includes(`data-view="${v}" aria-pressed="true"`) && html.includes('class="rc-finals"') === results, v);
+        assert.ok(!/undefined|NaN|\[object/.test(html.replace(/<[^>]*>/g, ' ')), `${v}: only real numbers`);
+        const S = app.recapShare(L, X, v);
+        assert.ok(S.text.startsWith(`${L.name} · Period 1 ${v === 'players' ? 'player' : 'team'} recap`) && S.url.endsWith(`&period=1&view=${v}#recap`), S.text.slice(0, 60));
+        assert.match(S.file, new RegExp(`-period-1-${v}\\.png$`));
+      }
+    } finally { ui.tab = 'dashboard'; ui.recapView = 'all'; }
+  }
+});
+
 test("ESPN recap: a finished week from each of its days' lineups, asked for once and kept on the device", async () => {
   const L = await app.useLeague(ESPN);
   const ui = app.get('ui');

@@ -162,6 +162,8 @@ async function xssPass(a, id, label) {
       ui.tab = tab;
       a.render(); await settle(); a.render();
       read(`${what} ${tab}`);
+      // (the Recap's other views: Players, Fantasy teams)
+      if (tab === 'recap') { for (const v of ['players', 'teams']) { ui.recapView = v; a.render(); read(`${what} recap ${v}`); } ui.recapView = 'all'; a.render(); }
       await popups(['#view', '#gearMenu', '#ctxMeta'].map(s => a.document.querySelector(s).innerHTML).join(''), `${what} ${tab}`);
       quiet(a);
     }

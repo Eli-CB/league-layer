@@ -279,7 +279,9 @@ async function shareCanvas(H) {
   const player = (it, y) => {
     const p = it.p, tx = x0 + 40, tw = x0 + w - 32 - fd - 32 - tx;
     const units = it.tiles ? statUnits([{ v: it.score[0], k: it.score[1], hot: true }, ...cardTiles(it.tiles, it.per)]) : wordUnits([[it.stats || '', '']]);
-    const lines = lay(units, tw, 27, it.tiles ? 22 : undefined), h = Math.max(fd + 60, 147 + lines.length * 40);
+    // (any aside on lines of its own under his numbers, gray: "+2.1 over his 3.4 VAL a game this season")
+    const lines = lay(units, tw, 27, it.tiles ? 22 : undefined), aside = it.aside ? lay(wordUnits([[it.aside, 'm']]), tw, 27) : [];
+    const h = Math.max(fd + 60, 147 + (lines.length + aside.length) * 40);
     round(x0, y, w, h, 28, C.card);
     photo(p, x0 + w - 32 - fd, y + (h - fd) / 2, fd);
     labelText(it, tx, y + 32, tw);
@@ -290,6 +292,7 @@ async function shareCanvas(H) {
     font(28, 600); if (tw - nw - 18 > 80) text(fitText(ctx, fxTeamName(it.tid), tw - nw - 18), tx + nw + 18, y + 106, C.soft);
     ctx.textBaseline = 'top';
     drawLay(lines, tx, y + 128, 27, 40);
+    if (aside.length) drawLay(aside, tx, y + 128 + lines.length * 40, 27, 40);
     return y + h;
   };
 

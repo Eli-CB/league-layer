@@ -317,7 +317,15 @@ test('Sleeper recap and awards: one counted game per starter', () => asSleeper(a
     assert.ok(X.carry && X.carry.share >= 0.2 && X.carry.pts < X.carry.of, "Carried: a fifth or more of his team's points");
     assert.ok(app.recapItems(X).some(x => x.label === 'Carried'));
     assert.ok(!X.goalie && !X.hats.length && !X.defense, 'no hockey or football items in basketball');
-  } finally { ui.tab = 'dashboard'; }
+    // the Fantasy teams view: a points period's Best period is its top score, and the closest win at any margin; the
+    // Players view: one game a period, so above or below his season on that game (no Worst period)
+    const T = app.recapItems(X, 'teams'), best = T.find(x => x.label === 'Best period'), close = T.find(x => x.label === 'Closest win');
+    assert.ok(best && best.text.endsWith(`scored ${app.fmtFp(hi)}, the most in the league`), best && best.text);
+    assert.ok(close && X.nearest.margin === tight.margin && /, by [\d.]+$/.test(close.text), close && close.text);
+    const Pl = app.recapItems(X, 'players');
+    assert.ok(Pl.every(x => x.p) && !Pl.some(x => x.label === 'Worst period') && (X.above || X.below));
+    for (const v of ['players', 'teams']) { ui.recapView = v; assert.ok(!/undefined|NaN|\[object/.test(app.viewRecap().replace(/<[^>]*>/g, ' ')), v); }
+  } finally { ui.tab = 'dashboard'; ui.recapView = 'all'; }
   // Awards so far run on the same weeks
   ui.tab = 'awards';
   try {
@@ -431,7 +439,7 @@ test("Sleeper basketball: weeks before the site saw one end are estimates, marke
       assert.ok(X.games.every(g => L.results[1][g.a] === 'W' && g.won && g.sc.est && app.scoreLine(g.sc).startsWith('≈')), "Sleeper's winners, scores marked");
       const flipped = X.games.find(g => g.a === flipWin);
       assert.ok(flipped && flipped.sc.me < flipped.sc.opp, 'the winner as Sleeper has it, though the lineups give him less');
-      assert.ok(!X.unlucky && !X.lucky && !X.close && !X.carry && !X.regret && !X.rank, 'nothing that hangs on an estimated score');
+      assert.ok(!X.unlucky && !X.lucky && !X.close && !X.carry && !X.regret && !X.rank && !X.nearest && !X.topScore, 'nothing that hangs on an estimated score');
       assert.ok(html.includes('≈ estimated') && !html.includes('rc-badge'));
       // the finished-week card: Sleeper's result, no bench swaps
       app.get('ui').tab = 'week';

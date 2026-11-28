@@ -15,6 +15,8 @@ const SPORTS = {
     // each lineup spot's color, as Fantrax shows them (its own shades: pc-* in styles.css; Res is its plain blue)
     slotColors: { PG: 'orange-2', SG: 'rose-2', G: 'orange-1', SF: 'blue-2', PF: 'purple-2', F: 'purple-1', C: 'emerald-1', FLX: 'teal-2', BN: 'blue' },
     broadPos: { G: ['PG', 'SG'], F: ['SF', 'PF'] }, // leagues with broad positions list G / F instead of PG,SG / SF,PF
+    // the Recap's Players view: the best starter at each of these, [award, the positions that count] (recapItems)
+    recapPos: [['Best guard', ['PG', 'SG', 'G']], ['Best forward', ['SF', 'PF', 'F']], ['Best center', ['C']]],
     // The standard 9 categories, in the order most leagues display them (used when a league's own list is unknown).
     // Percentage categories name the makes and attempts they're built from.
     cats: [
@@ -97,6 +99,7 @@ const SPORTS = {
     elig: { C: ['C'], LW: ['LW'], RW: ['RW'], W: ['LW', 'RW'], F: ['C', 'LW', 'RW'], D: ['D'], G: ['G'], FLX: ['C', 'LW', 'RW', 'D'] },
     defaultSlots: ['C', 'C', 'W', 'W', 'W', 'W', 'D', 'D', 'D', 'D', 'G', 'G'],
     broadPos: { W: ['LW', 'RW'], F: ['C', 'LW', 'RW'] },
+    recapPos: [['Best forward', ['C', 'LW', 'RW', 'W', 'F']], ['Best defenseman', ['D']]], // (goalies: Goalie of the period)
     cats: [
       { key: 'g', label: 'G' }, { key: 'a', label: 'A' }, { key: 'pm', label: '+/−' }, { key: 'sog', label: 'SOG' },
       { key: 'hit', label: 'HIT' }, { key: 'blk', label: 'BLK' }, { key: 'w', label: 'W' },
@@ -188,6 +191,7 @@ const SPORTS = {
     defaultSlots: ['QB', 'RB', 'RB', 'WR', 'WR', 'TE', 'FLX', 'K', 'DEF'],
     slpSlots: { FLEX: 'Flx', WRRB_FLEX: 'WRRB', REC_FLEX: 'WRTE', SUPER_FLEX: 'SFLX' }, // Sleeper's slot names
     broadPos: {},
+    recapPos: [['Best QB', ['QB']], ['Best RB', ['RB']], ['Best WR', ['WR']], ['Best TE', ['TE']]], // (defenses: Defense of the period)
     cats: [],
     baseDefault: {},
     playerKeys: [], countKeys: ['gp1'], // the daily file's stats

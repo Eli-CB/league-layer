@@ -128,9 +128,33 @@ function buildRecap(L, P, period) {
   const mvp = best(weeks, x => x.v);
   // Football: the best team defense started
   const defense = isFootball() ? best(weeks.filter(x => x.p.pos[0] === 'DEF'), x => x.v) : null;
+  // The Players view: the starters furthest above and below their season's value a game (2+ games, as Worst period;
+  // a season of 3+ games), never the Player of the period or Worst period again; the best starter at each of the sport's
+  // positions (SPORT.recapPos) after the Player of the period, no one twice
+  const brick = L.oneGame ? null : best(weeks.filter(x => x.line.gp1 >= 2), x => -x.v / x.line.gp1);
+  // (this season's alone, not the blend the projections use; an archived season's own)
+  const basis = String(basisNow()).startsWith('arch:') ? basisNow() : 'cur';
+  const usual = x => { const raw = nbaById.get(x.p.nbaId), s = raw && nbaStats(raw, basis); return s && s.gp >= 3 ? lineValue(statLine(s)) : null; };
+  const vs = weeks.filter(x => x.line.gp1 >= (L.oneGame ? 1 : 2)).map(x => ({ x, usual: usual(x) })).filter(o => o.usual != null)
+    .map(o => ({ ...o.x, usual: o.usual, diff: o.x.v / o.x.line.gp1 - o.usual }));
+  const same = (a, b) => !!b && a.p.nbaId === b.p.nbaId && a.tid === b.tid;
+  const above = best(vs.filter(x => x.diff > 0 && !same(x, mvp)), x => x.diff);
+  const below = best(vs.filter(x => x.diff < 0 && !same(x, brick)), x => -x.diff);
+  const taken = new Set(mvp ? [mvp] : []);
+  const atPos = (SPORT.recapPos || []).map(([label, pos]) => {
+    const x = best(weeks.filter(w => !taken.has(w) && (w.p.pos || []).some(p => pos.includes(p))), w => w.v);
+    if (x) taken.add(x);
+    return x && { label, x };
+  }).filter(Boolean);
+  // The Fantasy teams view: the closest final that had a winner, and in a points league the period's top score
+  const decided = games.filter(g => g.won && g.margin > 0);
+  const nearest = best(decided, g => -g.margin);
+  const topScore = isPoints() && R.length > 2 ? best(R.map(S => ({ tid: S.tid, pts: lineFp(S.tot) })), s => s.pts) : null;
   if (est) { pointsBits = {}; regret = null; rank = null; }
   return {
     ...pointsBits, est,
+    above, below, atPos,
+    nearest: est ? null : nearest, topScore: est ? null : topScore,
     goalie: goalie && goalie !== mvp ? goalie : null,
     hats: isHockey() ? single.filter(x => !isGoalie(x.line) && lineStat(x.line, 'g') >= 3) : [],
     defense: defense && defense !== mvp ? defense : null,
@@ -138,7 +162,7 @@ function buildRecap(L, P, period) {
     mvp,
     game: L.oneGame ? null : best(single, x => x.v), // one-game weeks: the player of the period's game
     // the least a starter did a game over the week, among those with 2 or more games (one short night isn't a week)
-    brick: L.oneGame ? null : best(weeks.filter(x => x.line.gp1 >= 2), x => -x.v / x.line.gp1),
+    brick,
     dud: best(single, x => -x.v), // the single worst game
     // the most games missed; a tie lists up to three (the ones whose team played least first) and counts the rest
     missed: most ? missedBy.filter(x => x.games === most).sort((a, b) => a.sched - b.sched) : [],
@@ -163,79 +187,121 @@ function recapMarkTip(X, tid) {
 // (≈: a Sleeper week the site could only estimate, buildRecap)
 const scoreLine = sc => (sc.est ? '≈ ' : '') + (isPoints() ? `${fmtFp(sc.me)}–${fmtFp(sc.opp)}` : `${sc.me}–${sc.opp}${sc.ties ? `–${sc.ties}` : ''}`);
 
+// The Recap's three views (the owner's ask, Nov 28, 2026): Combined, the standouts as they've always been; Players, the
+// player awards; Fantasy teams, the team ones. [key, button, the picture's kicker word, the awards in order (recapItems)]
+const RECAP_VIEWS = [
+  ['all', 'Combined', '', ['mvp', 'goalie', 'defense', 'game', 'brick', 'dud', 'missed', 'regret', 'hats', 'carry', 'unlucky', 'lucky', 'close', 'allPlay']],
+  ['players', 'Players', 'PLAYER ', ['mvp', 'brick', 'above', 'below', 'atPos', 'goalie', 'defense', 'hats']],
+  ['teams', 'Fantasy teams', 'TEAM ', ['regret', 'missed', 'bestTeam', 'nearest', 'carry', 'unlucky', 'lucky']],
+];
+const recapView = v => RECAP_VIEWS.find(r => r[0] === v) || RECAP_VIEWS[0];
+
 // The standouts as { label, html, text for sharing } (no emoji, the owner's ask); a player's instead { label, text, p, tid,
-// stats (his line in words), tiles (lineTiles), per (the games a week's line is a game of), score: [value or points, unit] },
-// drawn as a card with his photo; one naming players also { faces }. Names in a line are plain links, in line with the text.
-function recapItems(X) {
+// stats (his line in words), tiles (lineTiles), per (the games a week's line is a game of), score: [value or points, unit],
+// any aside (a line under his numbers) }, drawn as a card with his photo; one naming players also { faces }. Names in a
+// line are plain links, in line with the text. view: one of RECAP_VIEWS
+function recapItems(X, view = 'all') {
   const team = tid => fxTeamName(tid);
-  const out = [];
-  const add = (label, html, text, more) => out.push({ label, html, text, ...more });
+  const it = (label, html, text, more) => ({ label, html, text, ...more });
   const name = (p, bold) => playerBtn(p.nbaId, p.name, bold ? `<b>${esc(nameShown(p.name, p.nbaId))}</b>` : undefined);
   const unit = isPoints() ? 'FP' : 'VAL';
-  const stand = (label, x, perGame) => {
+  const stand = (label, x, perGame, aside) => {
     const parts = fullLine(x.line, perGame), head = perGame ? `${x.line.gp1} G, per game: ` : '';
-    add(label, '', `${x.p.name} (${team(x.tid)}): ${head}${parts.join(', ')}`, { p: x.p, tid: x.tid, stats: `${head}${parts.join(' · ')}`,
-      tiles: lineTiles(x.line, perGame), per: perGame ? x.line.gp1 : 0, score: [isPoints() && !perGame ? fmtFp(x.v) : fmtValue(x.v, perGame ? 1 : 2), unit] });
+    return it(label, '', `${x.p.name} (${team(x.tid)}): ${head}${parts.join(', ')}${aside ? ` (${aside})` : ''}`, { p: x.p, tid: x.tid, stats: `${head}${parts.join(' · ')}`,
+      tiles: lineTiles(x.line, perGame), per: perGame ? x.line.gp1 : 0, score: [isPoints() && !perGame ? fmtFp(x.v) : fmtValue(x.v, perGame ? 1 : 2), unit], aside });
   };
-  if (X.mvp) stand('Player of the period', X.mvp, !isOneGame());
-  if (X.goalie) stand('Goalie of the period', X.goalie, true);
-  if (X.defense) stand('Defense of the period', X.defense, false);
-  if (X.game) stand('Game of the period', X.game, false);
-  if (X.brick) stand('Worst period', X.brick, true);
-  if (X.dud) stand('Worst game', X.dud, false);
-  if (X.missed && X.missed.length) {
-    // nobody's photo: names in line with the text, as the others
-    const who = (x, html) => (html ? `${name({ nbaId: x.nba, name: x.name }, true)} <span class="muted">${teamLink(x.tid)}</span>` : `${x.name} (${team(x.tid)})`);
-    const g = X.missed[0].games, shown = X.missed.slice(0, 3), more = X.missed.length - shown.length;
-    const list = html => shown.map(x => who(x, html)).join(', ') + (more ? ` and ${more} other${more === 1 ? '' : 's'}` : '');
-    const tail = isOneGame() ? (X.missed.length > 1 ? 'each started without playing a game' : 'started without playing a game')
-      : X.missed.length > 1 ? `each missed ${g} game${g === 1 ? '' : 's'} while starting` : `missed ${g} of ${X.missed[0].sched} games while starting`;
-    add('Street clothes', `${list(true)} ${tail}`, `${list(false)} ${tail}`, { faces: shown.map(x => ({ nbaId: x.nba, name: x.name })) });
-  }
-  if (X.regret) {
-    const r = X.regret, o = Math.sign(Math.round((r.sc.me - r.sc.opp) * 10)), res = o > 0 ? 'won' : 'tied';
-    add('Bench regret', `<b>${teamLink(r.tid)}</b>: starting ${name(r.w.inP)} over ${name(r.w.outP)} would have ${res} ${scoreLine(r.sc)}`,
-      `${team(r.tid)}: starting ${r.w.inP.name} over ${r.w.outP.name} would have ${res} ${scoreLine(r.sc)}`, { faces: [r.w.inP, r.w.outP] });
-  }
-  if (X.hats && X.hats.length) {
-    const who = html => X.hats.map(x => (html ? `${name(x.p, true)} <span class="muted">${teamLink(x.tid)}</span>` : `${x.p.name} (${team(x.tid)})`)).join(', ');
-    const tail = X.hats.length > 1 ? 'each scored three goals in a game' : `scored ${fmt(lineStat(X.hats[0].line, 'g'), 0)} goals in a game`;
-    add('Hat trick', `${who(true)} ${tail}`, `${who(false)} ${tail}`, { faces: X.hats.map(x => x.p) });
-  }
-  if (X.carry) {
-    const c = X.carry, pct = Math.round(c.share * 100);
-    add('Carried', `${name(c.p, true)} scored ${fmtFp(c.pts)} of <b>${teamLink(c.tid)}</b>'s ${fmtFp(c.of)} (${pct}%)`,
-      `${c.p.name} scored ${fmtFp(c.pts)} of ${team(c.tid)}'s ${fmtFp(c.of)} (${pct}%)`, { faces: [c.p] });
-  }
+  // above or below his season: his value a game, beside his season's a game (the others show the period's whole value)
+  const versus = (label, x) => ({ ...stand(label, x, true, vsSeason(x)), score: [fmtValue(x.v / x.line.gp1), unit] });
+  // his period a game against his season's: "+2.1 over his 3.4 VAL a game this season"
+  const vsSeason = x => `${x.diff > 0 ? '+' : '−'}${fmtValue(Math.abs(x.diff))} ${x.diff > 0 ? 'over' : 'under'} his ${fmtValue(x.usual)} ${unit} a game this season`;
   const final = g => `${fmtFp(g.sc.me)}–${fmtFp(g.sc.opp)}`;
-  if (X.unlucky) {
-    const g = X.unlucky, said = `scored ${fmtFp(g.sc.opp)}, the ${g.place === 1 ? 'most' : ordinal(g.place) + ' most'} in the league, and still lost`;
-    add('Tough luck', `<b>${teamLink(g.b)}</b> ${said} to ${teamLink(g.a)} ${final(g)}`, `${team(g.b)} ${said} to ${team(g.a)} ${final(g)}`);
-  }
-  if (X.lucky) {
-    const g = X.lucky, said = `won with ${fmtFp(g.sc.me)}, the ${g.place === X.teams ? 'fewest' : ordinal(g.place) + ' most'} in the league`;
-    add('Lucky win', `<b>${teamLink(g.a)}</b> ${said}, over ${teamLink(g.b)} ${final(g)}`, `${team(g.a)} ${said}, over ${team(g.b)} ${final(g)}`);
-  }
-  if (X.close) {
-    const g = X.close, by = `by ${fmt(g.margin, g.margin < 1 ? 2 : 1)}`;
-    add('Nail-biter', `<b>${teamLink(g.a)}</b> beat ${teamLink(g.b)} ${final(g)}, ${by}`, `${team(g.a)} beat ${team(g.b)} ${final(g)}, ${by}`);
-  }
-  // Best period: a category week is hard to read from the finals; a points week is just the top score, there for all to see
-  if (X.allPlay && X.teams > 2 && !isPoints()) {
-    // matchups won against every other team's week, not categories
-    const a = X.allPlay, n = X.teams - 1;
-    const beat = `${a.w === n ? `every other team (${n} of ${n})` : `${a.w} of ${n} teams`}${a.t ? `, tied ${a.t}` : ''}`;
-    add('Best period', `<b>${teamLink(a.tid)}</b> would have beaten ${beat}`, `${team(a.tid)} would have beaten ${beat}`);
-  }
-  return out;
+  const make = {
+    mvp: () => X.mvp && stand('Player of the period', X.mvp, !isOneGame()),
+    goalie: () => X.goalie && stand('Goalie of the period', X.goalie, true),
+    defense: () => X.defense && stand('Defense of the period', X.defense, false),
+    game: () => X.game && stand('Game of the period', X.game, false),
+    brick: () => X.brick && stand('Worst period', X.brick, true),
+    dud: () => X.dud && stand('Worst game', X.dud, false),
+    above: () => X.above && versus('Above his average', X.above),
+    below: () => X.below && versus('Below his average', X.below),
+    atPos: () => (X.atPos || []).map(({ label, x }) => stand(label, x, !isOneGame())),
+    missed: () => {
+      if (!X.missed || !X.missed.length) return null;
+      // nobody's photo: names in line with the text, as the others
+      const who = (x, html) => (html ? `${name({ nbaId: x.nba, name: x.name }, true)} <span class="muted">${teamLink(x.tid)}</span>` : `${x.name} (${team(x.tid)})`);
+      const g = X.missed[0].games, shown = X.missed.slice(0, 3), more = X.missed.length - shown.length;
+      const list = html => shown.map(x => who(x, html)).join(', ') + (more ? ` and ${more} other${more === 1 ? '' : 's'}` : '');
+      const tail = isOneGame() ? (X.missed.length > 1 ? 'each started without playing a game' : 'started without playing a game')
+        : X.missed.length > 1 ? `each missed ${g} game${g === 1 ? '' : 's'} while starting` : `missed ${g} of ${X.missed[0].sched} games while starting`;
+      return it('Street clothes', `${list(true)} ${tail}`, `${list(false)} ${tail}`, { faces: shown.map(x => ({ nbaId: x.nba, name: x.name })) });
+    },
+    regret: () => {
+      if (!X.regret) return null;
+      const r = X.regret, o = Math.sign(Math.round((r.sc.me - r.sc.opp) * 10)), res = o > 0 ? 'won' : 'tied';
+      return it('Bench regret', `<b>${teamLink(r.tid)}</b>: starting ${name(r.w.inP)} over ${name(r.w.outP)} would have ${res} ${scoreLine(r.sc)}`,
+        `${team(r.tid)}: starting ${r.w.inP.name} over ${r.w.outP.name} would have ${res} ${scoreLine(r.sc)}`, { faces: [r.w.inP, r.w.outP] });
+    },
+    hats: () => {
+      if (!X.hats || !X.hats.length) return null;
+      const who = html => X.hats.map(x => (html ? `${name(x.p, true)} <span class="muted">${teamLink(x.tid)}</span>` : `${x.p.name} (${team(x.tid)})`)).join(', ');
+      const tail = X.hats.length > 1 ? 'each scored three goals in a game' : `scored ${fmt(lineStat(X.hats[0].line, 'g'), 0)} goals in a game`;
+      return it('Hat trick', `${who(true)} ${tail}`, `${who(false)} ${tail}`, { faces: X.hats.map(x => x.p) });
+    },
+    carry: () => {
+      if (!X.carry) return null;
+      const c = X.carry, pct = Math.round(c.share * 100);
+      return it('Carried', `${name(c.p, true)} scored ${fmtFp(c.pts)} of <b>${teamLink(c.tid)}</b>'s ${fmtFp(c.of)} (${pct}%)`,
+        `${c.p.name} scored ${fmtFp(c.pts)} of ${team(c.tid)}'s ${fmtFp(c.of)} (${pct}%)`, { faces: [c.p] });
+    },
+    unlucky: () => {
+      if (!X.unlucky) return null;
+      const g = X.unlucky, said = `scored ${fmtFp(g.sc.opp)}, the ${g.place === 1 ? 'most' : ordinal(g.place) + ' most'} in the league, and still lost`;
+      return it('Tough luck', `<b>${teamLink(g.b)}</b> ${said} to ${teamLink(g.a)} ${final(g)}`, `${team(g.b)} ${said} to ${team(g.a)} ${final(g)}`);
+    },
+    lucky: () => {
+      if (!X.lucky) return null;
+      const g = X.lucky, said = `won with ${fmtFp(g.sc.me)}, the ${g.place === X.teams ? 'fewest' : ordinal(g.place) + ' most'} in the league`;
+      return it('Lucky win', `<b>${teamLink(g.a)}</b> ${said}, over ${teamLink(g.b)} ${final(g)}`, `${team(g.a)} ${said}, over ${team(g.b)} ${final(g)}`);
+    },
+    close: () => {
+      if (!X.close) return null;
+      const g = X.close, by = `by ${fmt(g.margin, g.margin < 1 ? 2 : 1)}`;
+      return it('Nail-biter', `<b>${teamLink(g.a)}</b> beat ${teamLink(g.b)} ${final(g)}, ${by}`, `${team(g.a)} beat ${team(g.b)} ${final(g)}, ${by}`);
+    },
+    // Best period: a category week is hard to read from the finals (Combined has only this one); a points week's is its
+    // top score, told in the Fantasy teams view (bestTeam)
+    allPlay: () => {
+      if (!X.allPlay || X.teams <= 2 || isPoints()) return null;
+      // matchups won against every other team's week, not categories
+      const a = X.allPlay, n = X.teams - 1;
+      const beat = `${a.w === n ? `every other team (${n} of ${n})` : `${a.w} of ${n} teams`}${a.t ? `, tied ${a.t}` : ''}`;
+      return it('Best period', `<b>${teamLink(a.tid)}</b> would have beaten ${beat}`, `${team(a.tid)} would have beaten ${beat}`);
+    },
+    bestTeam: () => {
+      if (!isPoints()) return make.allPlay();
+      if (!X.topScore) return null;
+      const said = `scored ${fmtFp(X.topScore.pts)}, the most in the league`;
+      return it('Best period', `<b>${teamLink(X.topScore.tid)}</b> ${said}`, `${team(X.topScore.tid)} ${said}`);
+    },
+    // the closest final that had a winner, any margin (Combined's Nail-biter: a points league's, under 5%)
+    nearest: () => {
+      if (!X.nearest) return null;
+      const g = X.nearest, m = g.margin;
+      const by = isPoints() ? `by ${fmt(m, m < 1 ? 2 : 1)}` : `by ${m} ${m === 1 ? 'category' : 'categories'}`;
+      return it('Closest win', `<b>${teamLink(g.a)}</b> beat ${teamLink(g.b)} ${scoreLine(g.sc)}, ${by}`, `${team(g.a)} beat ${team(g.b)} ${scoreLine(g.sc)}, ${by}`);
+    },
+  };
+  return recapView(view)[3].flatMap(k => make[k]() || []);
 }
 
-// The address that opens this recap in the league: anyone in it can pick their team and land here
-const recapUrl = (L, n) => `${location.origin}${location.pathname}?league=${encodeURIComponent(L.id)}&period=${n}#recap`;
+// The address that opens this recap in the league: anyone in it can pick their team and land here (on its view, but Combined)
+const recapUrl = (L, n, view = 'all') => `${location.origin}${location.pathname}?league=${encodeURIComponent(L.id)}&period=${n}${view !== 'all' ? `&view=${view}` : ''}#recap`;
+// "Period 6 recap", "Period 6 player recap", "Period 6 team recap"
+const recapTitle = (X, view) => `Period ${X.period.n} ${recapView(view)[2].toLowerCase()}recap`;
 
-// What Share sends: the standouts only (everyone already has the results in their league)
-function recapText(L, X) {
-  return [`${L.name} · Period ${X.period.n} recap`, '', ...recapItems(X).map(x => `${x.label}: ${x.text}`)].join('\n\n');
+// What Share sends: the view's standouts only (everyone already has the results in their league)
+function recapText(L, X, view = 'all') {
+  return [`${L.name} · ${recapTitle(X, view)}`, '', ...recapItems(X, view).map(x => `${x.label}: ${x.text}`)].join('\n\n');
 }
 
 // A standout on the Recap tab or the Draft Recap: a player award the award, his name (one initial: "T. Maxey") with
@@ -261,7 +327,7 @@ function standoutCard(x, label = `<div class="rx-label"><span class="rx-award">$
   return `<article class="rx-card rx-player"><div class="rx-body">
     ${label}
     <div class="rx-name">${playerBtn(x.p.nbaId, x.p.name, esc(nameShown(x.p.name, x.p.nbaId, 'short')))}<span class="rx-team">${teamLink(x.tid)}</span></div>
-    <div class="rx-stats">${stats}</div>
+    <div class="rx-stats">${stats}</div>${x.aside ? `<div class="rx-aside">${esc(x.aside)}</div>` : ''}
   </div>${standoutFaces([x.p])}</article>`;
 }
 
@@ -293,26 +359,30 @@ function viewRecap() {
   // the finals, the week's top and bottom teams marked on the row's outer edge (before the left team, after the right)
   const mark = tid => { const k = recapMark(X, tid); return k ? `<span class="rc-badge rc-${k}" title="${esc(recapMarkTip(X, tid))}">${RECAP_MARK[k]}</span>` : ''; };
   const finals = X.games.map(g => `<li class="rc-final${g.a === me || g.b === me ? ' me' : ''}"><span class="rc-t${g.won ? ' won' : ''}">${mark(g.a)}${teamLink(g.a)}</span><span class="rc-score">${scoreLine(g.sc)}</span><span class="rc-t">${teamLink(g.b)}${mark(g.b)}</span></li>`).join('');
-  const items = recapItems(X).map(x => standoutCard(x)).join('');
+  // Combined, Players or Fantasy teams (RECAP_VIEWS); the Players view leaves out the results
+  const view = recapView(ui.recapView)[0];
+  const items = recapItems(X, view).map(x => standoutCard(x)).join('');
   return `<div class="card">
-    <div class="card-head"><h2>Period ${period.n} recap ${infoBtn('recap')}</h2>${picker}${items ? shareBtn('recap-share', ` data-week="${period.n}"`) : ''}</div>
+    <div class="card-head"><h2>Period ${period.n} recap ${infoBtn('recap')}</h2>${picker}${items ? shareBtn('recap-share', ` data-week="${period.n}" data-view="${view}"`) : ''}</div>
+    <div class="rx-views">${segBtns('Recap view', 'recap-view', 'view', RECAP_VIEWS.map(([k, l]) => [k, l]), view)}</div>
     ${items ? `<div class="rx-grid">${items}</div>` : '<p class="muted small" style="margin:0">Nothing stood out.</p>'}
   </div>
-  <div class="card"><div class="card-head"><h2>Results</h2></div>
+  ${view === 'players' ? '' : `<div class="card"><div class="card-head"><h2>Results</h2></div>
     <ul class="rc-finals">${finals}</ul>
     ${X.est ? `<p class="muted small" style="margin:8px 0 0">≈ estimated: Sleeper doesn't share this period's scores. The winners are Sleeper's. ${infoBtn('slpScores')}</p>` : ''}
-  </div>`;
+  </div>`}`;
 }
 
 // ----- The recap's picture and its share (share.js draws and shares them) -----
-// The picture of a week's recap: its standouts, then every final (no dates under the league's name: kept short, the owner's ask)
-const recapCanvas = (L, X) => shareCanvas({
-  kicker: `PERIOD ${X.period.n} RECAP`, title: L.name, items: recapItems(X), games: X.games, mark: tid => recapMark(X, tid),
+// The picture of a week's recap: the view's standouts, then every final but in the Players view (no dates under the
+// league's name: kept short, the owner's ask)
+const recapCanvas = (L, X, view = 'all') => shareCanvas({
+  kicker: recapTitle(X, view).toUpperCase(), title: L.name, items: recapItems(X, view), games: view === 'players' ? [] : X.games, mark: tid => recapMark(X, tid),
 });
-const recapFileName = (L, X) => `${L.name.replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'league'}-period-${X.period.n}.png`;
-// The Recap's share (shareWith, share.js)
-const recapShare = (L, X) => ({
-  title: `Period ${X.period.n} recap`, name: `${L.name} · Period ${X.period.n} recap`, what: 'Recap', link: 'Full recap',
-  text: recapText(L, X), url: recapUrl(L, X.period.n), file: recapFileName(L, X), alt: `Period ${X.period.n} recap for ${L.name}`,
-  draw: () => recapCanvas(L, X),
+const recapFileName = (L, X, view = 'all') => `${L.name.replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'league'}-period-${X.period.n}${view !== 'all' ? `-${recapView(view)[2].trim().toLowerCase()}s` : ''}.png`;
+// The Recap's share (shareWith, share.js), of the view on screen
+const recapShare = (L, X, view = 'all') => ({
+  title: recapTitle(X, view), name: `${L.name} · ${recapTitle(X, view)}`, what: 'Recap', link: 'Full recap',
+  text: recapText(L, X, view), url: recapUrl(L, X.period.n, view), file: recapFileName(L, X, view), alt: `${recapTitle(X, view)} for ${L.name}`,
+  draw: () => recapCanvas(L, X, view),
 });

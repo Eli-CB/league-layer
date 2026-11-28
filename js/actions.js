@@ -158,8 +158,10 @@ const actions = {
   // the recap as a picture, in a popup: share it, copy it, save it, or send the text and link instead (shareWith, recap.js)
   async 'recap-share'(el) {
     const { L, X } = recapOn(el);
-    if (X) await shareWith(el, recapShare(L, X));
+    if (X) await shareWith(el, recapShare(L, X, recapView(el.dataset.view)[0]));
   },
+  // Combined, Players or Fantasy teams (RECAP_VIEWS)
+  'recap-view'(el) { ui.recapView = el.dataset.view; render(); },
   // this season's Draft Recap, the same way
   async 'draft-share'(el) {
     const L = fxLeague(), d = draftData(), items = d && !d.loading ? draftAwards(d) : [];
@@ -874,7 +876,7 @@ $('#importFile').addEventListener('change', async e => {
   }
 });
 
-// A link someone shared (?league=<id>&period=<n>#recap (&week=<n> in links shared before Nov 20, 2026), or a trade: &from=<team>&to=<team>&give=<ids>&get=<ids>, its draft picks in &givepicks= &getpicks=, #trade, kept
+// A link someone shared (?league=<id>&period=<n>#recap, &view=players or teams for those views (&week=<n> in links shared before Nov 20, 2026), or a trade: &from=<team>&to=<team>&give=<ids>&get=<ids>, its draft picks in &givepicks= &getpicks=, #trade, kept
 // until your team is known: applyTradeLink): open that league, or connect it and ask for the team first
 async function openSharedLink() {
   if (!location.search) return;
@@ -883,6 +885,7 @@ async function openSharedLink() {
   history.replaceState(null, '', location.pathname + location.hash);
   const n = +(q.get('period') || q.get('week'));
   if (n) ui.recapWeek = n;
+  if (q.get('view')) ui.recapView = recapView(q.get('view'))[0]; // (a recap's Players or Fantasy teams view)
   const ids = k => (q.get(k) || '').split(',').filter(Boolean);
   if (q.get('from') && q.get('to')) { ui.tradeLink = { from: q.get('from'), to: q.get('to'), give: ids('give'), get: ids('get'), givePicks: ids('givepicks'), getPicks: ids('getpicks') }; ui.tradeSeen = null; }
   ui.afterPick = location.hash || '#recap';
