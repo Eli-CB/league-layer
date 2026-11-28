@@ -7,13 +7,15 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
   recap as a picture (`recapCanvas`: 1080 px PNG on a canvas, headshots from the sheet `IMG.sheet`; Share image / Copy image / Save
   image) or the text: the standouts + a link `?league=<id>&period=<n>#recap` (links shared before Nov 20, 2026 say `&week=`, still read: `openSharedLink` connects the league, asks for the team, then shows it).
   Fantrax, Sleeper and ESPN basketball (`hasWeekLineups`; the Matchup tab doesn't point to it, Nov 2026).
-- Three views (the owner's ask, Nov 28, 2026), `RECAP_VIEWS` + `ui.recapView`: Combined (the highlights, the owner's picks, Nov 28, 2026: the Player of the period beside the Worst period as lead cards, the
-  player card's big photo and the next four's small ones stacked, a tip each (`standoutLead`, `recapNext`; in the picture his ESPN cutout on
+- The period's best player's award is "Best period" (was Player of the period; the owner's ask, Nov 28, 2026), beside "Worst period".
+- Three views (the owner's ask, Nov 28, 2026), `RECAP_VIEWS` + `ui.recapView`: Combined (the highlights, the owner's picks, Nov 28, 2026: the Best period beside the Worst period as lead cards, the
+  player card's big photo, his team after his name and the next four's small ones stacked right of the award on a desktop (the words no
+  taller than the photo, the owner's ask; at the bottom on a phone), a tip each (`standoutLead`, `recapNext`; in the picture his ESPN cutout on
   his team's colors, `panel`: the owner's ask, which lifts the no-cutouts rule for these two), the Game of the period beside the Worst game,
   Bench regret, Closest win; the best and worst team as their all-play record by the name in the results,
   green / red, page and picture: `recapRecord`; `recapRows` lays out every view, `rowsHtml` draws it), Players
-  (Player of the period, Worst period, Game of the period, Worst game, Above / Below his average: furthest from his season's value a game, this season's alone, 2+ games, not the
-  Player of the period or Worst period again; the best starter at each of `SPORT.recapPos`, after the Player of the period, no one twice),
+  (Best period, Worst period, Game of the period, Worst game, Above / Below his average: furthest from his season's value a game, this season's alone, 2+ games, not the
+  Best period or Worst period again; the best starter at each of `SPORT.recapPos`, after the Best period, no one twice),
   Fantasy teams (Bench regret, Street clothes, Closest win: any margin; a category league's fewest categories apart, then its tightest category won, each gap against that
   category's spread across the league that period, named in an aside: the owner's ask, Nov 28, 2026; Category king, category leagues:
   the biggest lead over the next team in one category, against its spread, the owner's pick; then a points
