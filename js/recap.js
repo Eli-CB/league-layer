@@ -233,7 +233,7 @@ const recapRecord = (X, tid) => { const a = recapMark(X, tid) && X.rank.rec[tid]
 const scoreLine = sc => (sc.est ? '≈ ' : '') + (isPoints() ? `${fmtFp(sc.me)}–${fmtFp(sc.opp)}` : `${sc.me}–${sc.opp}${sc.ties ? `–${sc.ties}` : ''}`);
 
 // The Recap's three views (the owner's ask, Nov 28, 2026): Combined, the highlights (the owner's picks: the Player of the
-// period beside the Worst period, each with his big photo and the next four's small ones, the Game of the period beside
+// period beside the Worst period, each with his big photo and the next four's small ones, the Best game beside
 // the Worst game, the bench regret, the closest win); Players, the player awards; Fantasy teams, the team ones. The best and worst team: their all-play
 // records in the results (recapRecord), no cards. [key, button, the picture's kicker word, the awards in order (recapItems)]
 const RECAP_VIEWS = [
@@ -271,7 +271,7 @@ function recapItems(X, view = 'all', keys = null) {
     mvp: () => X.mvp && stand('Best period', X.mvp, !isOneGame()),
     goalie: () => X.goalie && stand('Goalie of the period', X.goalie, true),
     defense: () => X.defense && stand('Defense of the period', X.defense, false),
-    game: () => X.game && stand('Game of the period', X.game, false),
+    game: () => X.game && stand('Best game', X.game, false),
     brick: () => X.brick && stand('Worst period', X.brick, true),
     dud: () => X.dud && stand('Worst game', X.dud, false),
     above: () => X.above && versus('Above his average', X.above),
@@ -341,7 +341,7 @@ function recapItems(X, view = 'all', keys = null) {
 }
 
 // The Players view laid out as the owner picked from the mocks (Nov 28, 2026): each best beside its worst (Player of the
-// period and Worst period, Game of the period and Worst game, above and below his average), a side left empty when the
+// period and Worst period, Best game and Worst game, above and below his average), a side left empty when the
 // league has no such award (Sleeper's one-game periods); the best at each position in one card; then the sport's own
 // (Goalie and Defense of the period, Hat trick) as the other views draw them. Rows: { pair: [best, worst] }, { pos: [items],
 // phone: [the broad positions' items] or null }, or an item (the picture and the text: every position, as on a desktop)

@@ -291,10 +291,10 @@ test('Sleeper recap and awards: one counted game per starter', () => asSleeper(a
     const X = app.get('recaps').get(`${L.id}|1`);
     assert.equal(X.games.length, 6);
     assert.ok(X.mvp && X.mvp.line.gp1 === 1, 'Best period: his counted game');
-    assert.equal(X.game, null, 'no separate Game of the period');
+    assert.equal(X.game, null, 'no separate Best game');
     assert.equal(X.brick, null, 'no Worst period: a period is one game');
     assert.ok(X.dud && X.dud.line.gp1 === 1);
-    assert.ok(!html.includes('Game of the period') && html.includes('Best period'));
+    assert.ok(!html.includes('Best game') && html.includes('Best period'));
     assert.ok(X.missed.every(x => x.games === 1 && x.sched === 1), 'Street clothes: a start without any game');
     if (X.missed.length) assert.ok(app.recapItems(X, 'teams').some(x => x.text.includes('started without playing a game')));
     // the results crown the week's top score and mark the lowest
