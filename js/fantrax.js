@@ -368,7 +368,7 @@ async function fetchFantraxLeague(id, opts = {}) {
     nextRosters: next && next.period === nextN ? { period: nextN, rosters: Object.fromEntries(Object.entries(next.rosters || {}).map(([tid, r]) => [tid,
       (r.rosterItems || []).map(it => ({ fid: it.id, nba: toNba[it.id] || null, name: names[it.id] || '', slot: it.position || '', st: it.status || '' }))])) } : null,
     openingRosters: opening ? Object.fromEntries(Object.entries(opening.rosters || {}).map(([tid, r]) => [tid,
-      (r.rosterItems || []).map(it => ({ fid: it.id, nba: toNba[it.id] || null, name: names[it.id] || '', st: it.status || '' }))])) : keptOpening || null,
+      (r.rosterItems || []).map(it => ({ fid: it.id, nba: toNba[it.id] || null, name: names[it.id] || '', slot: it.position || '', st: it.status || '' }))])) : keptOpening || null,
     rosterInfo: info.rosterInfo || null,
     draft: keptDraft ? keptDraft.draft : null,
     draftAt: keptDraft ? keptDraft.draftAt : (draft && draft.draftDate) || null,

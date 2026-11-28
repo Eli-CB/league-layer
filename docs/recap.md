@@ -16,5 +16,7 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
 - The Players view's layout is the owner's pick of four mocks (Nov 28, 2026, "C"): each best beside its worst (`recapPlayerRows`: pairs, a
   side left empty when the league has no such award), short cards with no stat line (`standoutHalf`: photo on the left, one number, his line
   on hovering it), the positions in one card (`standoutPositions`); side by side on a phone too. Basketball's positions: PG, SG, SF, PF, C on a
-  desktop and in the picture and text, guard / forward / center on a phone (`recapPosPhone`, the owner's ask: both cards drawn, CSS shows one). The picture draws the same rows (`shareCanvas`'s
+  desktop and in the picture and text, guard / forward / center on a phone (`recapPosPhone`, the owner's ask: both cards drawn, CSS shows one).
+  A starter counts at the lineup spot he filled that period (the owner's ask, Nov 28, 2026: Towns in the C spot isn't a PF): a PG spot PG
+  only, a broad one (G, F, Flx) the positions he's eligible for in it (`countsAt`); Fantrax's spots only (Sleeper, ESPN: every eligible position). The picture draws the same rows (`shareCanvas`'s
   `pair` / `pos` rows).

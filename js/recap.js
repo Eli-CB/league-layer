@@ -140,10 +140,19 @@ function buildRecap(L, P, period) {
   const same = (a, b) => !!b && a.p.nbaId === b.p.nbaId && a.tid === b.tid;
   const above = best(vs.filter(x => x.diff > 0 && !same(x, mvp)), x => x.diff);
   const below = best(vs.filter(x => x.diff < 0 && !same(x, brick)), x => -x.diff);
+  // A starter counts at the positions of the lineup spots he filled that period (the owner's ask, Nov 28, 2026: Towns in
+  // the C spot is a center, not a PF too): a PG spot, PG; a broad one (G, F, Flx), the positions he's eligible for in it.
+  // Where the league's site doesn't say (Sleeper, ESPN, rosters saved before), every position he's eligible for
+  const eligIn = s => (SPORT.elig || {})[s] || (SPORT.elig || {})[String(s).toUpperCase()] || null;
+  const countsAt = w => {
+    const slots = new Set(rps.map(rp => rp.owner.get(w.p.fid)).filter(o => o && o.on && o.tid === w.tid && o.slot).map(o => o.slot));
+    const at = [...slots].flatMap(s => { const e = eligIn(s); return e ? (w.p.pos || []).filter(q => q === s || e.includes(q)) : []; });
+    return at.length ? at : w.p.pos || [];
+  };
   const posBest = list => {
     const taken = new Set(mvp ? [mvp] : []);
     return (list || []).map(([label, pos]) => {
-      const x = best(weeks.filter(w => !taken.has(w) && (w.p.pos || []).some(p => pos.includes(p))), w => w.v);
+      const x = best(weeks.filter(w => !taken.has(w) && countsAt(w).some(p => pos.includes(p))), w => w.v);
       if (x) taken.add(x);
       return x && { label, x };
     }).filter(Boolean);

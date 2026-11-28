@@ -35,17 +35,19 @@ async function fetchRosterWeeks(L) {
   // the period underway comes with the league (when its roster entries carry Fantrax ids)
   const cur = L.rosterPeriod && Object.values(L.rosters || {}).flat().every(x => x.fid) ? L.rosterPeriod : null;
   if (cur && periods.some(p => p.n === cur)) {
-    have[cur] = Object.fromEntries(Object.entries(L.rosters).map(([tid, items]) => [tid, items.map(x => [x.fid, x.st === 'ACTIVE' ? 1 : 0])]));
+    have[cur] = Object.fromEntries(Object.entries(L.rosters).map(([tid, items]) => [tid, items.map(x => [x.fid, x.st === 'ACTIVE' ? 1 : 0, null, x.slot || ''])]));
   }
   // and the opening week was fetched with the league too
   const open = L.openingRosters && Object.values(L.openingRosters).flat();
   if (!have[1] && open && open.length && open.every(x => x.fid && x.st)) {
-    have[1] = Object.fromEntries(Object.entries(L.openingRosters).map(([tid, items]) => [tid, items.map(x => [x.fid, x.st === 'ACTIVE' ? 1 : 0])]));
+    have[1] = Object.fromEntries(Object.entries(L.openingRosters).map(([tid, items]) => [tid, items.map(x => [x.fid, x.st === 'ACTIVE' ? 1 : 0, null, x.slot || ''])]));
   }
-  // (a Sleeper week saved before its pairings were kept is asked for again)
-  const want = periods.map(p => p.n).filter(n => !have[n] || (L.source === 'sleeper' && !have[n]['#m']));
-  // [Fantrax id, 1 if in the starting lineup]
-  const parse = d => Object.fromEntries(Object.entries(d.rosters || {}).map(([tid, r]) => [tid, (r.rosterItems || []).map(it => [it.id, it.status === 'ACTIVE' ? 1 : 0])]));
+  // (a Sleeper week saved before its pairings were kept is asked for again; a Fantrax one saved before its lineup slots
+  // were kept (Nov 28, 2026: the Recap's best at each position goes by them), once)
+  const noSlots = rs => L.source !== 'sleeper' && Object.values(rs).some(items => items.some(it => it[1] && it.length < 4));
+  const want = periods.map(p => p.n).filter(n => !have[n] || (L.source === 'sleeper' && !have[n]['#m']) || noSlots(have[n]));
+  // [Fantrax id, 1 if in the starting lineup, (no points), his lineup slot ("PG", "Flx"; a bench player's "Res" and the like)]
+  const parse = d => Object.fromEntries(Object.entries(d.rosters || {}).map(([tid, r]) => [tid, (r.rosterItems || []).map(it => [it.id, it.status === 'ACTIVE' ? 1 : 0, null, it.position || ''])]));
   const q = encodeURIComponent(L.id);
   const fetching = L.source === 'sleeper'
     ? fxGetAll(want.map(n => `league/${q}/matchups/${n}`), (path, d) => { have[+path.split('/').pop()] = sleeperWeekRosters(d); }, 4, slpGet)
@@ -60,10 +62,11 @@ async function fetchRosterWeeks(L) {
   const taxi = new Set(L.taxi || []);
   const weeks = periods.filter(p => have[p.n]).map(p => {
     const owner = new Map();
-    // pts: Sleeper's points for him that week (one-game leagues: what tells which game counted)
+    // pts: Sleeper's points for him that week (one-game leagues: what tells which game counted); slot: Fantrax's lineup
+    // spot for him that period (a starter's: the Recap's best at each position)
     for (const [tid, items] of Object.entries(have[p.n])) {
       if (tid === '#m') { if (items.length && !(L.matchups || {})[p.n]) (L.matchups = L.matchups || {})[p.n] = items; continue; } // Sleeper's pairings
-      for (const [f, on, pts] of items) owner.set(f, { tid, on: !!on, pts: pts == null ? null : pts, ...(!on && taxi.has(f) ? { taxi: true } : {}) });
+      for (const [f, on, pts, slot] of items) owner.set(f, { tid, on: !!on, pts: pts == null ? null : pts, ...(slot ? { slot } : {}), ...(!on && taxi.has(f) ? { taxi: true } : {}) });
     }
     return { ...p, owner };
   });

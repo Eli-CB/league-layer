@@ -114,6 +114,23 @@ test('the recap\'s views: Combined as before, Players the player awards, Fantasy
       assert.ok(X.atPos.length >= 4, 'the positions have their best');
       // a desktop's five (PG, SG, SF, PF, C), a phone's three broad ones (guard, forward, center): both drawn, the width shows one
       assert.ok(X.atPos.every(({ label }) => /^Best (PG|SG|SF|PF|C)$/.test(label)) && X.atPosPhone.every(({ label }) => /^Best (guard|forward|center)$/.test(label)));
+      // each at a position of the lineup spot he filled that period (a C spot: a center, never a PF too), when Fantrax says
+      const rp = app.pastWeeksOf(L, X.period).weeks.find(w => w.n === X.period.n), elig = app.get('SPORT').elig;
+      let slotted = 0;
+      for (const { label, x } of X.atPos) {
+        const o = rp.owner.get(x.p.fid), want = label.replace('Best ', '');
+        assert.ok(o && o.on, label);
+        if (o.slot) { slotted++; assert.ok(o.slot === want || (elig[o.slot.toUpperCase()] || []).includes(want), `${label}: ${x.p.name} in the ${o.slot} spot`); }
+      }
+      assert.ok(slotted === X.atPos.length, "Fantrax's lineup spots, kept with the period's rosters");
+      // a period saved on the device before the spots were kept is asked for again, once
+      const KEY = 'league-layer-roster-weeks-v2', saved = JSON.parse(app.localStorage.getItem(KEY));
+      const old = JSON.parse(JSON.stringify(saved));
+      for (const items of Object.values(old[L.id].p[X.period.n])) items.forEach((it, i) => { items[i] = it.slice(0, 2); });
+      app.localStorage.setItem(KEY, JSON.stringify(old));
+      const again = await app.fetchRosterWeeks(L);
+      const re = JSON.parse(app.localStorage.getItem(KEY))[L.id].p[X.period.n];
+      assert.ok(Object.values(re).flat().every(it => it.length === 4) && again.find(w => w.n === X.period.n).owner.get(X.atPos[0].x.p.fid).slot, 'its spots read again');
       for (const { label, x } of X.atPosPhone) assert.ok(x !== X.mvp && app.get('SPORT').recapPosPhone.find(r => r[0] === label)[1].some(q => x.p.pos.includes(q)), label);
       // laid out as the owner picked (Nov 28, 2026): each best beside its worst, Game of the period and Worst game too,
       // the positions in one card; short cards, one number each (his whole line on hovering it), no stat lines

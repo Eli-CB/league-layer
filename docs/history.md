@@ -2,7 +2,7 @@
 
 Part of the repo's notes: CLAUDE.md says which file covers what and how to keep them current. Read this before changing js/history.js, the awards, or when a week counts as over.
 
-- history: weekly rosters (`loadRosterWeeks`, cached per league), arrivals (start/trade/pickup), season
+- history: weekly rosters (`loadRosterWeeks`, cached per league; Fantrax's items `[id, on, null, slot]`, the lineup spot since Nov 28, 2026: a period saved without it is asked for again, once), arrivals (start/trade/pickup), season
   archives (`data/seasons/`), game logs (`loadGameLog`; `'cur'` = this season's box scores via `boxGameLog`),
   all awards (every award but Biggest punt and Even Steven: a team's name opens a breakdown: `awardDetails`, `award-team`), past Rosters
 - A week is over (`periodOver`) at its end or once its last game day's box scores are all in (that day included): Fantrax ends a weekly
