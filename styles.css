@@ -575,7 +575,7 @@ label [data-photo], #detailBody [data-photo] { cursor: inherit; }
 .rc-badge.rc-bottom { background: var(--bad-soft); color: var(--bad); }
 /* its standouts as cards (the Draft Recap's awards too), each with the small round faces of the players it names
    on the right, a player's own card too */
-.rx-views { margin: -4px 0 14px; } /* the Recap's Combined / Players / Fantasy teams */
+.rx-views { display: flex; align-items: center; gap: 6px; } /* the Recap's Combined / Players / Fantasy teams, and its (i), in the title's place */
 .rx-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 430px), 1fr)); }
 .rx-card { display: flex; min-width: 0; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--surface); }
 .rx-body { flex: 1; min-width: 0; padding: 14px 16px; }

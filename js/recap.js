@@ -390,12 +390,12 @@ function viewRecap() {
   // the finals, the week's top and bottom teams marked on the row's outer edge (before the left team, after the right)
   const mark = tid => { const k = recapMark(X, tid); return k ? `<span class="rc-badge rc-${k}" title="${esc(recapMarkTip(X, tid))}">${RECAP_MARK[k]}</span>` : ''; };
   const finals = X.games.map(g => `<li class="rc-final${g.a === me || g.b === me ? ' me' : ''}"><span class="rc-t${g.won ? ' won' : ''}">${mark(g.a)}${teamLink(g.a)}</span><span class="rc-score">${scoreLine(g.sc)}</span><span class="rc-t">${teamLink(g.b)}${mark(g.b)}</span></li>`).join('');
-  // Combined, Players or Fantasy teams (RECAP_VIEWS); the Players view leaves out the results
+  // Combined, Players or Fantasy teams (RECAP_VIEWS), where the title was (the owner's ask: the picker says the period;
+  // the title stays for screen readers); the Players view leaves out the results
   const view = recapView(ui.recapView)[0];
   const items = view === 'players' ? playerRowsHtml(X) : recapItems(X, view).map(x => standoutCard(x)).join('');
   return `<div class="card">
-    <div class="card-head"><h2>Period ${period.n} recap ${infoBtn('recap')}</h2>${picker}${items ? shareBtn('recap-share', ` data-week="${period.n}" data-view="${view}"`) : ''}</div>
-    <div class="rx-views">${segBtns('Recap view', 'recap-view', 'view', RECAP_VIEWS.map(([k, l]) => [k, l]), view)}</div>
+    <div class="card-head"><h2 class="sr-only">Period ${period.n} recap</h2><div class="rx-views">${segBtns('Recap view', 'recap-view', 'view', RECAP_VIEWS.map(([k, l]) => [k, l]), view)}${infoBtn('recap')}</div>${picker}${items ? shareBtn('recap-share', ` data-week="${period.n}" data-view="${view}"`) : ''}</div>
     ${items ? `<div class="${view === 'players' ? 'rx-rows' : 'rx-grid'}">${items}</div>` : '<p class="muted small" style="margin:0">Nothing stood out.</p>'}
   </div>
   ${view === 'players' ? '' : `<div class="card"><div class="card-head"><h2>Results</h2></div>
