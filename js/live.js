@@ -453,7 +453,17 @@ function gameMinLeft(g) {
   const { minutes: all, periods: n } = SPORT.game, one = all / n;
   return !g || g.state === 'pre' ? all : g.state === 'post' || g.period > n ? 0 : Math.max(0, all - (g.period - 1) * one - (one - g.clock / 60));
 }
-const liveGame = (p, d) => live.games.find(g => g.d === d && (g.home === p.team || g.away === p.team)) || null;
+// A later day's games (the Matchup tab's Tomorrow): its tip-offs, from that day's scoreboard, read once (through the
+// Worker first: the same for everyone); a miss is tried again in 5 minutes
+const later = { games: new Map(), asked: new Map() };
+keep('sport', () => { later.games.clear(); later.asked.clear(); });
+function laterGames(d) {
+  if (later.games.has(d) || Date.now() - (later.asked.get(d) || 0) < 5 * 60e3) return;
+  later.asked.set(d, Date.now());
+  espnSite(`scoreboard?dates=${espnDate(d)}`, 1, true)
+    .then(sb => { later.games.set(d, espnGames(sb).filter(g => g.d === d)); if (ui.tab === 'dashboard') render(); }).catch(() => {});
+}
+const liveGame = (p, d) => [...live.games, ...(later.games.get(d) || [])].find(g => g.d === d && (g.home === p.team || g.away === p.team)) || null;
 const liveOn = (p, d) => { const g = liveGame(p, d); return !!g && g.state === 'in'; };
 // The dot of a player in a game on now: solid and pulsing while he's on the floor, light while he's on his team's bench
 // and between periods (nobody's playing); just the game's when it isn't known (hockey, football, a box score not read

@@ -22,11 +22,16 @@ const addLine = (tot, line) => { for (const [k, x] of Object.entries(line)) if (
 
 // This matchup's days: today (when there are games), its last earlier day with games, and its days up to today. Roto has
 // no matchups to keep to, so its last day is the last game day before today in any week (a Monday's Yesterday is Sunday)
+// next: tomorrow, once every game today is over (or there are none), when it has games and is in this period (roto: any day)
 function dashDays() {
-  const today = todayIso(), P = perfDays(), all = matchDates(weekStartAt(0));
+  const today = todayIso(), P = perfDays(), all = matchDates(weekStartAt(0)), tmr = addDays(today, 1);
   const day = (isRoto() ? nbaGameDays() : all).filter(d => d < today && [...teamDates.values()].some(ds => ds.has(d))).pop() || null;
-  return { today: all.includes(today) && P.today ? today : null, started: P.started, day, week: all.filter(d => d <= today), all };
+  const next = (isRoto() || all.includes(tmr)) && [...teamDates.values()].some(ds => ds.has(tmr)) && dayOver(today) ? tmr : null;
+  return { today: all.includes(today) && P.today ? today : null, started: P.started, day, next, week: all.filter(d => d <= today), all };
 }
+// every game of that day is final (saved, or ESPN's scoreboard says so)
+const dayOver = d => [...teamDates].every(([t, ds]) => !ds.has(d) || (BOX && BOX.finals.has(`${d} ${t}`))
+  || live.games.some(g => g.d === d && (g.home === t || g.away === t) && g.state === 'post'));
 
 // A player's game that day, in a bubble as Fantrax shows it: tip-off, the score then the clock while it's on, the final
 // score ("DET 144 @ WAS 140 F"; just the opponent with Hide game scores on). DNP and a goalie's start come after the bubble.
@@ -47,8 +52,12 @@ function dashGame(p, d) {
     const us = +(s.home === p.team ? s.hs : s.as), them = +(s.home === p.team ? s.as : s.hs);
     return `${bubble(score, us > them ? ' gp-w' : us < them ? ' gp-l' : '')}${dnp}`;
   }
-  const nx = NBA.teams && NBA.teams[p.team] && NBA.teams[p.team].next;
-  return nx && nx.date === d ? `${bubble(nx.home ? `vs ${nx.opp}` : `@${nx.opp}`)}${inGoal}` : `${bubble('Final')}${dnp}`;
+  const T = NBA.teams && NBA.teams[p.team], nx = T && T.next;
+  if (nx && nx.date === d) return `${bubble(nx.home ? `vs ${nx.opp}` : `@${nx.opp}`)}${inGoal}`;
+  // a later day (Tomorrow) before ESPN's tip-offs are in: the schedule's opponent ('' not known yet: the NBA Cup's)
+  const opp = T && T.dates && T.vs ? T.vs[T.dates.indexOf(d)] : '';
+  if (d > todayIso()) return `${bubble(!opp ? 'Scheduled' : opp.startsWith('@') ? opp : `vs ${opp}`)}${inGoal}`;
+  return `${bubble('Final')}${dnp}`;
 }
 
 // A line in the league's own categories: makes/attempts for the percentages and a points league's shooting ("5/12 FG",
@@ -238,7 +247,7 @@ function dashDayRows(C, A, B) {
   // (no second column when there's never an opponent: C.solo)
   const rows = Array.from({ length: Math.max(a.length, b.length) }, (x, i) => `<div class="mu-row day">${person(a[i], false)}${C.solo ? '' : person(b[i], true)}</div>`).join('');
   const none = rows ? '' : d === today && !D.today ? `<p class="muted small mu-none">No ${SPORT.name} games today.</p>`
-    : `<p class="muted small mu-none">No games ${d === today ? 'today' : 'that day'} for either team.</p>`;
+    : `<p class="muted small mu-none">No games ${d === today ? 'today' : d === D.next ? 'tomorrow' : 'that day'} for ${C.solo ? 'your team' : 'either team'}.</p>`;
   return { rows, none };
 }
 
@@ -275,12 +284,13 @@ for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEve
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && ui.dashFull && !document.querySelector('dialog[open]')) dashFull(false); });
 window.addEventListener('hashchange', () => { if (ui.dashFull) dashFull(false, false); }); // (route draws the new tab)
 
-// The When toggle of the Matchup tab and the sandbox's Live: Today, the last game day before it, the week. D: { today (when
-// it has games), started, day } (dashDays, perfDays); hasToday: Today on the toggle; week: [its label, its days]; picked: the
+// The When toggle of the Matchup tab and the sandbox's Live: Today, Tomorrow (the Matchup tab's, once tonight's games are
+// over: D.next), the last game day before it, the week. D: { today (when it has games), started, day, next } (dashDays,
+// perfDays); hasToday: Today on the toggle; week: [its label, its days]; picked: the
 // pick kept (ui.dashRange, ui.watchRange). Until one is picked: today once its games have started, else the last game
 // day, else fallback -> { range, toggle }
 function dayToggle({ D, hasToday, week: [label, days], picked, fallback, action }) {
-  const opts = [hasToday && ['today', 'Today'], D.day && ['day', D.day === addDays(todayIso(), -1) ? 'Yesterday' : fmtDay(D.day)],
+  const opts = [hasToday && ['today', 'Today'], D.next && ['tomorrow', 'Tomorrow', fmtDay(D.next)], D.day && ['day', D.day === addDays(todayIso(), -1) ? 'Yesterday' : fmtDay(D.day)],
     ['week', label, `${fmtDay(days[0])} – ${fmtDay(days[days.length - 1])}`]].filter(Boolean);
   const range = opts.some(([k]) => k === picked) ? picked : D.today && (D.started || !D.day) ? 'today' : D.day ? 'day' : fallback;
   return { range, toggle: segBtns('Show games from', action, 'range', opts, range) };
@@ -299,7 +309,8 @@ function dashMatchupCard() {
   // Today, the last game day before it, the matchup period (the league's, from its schedule; a roto league's calendar week)
   // so far. Today stays on the toggle on a day without NBA games (Election Day), to say so.
   const { range, toggle } = dayToggle({ D, hasToday: D.all.includes(today), week: [`This ${spanWord()}`, D.all], picked: ui.dashRange, fallback: 'week', action: 'dash-range' });
-  const dates = range === 'week' ? D.week : [range === 'today' ? today : D.day];
+  const dates = range === 'week' ? D.week : [range === 'today' ? today : range === 'tomorrow' ? D.next : D.day];
+  if (range === 'tomorrow') laterGames(D.next); // (its tip-offs)
 
   const roto = isRoto(); // (no opponent ever: the head is your standing, and your players get the whole width)
   const opp = roto ? null : ui.viewing && ui.viewB ? { id: ui.viewB } : fxOpponentFor(weekStartAt(0), me);
@@ -319,7 +330,8 @@ function dashMatchupCard() {
 
   // (roto: where you stand, and what the days picked did to it, rotoSpan)
   const spanLabel = range === 'today' ? 'Today' : range === 'week' ? `This ${spanWord()}` : D.day === addDays(today, -1) ? 'Yesterday' : fmtDay(D.day);
-  const catTable = roto ? rotoStandTable(me, rotoSpan(me, dates), spanLabel) : B && !pts ? dashCatTable(A, B, sc) : '';
+  // (Tomorrow: nothing played yet, so no table of the day's numbers; roto's standing stays, without a day's change)
+  const catTable = range === 'tomorrow' ? (roto ? rotoStandTable(me) : '') : roto ? rotoStandTable(me, rotoSpan(me, dates), spanLabel) : B && !pts ? dashCatTable(A, B, sc) : '';
 
   // Today: each bubble flashes when a live update moves it
   const isToday = range === 'today', chipNext = new Map();

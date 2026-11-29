@@ -67,6 +67,45 @@ test("the Dashboard's matchup: this matchup's days only", async () => {
   assert.ok(app.tabList().some(([k, l]) => k === 'players' && l === 'Players'));
 });
 
+test("Matchup: Tomorrow joins the toggle once tonight's games are over, with who plays then and when", async () => {
+  await app.loadBoxes();
+  await app.useLeague(CATS9);
+  useTeam(app.fxLeague().teams[0].id);
+  const ui = app.get('ui'), live = app.get('live'), later = app.get('later'), was = live.games;
+  const urls = [], realFetch = app.fetch;
+  app.fetch = url => { urls.push(String(url)); return realFetch(url); };
+  try {
+    live.games = [];
+    // Wednesday noon, games tonight not played yet: no Tomorrow
+    await onDay('2026-10-28', () => assert.equal(app.dashDays().next, null));
+    // Saturday Oct 24, every game final (the saved box scores): Sunday is in this period, so Tomorrow
+    await onDay('2026-10-24', () => {
+      const D = app.dashDays();
+      assert.equal(D.next, '2026-10-25');
+      let m = app.dashMatchupCard();
+      assert.ok(m.includes('data-range="tomorrow"') && m.includes('>Tomorrow<') && !m.includes('class="on" data-action="dash-range" data-range="tomorrow"'), 'on the toggle, not picked');
+      ui.dashRange = 'tomorrow';
+      // until ESPN's schedule for that day answers: the opponent alone, never "Final"
+      m = app.dashMatchupCard();
+      assert.ok(urls.some(u => u.endsWith('scoreboard?dates=20261025')), "that day's scoreboard asked for");
+      assert.ok(m.includes('class="on" data-action="dash-range" data-range="tomorrow"') && !m.includes('mu-cats') && !m.includes('>Final<'), m);
+      const shown = [...m.matchAll(/data-action="player-detail" data-nba="(\d+)"/g)].map(x => +x[1]);
+      assert.ok(shown.length && shown.every(id => app.playsOn(app.playerFromRaw(app.nbaById.get(id)), '2026-10-25')), "only who plays tomorrow");
+      // with its tip-offs: when
+      const teams = app.NBA.teams, start = new Date('2026-10-25T23:30:00Z');
+      later.games.set('2026-10-25', Object.entries(teams).flatMap(([t, v]) => { return (v.dates || []).includes('2026-10-25') ? [{ d: '2026-10-25', home: t, away: 'OPP', hs: 0, as: 0, state: 'pre', start }] : []; }));
+      m = app.dashMatchupCard();
+      assert.ok(m.includes(app.fmtTime(start)), 'the tip-off');
+    });
+    // the night isn't over while a game is on
+    await onDay('2026-10-24', () => {
+      const g = app.get('BOX'), [k] = [...g.finals].filter(x => x.startsWith('2026-10-24 '));
+      g.finals.delete(k);
+      try { assert.equal(app.dashDays().next, null); } finally { g.finals.add(k); }
+    });
+  } finally { live.games = was; ui.dashRange = null; app.fetch = realFetch; later.games.clear(); later.asked.clear(); }
+});
+
 test("the Matchup card's full-screen button, in place of its (i)", async () => {
   await app.loadBoxes();
   await app.useLeague(CATS9);
