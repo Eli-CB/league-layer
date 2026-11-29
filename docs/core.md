@@ -13,6 +13,7 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
   en-GB writes "Wed 25 Nov" with none, which overflowed the Rest of the period tiles on a phone, Nov 27, 2026), headshots (`headshot`: the team's logo faded to about half (`--hs-wash` .48, the owner's pick of three, Nov 19, 2026)
   behind the face, as on the player card, and a thin gray edge, the owner's asks, Nov 2026: no ring in team colors; one `--logo` rule a team from
   `logoRules`, never the logo in each photo's HTML; a logo alone, `teamLogo`, only where there is no player; `hsPx(desktop, phone)` sizes them). `playerBtn(id, name)`: a player's name as the button that opens his card (his photo too: `data-photo` on every headshot, actions.js; not inside a `label`, where the row is a checkbox); `teamBtn(tri)` / `linkTeams(html)`: a team's code (in a line's text, not its tags) as a link to that team's card (docs/cards.md). `sortDesc(list, fn)`: highest first, fn asked once per item (never `sort((a, b) => value(b) - value(a))`)
+  core also holds the helpers every tab uses: player names (`nameShown` and its kin), `shade(z)` (a cell's green or red by size) and the `data-tip` tooltips (`showTip`).
 - info: `INFO` texts for every (i) button (`infoBtn(key)`)
 - render: `render()`, the head above the tabs (`.head`, Nov 2026, the owner's ask: `leagueMenu` on the left, leagues and seasons only; on the right `readStamp` (when the league was read from its site, only once that's over 6 hours old, amber; a tap is ↻ Reload; phones: the ↻ and the time; Nov 24, 2026, the owner's pick: always on, it crowded the league's name on phones), `teamMenu`, a jersey icon (+ the team's name on a computer; `team-pick`), and `gearMenu`, which also holds Stats used, Copy league ID (`copy-league-id`, for a friend to connect the same league), Backup and Reset), the tabs (`.topbar`: on phones a bar along the bottom, each with its `TAB_ICONS` icon, the first `TABS_SHOWN` and the rest under More, `.tabs-extra`; the head scrolls away there), notes under the tabs (`ctxBar`: past season, Viewing only, demo), past-season switching (`withSeason`,
   address `#tab/<seasonLeagueId>`), `viewLeague`/`myTeamId()` override
@@ -30,7 +31,7 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
   (`lastName`: an initial, or the full name, where two share one) / Nick (SGA, KAT...; a player not listed as Full), per device (`league-layer-names`, `ui.names`).
   Basketball only for now: a sport with no list in `NICKNAMES` (js/nicknames.js) has no setting and full names (`nameStyle`). The list is kept by hand, the owner's
   call (not the data jobs): keyed by the name as the data spells it, matched by `normName`, one player a nickname (a test checks no two players then show the same name).
-  Every name on the page goes through `nameShown(name, id, form)` (matchups.js; `playerBtn`, `playerName`, `nameLabel`): a new spot drawing a name must too. The card's
+  Every name on the page goes through `nameShown(name, id, form)` (core.js; `playerBtn`, `playerName`, `nameLabel`): a new spot drawing a name must too. The card's
   title, search results, tooltips, share pictures and texts keep the real name; the Players search finds a nickname shown.
 
 ## Gotchas

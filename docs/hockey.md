@@ -2,6 +2,8 @@
 
 Part of the repo's notes: CLAUDE.md says which file covers what and how to keep them current. Read this before changing anything hockey.
 
+- A category that isn't a player's kind (a skater's saves, a goalie's goals) is skipped through `notHisCat(c, goalie)` (sports.js), and minutes'
+  name (Ice time, TOI) and the regular / starter / core thresholds come from `SPORT.minutes`: never an `isHockey()` of their own.
 - NHL (Fantrax leagues only; every tab and past seasons, as basketball; the sandbox and the demo are NBA only). Goalies: a team's game isn't each
   goalie's. `startChance(p, d)` (nba.js) is 1 for skaters; a goalie's comes from `startChain(team)`, game by game from the team's last
   (`teams[t].lg`): his share of recent starts (`raw.st`, `goalie_shares` in the job; roster goalies only, anyone Out shares nothing), cut

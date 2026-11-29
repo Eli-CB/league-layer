@@ -220,11 +220,6 @@ a { color: var(--accent); }
 #backupText { font: 12px/1.4 ui-monospace, Consolas, monospace; word-break: break-all; }
 
 /* ---------- Generic ---------- */
-.page-head {
-  display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
-  gap: 12px; margin-bottom: 16px;
-}
-.page-head p { margin: 4px 0 0; color: var(--muted); font-size: .875rem; }
 .page-sub { margin: 0 0 14px; color: var(--muted); font-size: .9rem; }
 .page-sub-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 14px; }
 .page-sub-row .page-sub { margin: 0; }
@@ -661,17 +656,10 @@ label [data-photo], #detailBody [data-photo] { cursor: inherit; }
 .rx-logos { display: flex; gap: 8px; flex: none; margin-right: 16px; }
 .rx-logos .tlogo { display: block; }
 @media (max-width: 640px) { .rx-body { padding: 12px 14px; } .rx-name { font-size: 1.04rem; } }
-.rc-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-.rc-item { display: flex; gap: 12px; align-items: flex-start; font-size: .92rem; }
-.rc-e { font-size: 1.4rem; line-height: 1.2; width: 1.6rem; text-align: center; flex: none; }
-.rc-stats { font-size: .82rem; margin-top: 2px; font-variant-numeric: tabular-nums; }
-.rc-stats span { white-space: nowrap; } /* "7 REB" stays together */
-.rc-item .pname { font-size: inherit; }
 .dr-gap { margin-top: 16px; }
 /* an award's title opens its breakdown: the label's look, underlined on hover */
 button.dr-award-btn { display: block; padding: 0; text-align: left; font-size: .7rem; font-weight: 700; color: var(--muted); }
 button.dr-award-btn:hover { text-decoration: underline; text-underline-offset: 2px; color: var(--text); }
-.rc-label { font-size: .74rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-bottom: 2px; }
 .perf-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
 .pill { font: inherit; font-size: .8rem; font-weight: 500; padding: 4px 11px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; }
 .pill:hover { background: var(--surface-2); }
@@ -962,7 +950,6 @@ fieldset.field legend { padding: 0; margin-bottom: 6px; }
 .pp-from { font-weight: 400; color: var(--muted); font-size: .74rem; }
 .pp-note { margin: 10px 0 0; }
 .tp-table .pk-ico { font-size: .7rem; font-weight: 800; color: var(--muted); }
-.delta-table td.num { font-weight: 600; }
 /* the trade proposal (tradeCard, views.js): what each side gets, then the two sides per game */
 .trade-grid + .card, .tp + .trade-grid { margin-top: 16px; }
 /* ---------- The sandbox (sandbox.js): My team, Live, its searches ---------- */
@@ -1114,7 +1101,6 @@ html:has(dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
-.browse-note { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
 .sample-banner {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
   background: var(--accent-soft); border-radius: var(--radius); padding: 10px 14px; margin-bottom: 16px; font-size: .9rem;
@@ -1147,7 +1133,6 @@ button.link-btn.pname:hover { color: var(--accent); text-decoration: underline; 
   ul.pc-games.pc-games-wrap { max-height: none; overflow: visible; } /* (the card scrolls them: no box scrolling inside it) */
   .modal-lg { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); }
   .modal-lg .modal-body { padding: 14px; }
-  .detail-id h2 { font-size: 1.15rem; }
 }
 code { font-family: ui-monospace, Consolas, monospace; font-size: .85em; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
 @media (max-width: 900px) { .filters { grid-template-columns: 1fr 1fr; } .filters .field.grow { grid-column: 1 / -1; } }
@@ -1167,8 +1152,6 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: .85em; backgro
 .wk-caret { flex: none; color: var(--muted); }
 .wk-sel { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; font-size: 16px; cursor: pointer; }
 .wk-dates { font-size: .8rem; color: var(--muted); text-align: center; font-variant-numeric: tabular-nums; }
-.week-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; align-items: start; }
-.week-main > .card + .card, .week-side > .card + .card { margin-top: 16px; }
 .scoreboard { padding: 18px 20px; }
 .sb-main { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: 12px; }
 .sb-side.right { text-align: right; }
@@ -1207,14 +1190,10 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: .85em; backgro
 
 .check { display: flex; align-items: center; gap: 8px; font-size: .9rem; margin-bottom: 8px; }
 .check input { accent-color: var(--accent); width: 16px; height: 16px; }
-@media (max-width: 900px) { .week-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) { .sb-score { font-size: 2rem; } }
 
 /* ---------- Matchup board + lineup analysis ---------- */
 .fx-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 14px; font-size: .9rem; }
-.fx-vs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
-.fx-lock { display: inline-flex; align-items: center; gap: 10px; margin-left: auto; }
-.fx-vs .stepper .ctx-team { max-width: 300px; }
 .week-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .week-stack > .card + .card { margin-top: 0; }
 /* a finished week: its scoreboard (who won in the gauge's place), its Lineups board, Above and below averages */
@@ -1397,7 +1376,6 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: .85em; backgro
 .bmain { flex: 1; min-width: 0; }
 .inl-p { display: inline-flex; align-items: center; gap: 5px; vertical-align: middle; }
 .alert > .hs { margin-top: 1px; }
-.detail-id { display: flex; align-items: center; gap: 12px; }
 /* the player card's picture, as ESPN shows one: the player in front of his team's logo on a tint of its color */
 /* the Recap's Trends: a list per category, in columns where there's room */
 .tr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 20px 28px; }
@@ -1459,12 +1437,6 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: .85em; backgro
 .stab .bname .pname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 
 .stab tfoot td { border-top: 2px solid var(--border); border-bottom: 0; font-weight: 700; }
-.zp1, .sw.zp1 { background: color-mix(in srgb, var(--good) 14%, transparent); }
-.zp2, .sw.zp2 { background: color-mix(in srgb, var(--good) 28%, transparent); }
-.zp3, .sw.zp3 { background: color-mix(in srgb, var(--good) 45%, transparent); font-weight: 700; }
-.zn1, .sw.zn1 { background: color-mix(in srgb, var(--bad) 14%, transparent); }
-.zn2, .sw.zn2 { background: color-mix(in srgb, var(--bad) 28%, transparent); }
-.zn3, .sw.zn3 { background: color-mix(in srgb, var(--bad) 45%, transparent); font-weight: 700; }
 
 /* ---------- Info popups ---------- */
 /* info: a small round button, same border and hover as the other buttons */
@@ -1526,8 +1498,6 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: .85em; backgro
   .cs-table thead th { white-space: nowrap; }
   .cs-table td.cs-strip, .cs-table th.cs-strip { width: 50%; }
 }
-.roster-table td.rc { font-variant-numeric: tabular-nums; }
-.roster-table tr.muted-row td { opacity: .55; }
 
 /* ---------- Responsive ---------- */
 @media (max-width: 900px) {
@@ -2091,7 +2061,7 @@ a.lm-item { text-decoration: none; }
   #view > :first-child:not(.card):not(.dash-grid):not(.week-stack) { margin-top: 14px; }
   #view .card { margin-inline: -16px; border-radius: 0; border-width: 0 0 1px; box-shadow: none; padding: 14px 16px; }
   #view .card + .card { margin-top: 0; }
-  #view .dash-grid, #view .week-stack, #view .week-grid,
+  #view .dash-grid, #view .week-stack,
   #view .trade-grid, #view .grid { gap: 0; }
   #view .card .card { margin-inline: 0; border-width: 1px; border-radius: var(--radius); }
   #view .table-wrap { margin: 0 -16px; padding: 0 16px; }
@@ -2109,15 +2079,11 @@ a.lm-item { text-decoration: none; }
 
 /* ---------- Phone tidy-up ---------- */
 @media (max-width: 640px) {
-  .page-head { margin-bottom: 12px; }
-  .page-head .actions .btn { flex: 1 1 auto; }
   .card { padding: 14px; }
   .table-wrap { margin: 0 -14px; padding: 0 14px; }
   /* Fantrax bar: team pickers fill the width */
   .fx-strip { padding: 10px 12px; }
-  .fx-vs { width: 100%; }
-  .fx-vs .stepper { flex: 1 1 100%; } /* (Plan Ahead's week picker keeps its own width, beside the week's name) */
-  .stepper .ctx-team, .fx-vs .stepper .ctx-team { flex: 1; width: auto; max-width: none; }
+  .stepper .ctx-team { flex: 1; width: auto; max-width: none; }
   .fx-strip .actions { width: 100%; }
   .fx-strip .actions .btn { flex: 1 1 auto; }
   /* scoreboard */

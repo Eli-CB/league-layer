@@ -228,38 +228,9 @@ function dayDots(p, ctx, counts) {
   }).join('')}</span>`;
 }
 
-// ----- Tooltips: any element with data-tip (trusted HTML) shows a readable box on hover, focus or tap -----
-const tipEl = $('#tip');
-function showTip(el) {
-  // (inside a popup the box goes in it: an open dialog is drawn above everything else on the page, any z-index included)
-  const host = el.closest('dialog[open]') || document.body;
-  if (tipEl.parentNode !== host) host.append(tipEl);
-  tipEl.innerHTML = el.dataset.tip;
-  tipEl.hidden = false;
-  const r = el.getBoundingClientRect(), t = tipEl.getBoundingClientRect();
-  const left = Math.max(8, Math.min(window.innerWidth - t.width - 8, r.left + r.width / 2 - t.width / 2));
-  const above = r.top - t.height - 8;
-  tipEl.style.left = `${left}px`;
-  tipEl.style.top = `${above >= 8 ? above : r.bottom + 8}px`;
-}
-const hideTip = () => { tipEl.hidden = true; };
-document.addEventListener('mouseover', e => { const el = e.target.closest('[data-tip]'); if (el) showTip(el); else if (!tipEl.hidden) hideTip(); });
-document.addEventListener('focusin', e => { const el = e.target.closest('[data-tip]'); if (el) showTip(el); });
-document.addEventListener('click', e => { const el = e.target.closest('[data-tip]'); if (el) showTip(el); else hideTip(); }, true);
-window.addEventListener('scroll', hideTip, { passive: true });
-
 // ----- Lineups board views: schedule dots, or category stats shaded by contribution -----
 const BOARD_KEY = 'league-layer-board';
 ui.boardMode = store.get(BOARD_KEY) || 'sched';
-
-// Smooth shading: strength grows with the size of the contribution, so close values look alike (base: an opaque
-// background for sticky cells)
-function shade(z, base = 'transparent') {
-  if (!Number.isFinite(z) || Math.abs(z) < 0.2) return '';
-  const pct = Math.round(Math.min(Math.abs(z) / 2.5, 1) * 50);
-  return `background: color-mix(in srgb, var(${z > 0 ? '--good' : '--bad'}) ${pct}%, ${base});${Math.abs(z) >= 1.5 ? ' font-weight: 700;' : ''}`;
-}
-const shadeProb = p => shade((p - 0.5) * 5); // 90% to win ≈ as strong as a +2 contribution
 
 // How much a player helps (+) or hurts (−) a category. Per game: vs an average rostered
 // player. Week total: the player's weekly number vs an average starter's week (~3.5 games),
@@ -281,64 +252,6 @@ function contribZ(p, key, g, week) {
 
 function boardModes() {
   return segBtns('Lineup view', 'board-mode', 'mode', [['sched', 'Schedule'], ['game', 'Per game'], ['week', 'Week total']], ui.boardMode);
-}
-
-// How many active NBA players share each short form of a name, so short names never hide who's who
-const nameUses = new Map();
-function countNames() {
-  nameUses.clear();
-  const bump = k => nameUses.set(k, (nameUses.get(k) || 0) + 1);
-  for (const raw of NBA.players) { bump('s:' + normName(lastName(raw.name, true))); bump('i:' + normName(shortName(raw.name, true))); }
-}
-const clashes = (kind, short) => (nameUses.get(kind + normName(short)) || 0) > 1;
-
-// Surname without suffixes: "Trey Murphy III" -> "Murphy". Shared surnames get the initial
-// ("D. Murray", "J. Murray"), and the full name if that's shared too.
-function lastName(name, plain) {
-  const parts = String(name).split(' ').filter(w => !/^(jr\.?|sr\.?|ii|iii|iv|v)$/i.test(w));
-  const last = parts[parts.length - 1] || String(name);
-  if (plain || !clashes('s:', last)) return last;
-  const init = parts.length > 1 ? `${parts[0][0]}. ${last}` : last;
-  return clashes('i:', shortName(name, true)) ? String(name) : init;
-}
-
-// "Jaime Jaquez Jr." -> "J. Jaquez Jr." for tight spaces on phones; the full name if another player shortens the same way
-function shortName(name, plain) {
-  const parts = String(name).split(' ');
-  const short = parts.length > 1 ? `${parts[0][0]}. ${parts.slice(1).join(' ')}` : String(name);
-  return plain || !clashes('i:', short) ? short : String(name);
-}
-
-// The settings menu's Player names (ui.names, core.js): 'full', 'last' or 'nick', in a sport with a nickname list
-// (js/nicknames.js); full names in the others
-const nameStyle = () => (NICKNAMES[SPORT.key] ? ui.names : 'full');
-// A player's nickname from the list, when Nicknames is picked (else none): by his name in the sport's data, or the name given
-const nickIndex = {}; // sport -> Map(normName -> nickname): the list as written, the same all visit
-function nickOf(id, name) {
-  if (nameStyle() !== 'nick') return null;
-  const list = NICKNAMES[SPORT.key];
-  const index = nickIndex[SPORT.key] || (nickIndex[SPORT.key] = new Map(Object.entries(list).map(([n, nick]) => [normName(n), nick])));
-  const raw = id != null && nbaById.get(+id);
-  return (raw && index.get(normName(raw.name))) || index.get(normName(name)) || null;
-}
-// A player's name as the Player names setting shows it. form: how the spot shows it by default ('full'; 'short', "J. Jaquez
-// Jr."; 'last', "Jaquez"); Last names shows the last name everywhere (an initial, or the full name, where two share it),
-// Nicknames his nickname where the list has one, else the spot's own form
-function nameShown(name, id, form = 'full') {
-  const nick = nickOf(id, name);
-  if (nick) return nick;
-  if (form === 'last' || nameStyle() === 'last') return lastName(name);
-  return form === 'short' ? shortName(name) : String(name ?? '');
-}
-// A name that shortens on phones where a row is tight (.n-full / .n-short, styles.css), as the setting shows it
-function nameLabel(name, id) {
-  const full = nameShown(name, id), short = nameShown(name, id, 'short');
-  return full === short ? esc(full) : `<span class="n-full">${esc(full)}</span><span class="n-short">${esc(short)}</span>`;
-}
-
-function playerName(p) {
-  const label = nameLabel(p.name, p.nbaId);
-  return p.nbaId ? `<button class="link-btn pname" data-action="player-detail" data-nba="${p.nbaId}" title="${esc(p.name)}">${label}</button>` : `<span class="pname">${label}</span>`;
 }
 
 // ↑ Start / ↓ Bench hints on your players

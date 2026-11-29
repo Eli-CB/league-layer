@@ -470,7 +470,7 @@ function profileRows(goalie) {
   const rows = [];
   if (pool.length >= 10) {
     for (const c of sc ? lineCats() : cats) {
-      if (c.fp || (isHockey() && SPORT.goalieCats.includes(c.key) !== goalie)) continue;
+      if (c.fp || notHisCat(c, goalie)) continue;
       let f, avg;
       if (sc) { // fantasy points from the stat (both halves of a shooting pair)
         const pts = c.shot ? shotPoints(c) : { [c.key]: sc[c.key] };
@@ -671,7 +671,7 @@ function sportOutHtml(tri) {
   const splits = H => {
     const mine = played(H.nbaId), on = new Set(mine.map(g => g[0]));
     const missed = dates.filter(d => !on.has(d)).length;
-    const regular = mine.length && median(mine.map(g => g[1].min || 0)) >= (isHockey() ? 15 : 20);
+    const regular = mine.length && median(mine.map(g => g[1].min || 0)) >= (SPORT.minutes || {}).starter; // (football: no minutes, and no splits)
     if (isFootball() || isGoalie(H) || !regular || missed < 3) return { missed, gains: [] };
     const gains = team.filter(T => T !== H && !isGoalie(T)).map(T => {
       const g = played(T.nbaId), off = g.filter(x => !on.has(x[0])), with_ = g.filter(x => on.has(x[0]));

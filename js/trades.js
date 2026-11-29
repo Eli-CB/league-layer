@@ -112,7 +112,7 @@ const dealVol = (made, att) => `${fmt(made, 1)}/${fmt(att, 1)}`;
 function dealLine(p) {
   const goalie = isGoalie(p), parts = p.min ? [`${fmt(p.min, 1)} MIN`] : [];
   for (const c of dealCats()) {
-    if (isHockey() && SPORT.goalieCats.includes(c.key) !== goalie) continue;
+    if (notHisCat(c, goalie)) continue;
     if (c.shot) { parts.push(`${dealVol(statVal(p, c.made), statVal(p, c.att))} ${c.label}`); continue; }
     const m = c.pct && statVal(p, c.made), a = c.pct && statVal(p, c.att);
     if (c.pct && !c.rate) parts.push(`${dealVol(m, a)} ${c.label.replace('%', '')} (${a ? fmtPct(m / a) : '—'})`);
@@ -187,7 +187,7 @@ function tradeCard(T, Y) {
   const poCell = (v, cls = '') => (P ? `<td class="num tp-po${cls}">${v}</td>` : '');
   const mark = (r, col) => (both && r && r.lead === col ? ` tp-lead${mineAt ? (col === mineAt ? ' pos-good' : ' pos-bad') : ''}` : '');
   const vol = v => (v ? `<div class="tp-vol">${v}</div>` : '');
-  const skip = (p, c) => isHockey() && SPORT.goalieCats.includes(c.key) !== isGoalie(p); // (a skater has no saves)
+  const skip = (p, c) => notHisCat(c, isGoalie(p)); // (a skater has no saves)
   // a category's cell: a player's average game, or a side's total (marked when it's the better side's)
   const gameCell = (p, c) => {
     if (skip(p, c)) return '<td class="num"></td>';

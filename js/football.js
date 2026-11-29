@@ -108,8 +108,3 @@ function projRows() {
 
 // Football's line in words: what the player did, the rest left out
 const footballWords = (s, per = 1) => SPORT.words.filter(([k]) => s[k]).map(([k, w]) => `${fmt(s[k] / per, per > 1 ? 1 : 0)} ${w}`);
-
-// The Dashboard's matchup or Performances (Players) is on screen and shows games from today (Today, This week, or
-// not picked yet: each opens on Today once games have started)
-// (and football's Matchups this week: its projections follow the games)
-const footballWeekTab = () => ui.tab === 'week' && isFootball() && !ui.weekShift;

@@ -167,7 +167,7 @@ function sbSearch(key, skip) {
 function sbTeamTable(list) {
   const cats = scoreCats().filter(c => !c.fp);
   const cell = (p, c) => {
-    if (isHockey() && SPORT.goalieCats.includes(c.key) !== isGoalie(p)) return '<td class="sc"></td>'; // (a skater has no saves)
+    if (notHisCat(c, isGoalie(p))) return '<td class="sc"></td>'; // (a skater has no saves)
     if (!p.gp) return '<td class="sc muted">—</td>';
     if (!c.pct) return `<td class="sc">${fmt(statVal(p, c.key), 1)}</td>`;
     const m = statVal(p, c.made), a = statVal(p, c.att);

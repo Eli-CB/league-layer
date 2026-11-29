@@ -64,6 +64,9 @@ const SPORTS = {
     boxCols: ['min', 'pts', 'reb', 'ast', 'stl', 'blk', 'tpm', 'to', 'fgm', 'fga', 'ftm', 'fta', 'oreb', 'dreb', 'tpa', 'pf', 'pm'],
     espn: 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/',
     game: { minutes: 48, periods: 4, tag: 'Q' }, // a game's length and what its periods are called on a live clock
+    // a player's minutes a game: their name, and how many make a regular (Trends), a starter whose absence is felt (a team's
+    // card: with and without him) and one of a team's core (Trends)
+    minutes: { label: 'Minutes', short: 'MIN', words: 'min', regular: 15, starter: 20, core: 24 },
     soonTabs: [], // tabs this sport doesn't have yet
     // the stat columns of a table of per-game or season stats (past rosters), in catOrder's order: [key, label], a percentage
     // [key, label, makes, attempts]
@@ -128,6 +131,7 @@ const SPORTS = {
     espn: 'https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/',
     espnTeams: { LA: 'LAK', NJ: 'NJD', SJ: 'SJS', TB: 'TBL' }, // ESPN's codes that aren't the NHL's
     game: { minutes: 60, periods: 3, tag: 'P' },
+    minutes: { label: 'Ice time', short: 'TOI', words: 'min of ice time', regular: 10, starter: 15, core: 18 },
     soonTabs: [],
     tableCols: [['min', 'MIN'], ['g', 'G'], ['a', 'A'], ['sog', 'SOG'], ['hit', 'HIT'], ['blk', 'BLK'], ['w', 'W'], ['so', 'SO'], ['svPct', 'SV%', 'sv', 'sa']],
     goalieCats: ['gs', 'w', 'l', 'otl', 'sol', 'so', 'ga', 'gaa', 'sv', 'sa', 'svPct'],
@@ -270,3 +274,5 @@ const isHockey = () => SPORT.key === 'nhl';
 const isFootball = () => SPORT.key === 'nfl';
 // a hockey player who plays goal
 const isGoalie = p => isHockey() && !!p && (p.pos || []).includes('G');
+// a category that isn't a player's kind: a skater has no saves, a goalie no goals (goalieCats: hockey's alone)
+const notHisCat = (c, goalie) => !!SPORT.goalieCats && SPORT.goalieCats.includes(c.key) !== goalie;

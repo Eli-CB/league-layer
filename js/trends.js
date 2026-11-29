@@ -15,7 +15,7 @@ const TREND_NAMES = { pts: 'Points', reb: 'Rebounds', ast: 'Assists', stl: 'Stea
   ppg: 'Power-play goals', ppa: 'Power-play assists', pm: 'Plus/minus', fow: 'Faceoffs won', shp: 'Short-handed points' };
 const median = xs => { const s = [...xs].sort((a, b) => a - b), n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : 0; };
 const mean = xs => (xs.length ? sum(xs) / xs.length : 0);
-const trendMinutes = () => (isHockey() ? 10 : 15); // a regular's minutes (hockey: ice time) a game
+const trendMinutes = () => SPORT.minutes.regular; // a regular's minutes (hockey: ice time) a game
 
 // The lists: [{ key, label, get(line) }] (pct: a shooting category, with the attempts it needs a game; role: minutes, shots)
 function trendStats() {
@@ -29,7 +29,7 @@ function trendStats() {
     out.push({ key: c.key, label: TREND_NAMES[c.key] || c.label, get: s => lineStat(s, c.key) });
   }
   // (minutes first, then the categories in the league's order, shooting in its place, and shot attempts)
-  if (has('min')) out.unshift({ key: 'min', label: isHockey() ? 'Ice time' : 'Minutes', get: s => s.min || 0, role: true });
+  if (has('min')) out.unshift({ key: 'min', label: SPORT.minutes.label, get: s => s.min || 0, role: true });
   if (has('fga') && !isHockey()) out.push({ key: 'fga', label: 'Shot attempts', get: s => s.fga || 0, role: true });
   return out;
 }
@@ -84,7 +84,7 @@ function teamRegulars(end) {
     const g = games.filter(x => x[0] <= end && (x[1].min || 0) > 0);
     if (g.length < TREND_BEFORE) continue;
     const min = median(g.map(x => x[1].min || 0));
-    if (min < (isHockey() ? 18 : 24)) continue;
+    if (min < SPORT.minutes.core) continue;
     const team = g.reduce((a, b) => (a[0] > b[0] ? a : b))[3], raw = nbaById.get(id);
     if (!raw) continue;
     if (!out.has(team)) out.set(team, []);
@@ -227,10 +227,10 @@ function trendCardHtml() {
     let txt, v;
     if (st.pct) { const m = lineStat(s, st.pct.made), a = lineStat(s, st.pct.att); txt = `${m}/${a}`; v = a ? m / a : null; } else { v = get(s); txt = one(v); }
     const cls = v == null || Math.abs(v - x.was) < 1e-9 ? '' : v > x.was ? ' hi' : ' lo';
-    const tip = [fmtDay(g[0]), sc ? (sc.home === g[3] ? `vs ${sc.away}` : `@ ${sc.home}`) : '', `${Math.round(s.min || 0)} ${isHockey() ? 'min of ice time' : 'min'}`].filter(Boolean).join(' · ');
+    const tip = [fmtDay(g[0]), sc ? (sc.home === g[3] ? `vs ${sc.away}` : `@ ${sc.home}`) : '', `${Math.round(s.min || 0)} ${SPORT.minutes.words}`].filter(Boolean).join(' · ');
     return `<td class="sc tr-g" title="${esc(tip)}"><span class="tr-gv${cls}">${txt}</span></td>`;
   };
-  const MIN = isHockey() ? 'TOI' : 'MIN', ATT = st.pct ? STAT_LABEL[st.pct.att] || 'Att' : '';
+  const MIN = SPORT.minutes.short, ATT = st.pct ? STAT_LABEL[st.pct.att] || 'Att' : '';
   const arrow = (a, b, d) => `${fmt(a, d)}<span class="muted">→</span>${fmt(b, d)}`;
   const tr = r => {
     const { row, x } = r, raw = row.raw, notes = K.why(row, st, 3);

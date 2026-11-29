@@ -1,4 +1,4 @@
-// League Layer: players' nicknames, for the settings menu's Player names: Nicknames (nameShown, matchups.js).
+// League Layer: players' nicknames, for the settings menu's Player names: Nicknames (nameShown, core.js).
 // Kept by hand, not by the data jobs: one line a player, his name as the site's data spells it (accents, hyphens and
 // Jr. / III don't matter: "Luka Doncic" finds "Luka Dončić"), then the nickname. Add, change or remove lines freely;
 // a name the data doesn't have is skipped, and a player not listed shows his full name. Keep each nickname to one
