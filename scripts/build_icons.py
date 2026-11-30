@@ -75,38 +75,47 @@ def inter(px, weight):
 
 
 def og_image(name="og.png"):
-    """The picture a shared link shows (Discord, iMessage, Reddit, X...): 1200 x 630, the mark, the name and what the
-    site does on the left, a matchup's categories on the right. Drawn twice as large, then scaled down."""
+    """The picture a shared link shows (Discord, iMessage, Reddit, X...): 1200 x 630. Small previews crop the middle
+    630 x 630 square out of it, so the mark, the name and what the site does sit in that square, and the two cards
+    of a matchup (win odds, categories) only beside it. Drawn twice as large, then scaled down."""
     W, H, S = 1200, 630, 2
     img = Image.new("RGB", (W * S, H * S), TILE)
     d = ImageDraw.Draw(img)
     z = lambda *v: [round(x * S) for x in v]
+    mid = W / 2
 
-    # the mark, 3.2 px a unit, its top left corner at (80, 84)
-    k, ox, oy = 3.2, 80 - 8 * 3.2, 84 - 20 * 3.2
+    # the mark, centered: the shapes span x 8-56 and y 20-50 (units), 4.4 px a unit
+    k = 4.4
+    ox, oy = mid - 32 * k, 96 - 20 * k
     for s, c in zip(SHEET, (MAIN, EDGE)):
         d.polygon([(S * (ox + x * k), S * (oy + y * k)) for x, y in s], fill=c)
-    d.text(z(78, 212), "League Layer", font=inter(84 * S, 700), fill=MAIN)
+    d.text(z(mid, 330), "League Layer", font=inter(86 * S, 700), fill=MAIN, anchor="ms")
     for i, line in enumerate(("Plan your fantasy basketball", "or hockey week")):
-        d.text(z(80, 330 + i * 52), line, font=inter(40 * S, 450), fill=SOFT)
-    d.text(z(80, 506), "Free for Fantrax, ESPN and Sleeper leagues", font=inter(26 * S, 500), fill=EDGE)
+        d.text(z(mid, 396 + i * 46), line, font=inter(36 * S, 450), fill=SOFT, anchor="ms")
+    d.text(z(mid, 548), "Free for Fantrax, ESPN and Sleeper leagues", font=inter(23 * S, 500), fill=EDGE, anchor="ms")
 
-    # a matchup's categories: yours orange, theirs grey
-    x0, y0, x1, y1 = 700, 72, 1120, 558
+    # beside it, a matchup: the win odds on the left, the categories on the right (yours orange, theirs grey)
+    y0, y1 = 150, 480
+    x0, x1 = 56, 262
     d.rounded_rectangle(z(x0, y0, x1, y1), radius=20 * S, fill=CARD, outline=LINE, width=2 * S)
-    d.text(z(x0 + 28, y0 + 28), "This week", font=inter(24 * S, 600), fill=MAIN)
-    d.text(z(x0 + 28, y0 + 62), "Win odds", font=inter(20 * S, 450), fill=SOFT)
-    pct = inter(40 * S, 700)
-    d.text((S * (x1 - 28) - d.textlength("68%", font=pct), S * (y0 + 30)), "68%", font=pct, fill=ORANGE)
-    d.line(z(x0, y0 + 104, x1, y0 + 104), fill=LINE, width=2 * S)
+    d.text(z(x0 + 24, y0 + 44), "This week", font=inter(22 * S, 600), fill=MAIN, anchor="ls")
+    d.text(z(x0 + 24, y0 + 72), "Win odds", font=inter(18 * S, 450), fill=SOFT, anchor="ls")
+    d.text(z(x0 + 24, y0 + 168), "68%", font=inter(64 * S, 700), fill=ORANGE, anchor="ls")
+    d.line(z(x0, y0 + 210, x1, y0 + 210), fill=LINE, width=2 * S)
+    d.text(z(x0 + 24, y0 + 252), "Categories", font=inter(18 * S, 450), fill=SOFT, anchor="ls")
+    d.text(z(x0 + 24, y0 + 294), "5-2", font=inter(32 * S, 700), fill=MAIN, anchor="ls")
+
+    x0, x1 = W - 262, W - 56
+    d.rounded_rectangle(z(x0, y0, x1, y1), radius=20 * S, fill=CARD, outline=LINE, width=2 * S)
     cats = [("PTS", .92, .80), ("REB", .70, .86), ("AST", .88, .62), ("3PM", .74, .66), ("STL", .55, .72),
-            ("BLK", .64, .40), ("TO", .46, .60), ("FG%", .81, .77), ("FT%", .70, .84)]
-    label, bx, bw = inter(19 * S, 600), x0 + 96, x1 - 28 - (x0 + 96)
+            ("BLK", .64, .40), ("FG%", .81, .77)]
+    label, bx = inter(17 * S, 600), x0 + 78
+    bw = x1 - 22 - bx
     for i, (cat, you, them) in enumerate(cats):
-        y = y0 + 126 + i * 40
-        d.text(z(x0 + 28, y + 2), cat, font=label, fill=SOFT)
-        d.rounded_rectangle(z(bx, y + 2, bx + bw * you, y + 12), radius=5 * S, fill=ORANGE)
-        d.rounded_rectangle(z(bx, y + 16, bx + bw * them, y + 26), radius=5 * S, fill=THEM)
+        y = y0 + 30 + i * 41
+        d.text(z(x0 + 22, y + 21), cat, font=label, fill=SOFT, anchor="ls")
+        d.rounded_rectangle(z(bx, y + 2, bx + bw * you, y + 11), radius=5 * S, fill=ORANGE)
+        d.rounded_rectangle(z(bx, y + 15, bx + bw * them, y + 24), radius=5 * S, fill=THEM)
     img.resize((W, H), Image.LANCZOS).save(ICONS / name, optimize=True)
 
 
