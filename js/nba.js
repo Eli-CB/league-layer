@@ -240,13 +240,13 @@ function ago(iso) {
 
 function fmtDay(d) {
   const dt = new Date(d + 'T12:00:00');
-  return Number.isNaN(dt.getTime()) ? d : dt.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  return Number.isNaN(dt.getTime()) ? d : dt.toLocaleDateString(DATE_LOCALE, { weekday: 'short', month: 'short', day: 'numeric' });
 }
 
 // a day's weekday alone, "Wed": its own format, never fmtDay cut at a comma (en-GB writes "Wed 25 Nov", with none)
-const fmtWeekday = d => new Date(d + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short' });
+const fmtWeekday = d => new Date(d + 'T12:00:00').toLocaleDateString(DATE_LOCALE, { weekday: 'short' });
 
-const fmtMonthDay = d => new Date(d + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+const fmtMonthDay = d => new Date(d + 'T12:00:00').toLocaleDateString(DATE_LOCALE, { month: 'short', day: 'numeric' });
 
 function nextGame(next) {
   return next ? `${fmtWeekday(next.date)} ${next.home ? 'vs' : '@'} ${esc(next.opp)}` : '';
@@ -314,9 +314,32 @@ let teamDates = new Map();
 let teamVs = new Map();
 
 const isoDay = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-// Football's day is the schedule's: US time, turning over at 9:00 UTC (4 or 5 a.m. Eastern). Monday night's game stays in its
-// week past midnight or abroad, where it's already Tuesday when it kicks off.
-const todayIso = () => (SPORT.weekShift ? new Date(Date.now() - 9 * 36e5).toISOString().slice(0, 10) : isoDay(new Date()));
+// Today, as the schedule's day: the data's dates, ESPN's scoreboard and the leagues' periods are all US dates.
+// Football's turns over at 9:00 UTC (4 or 5 a.m. Eastern): Monday night's game stays in its week past midnight or abroad,
+// where it's already Tuesday when it kicks off. Basketball's and hockey's: a device in the Americas' time zones (at or west
+// of New York's) keeps its own date, as always; one further east takes Los Angeles's, which turns over at 8 or 9 a.m. in
+// London and 7 or 8 p.m. in Sydney, after the night's last West Coast game. (Before Nov 30, 2026 every device took its own: a
+// European phone was on tomorrow from its midnight, mid-game in the US, and an Australian one a day ahead all game day.)
+// A time on screen stays the device's own, and so does its "today" (lockWhen, injWhen, readStamp): isoDay(new Date()).
+const zoneFmts = new Map();
+function zoneDay(t, timeZone) { // { day: 'YYYY-MM-DD', east: minutes ahead of UTC } in that zone at t
+  if (!zoneFmts.has(timeZone)) zoneFmts.set(timeZone, new Intl.DateTimeFormat('en-US', { timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }));
+  const p = {};
+  for (const x of zoneFmts.get(timeZone).formatToParts(t)) p[x.type] = x.value;
+  return { day: `${p.year}-${p.month}-${p.day}`, east: (Date.UTC(+p.year, p.month - 1, +p.day, +p.hour % 24, +p.minute) - (t - t % 6e4)) / 6e4 };
+}
+let todayMemo = { key: '', day: '' };
+function todayIso() {
+  const t = Date.now(), now = new Date(t);
+  if (SPORT.weekShift) return new Date(t - 9 * 36e5).toISOString().slice(0, 10);
+  const key = `${Math.floor(t / 6e4)}|${now.getTimezoneOffset()}`;
+  if (todayMemo.key !== key) {
+    let day = isoDay(now);
+    try { if (-now.getTimezoneOffset() > zoneDay(t, 'America/New_York').east) day = zoneDay(t, 'America/Los_Angeles').day; } catch (e) { /* the device's own */ }
+    todayMemo = { key, day };
+  }
+  return todayMemo.day;
+}
 function addDays(iso, n) { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return isoDay(d); }
 // days into the week (Monday = 0, or Tuesday in football, whose weeks end with Monday night's game)
 const dayOffset = iso => (new Date(iso + 'T12:00:00').getDay() + 6 - (SPORT.weekShift || 0)) % 7;

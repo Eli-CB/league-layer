@@ -160,8 +160,20 @@ function savePick(k, pick) {
 if (picks.dash && typeof picks.dash.v === 'string') ui.dashRange = picks.dash.v;
 if (picks.perf) Object.assign(ui, { perfRange: typeof picks.perf.v === 'string' ? picks.perf.v : null, perfPer: !!picks.perf.per });
 if (picks.watch && typeof picks.watch.v === 'string') ui.watchRange = picks.watch.v;
+// Dates and times are written in English, in the order and style of the device's region ("Mon, Nov 30" in the US, "Mon 30 Nov"
+// in Britain, "Mon, 30 Nov" on a German phone): the site's words are English, and the device's own language put French
+// "lun. 30 nov." inside English sentences. en-<region> from the device's languages (an English one with a region first, else
+// the first with a region), else plain en. Numbers never take it (en-DE writes 4.452 for four thousand): fmtInt.
+const DATE_LOCALE = (() => {
+  try {
+    const langs = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language]).filter(Boolean);
+    const tags = langs.map(l => { try { return new Intl.Locale(l); } catch (e) { return null; } }).filter(Boolean);
+    const region = (tags.find(t => t.language === 'en' && t.region) || tags.find(t => t.region) || {}).region;
+    return region && Intl.DateTimeFormat.supportedLocalesOf([`en-${region}`]).length ? `en-${region}` : 'en';
+  } catch (e) { return 'en'; }
+})();
 // A time of day ("7:30 PM" or "19:30"); more = other parts to show with it (weekday)
-const fmtTime = (t, more) => new Date(t).toLocaleString([], { ...more, hour: ui.clock24 ? '2-digit' : 'numeric', minute: '2-digit', hourCycle: ui.clock24 ? 'h23' : 'h12' });
+const fmtTime = (t, more) => new Date(t).toLocaleString(DATE_LOCALE, { ...more, hour: ui.clock24 ? '2-digit' : 'numeric', minute: '2-digit', hourCycle: ui.clock24 ? 'h23' : 'h12' });
 
 function load() {
   const s = store.json(STORAGE_KEY); // (null when unavailable or corrupt)
@@ -302,6 +314,8 @@ const loadingCard = (title, more = '') => `<div class="card"><div class="empty l
 // one line inside a card, with a small mark
 const loadingLine = text => `<p class="muted small loading-line" role="status">${loaderMark('sm')}${text}</p>`;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// A whole number with US-style thousands, "4,452", on every device (the stats' decimals are toFixed's, always a point)
+const fmtInt = n => Math.round(n).toLocaleString('en-US');
 const fmt = (n, d = 1) => (Number.isFinite(n) ? n.toFixed(d) : '—');
 const fmtPct = (n, d = 3) => (Number.isFinite(n) && n > 0 ? n.toFixed(d).replace(/^0/, '') : '—'); // (d: Plan Ahead's Per game and Week total boards show 2, ".49")
 const signed = (n, d = 1) => { const t = Math.abs(n).toFixed(d); return (+t === 0 ? '' : n > 0 ? '+' : '−') + t; }; // 0.00, never −0.00
@@ -423,7 +437,7 @@ const valueLabel = () => (isPoints() ? 'FP/G' : 'VAL');
 const fmtValue = (v, d = 2) => (isPoints() ? fmt(v, 1) : signed(v, d).replace('+', ''));
 // a total over many games (an award's, a pick's, a pickup's), with its unit: "1,234 FP" or "12.3 VAL", one way everywhere
 // (the owner's pick, Nov 23, 2026: Awards had written it four ways)
-const fmtAmount = v => (isPoints() ? `${Math.round(v).toLocaleString()} FP` : `${fmtValue(v, 1)} VAL`);
+const fmtAmount = v => (isPoints() ? `${fmtInt(v)} FP` : `${fmtValue(v, 1)} VAL`);
 const statOf = (p, c) => (c.fp ? fantasyPoints(p) : c.pct ? pctOf(p, c) : statVal(p, c.key));
 
 // Typical fantasy points per game for a rostered player (the 200 who score the most), for shading the FP column; with part,
@@ -468,7 +482,7 @@ const injFresh = inj => !!inj && typeof inj.was === 'string' && !!inj.at && Date
 function injWhen(inj) {
   if (!inj || !inj.at) return '';
   const t = Date.parse(inj.at), day = isoDay(new Date(t));
-  const when = `${day === todayIso() ? '' : fmtDay(day) + ', '}${fmtTime(t)}`;
+  const when = `${day === isoDay(new Date()) ? '' : fmtDay(day) + ', '}${fmtTime(t)}`;
   if (typeof inj.was !== 'string') return `updated ${when}`;
   return `since ${when}${injFresh(inj) ? ` (${inj.was ? `was ${inj.was}` : 'newly listed'})` : ''}`;
 }

@@ -74,7 +74,9 @@ function fakeFetch(url) {
 }
 
 // saved: what's on the device before the page loads (localStorage key -> text), as for a refresh
-function loadApp(saved = {}) {
+// languages: the device's (navigator.languages, ['de-DE']): its first is then also what a date or number written with no
+// locale given comes out in, as on that phone (Node's own is en-US whatever the machine)
+function loadApp(saved = {}, { languages } = {}) {
   const store = new Map(Object.entries(saved));
   let clock = NOW;
   const RealDate = Date;
@@ -100,7 +102,7 @@ function loadApp(saved = {}) {
     localStorage: { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k), key: i => [...store.keys()][i] ?? null, get length() { return store.size; } },
     fetch: fakeFetch,
     matchMedia: () => ({ matches: false, addEventListener() {} }),
-    navigator: { clipboard: { writeText: async () => {} } },
+    navigator: { clipboard: { writeText: async () => {} }, ...(languages ? { languages, language: languages[0] } : {}) },
     requestAnimationFrame: f => setTimeout(f, 0),
     structuredClone: v => JSON.parse(JSON.stringify(v)),
     atob: s => Buffer.from(s, 'base64').toString('binary'), btoa: s => Buffer.from(s, 'binary').toString('base64'),
@@ -110,6 +112,14 @@ function loadApp(saved = {}) {
   ctx.window = ctx;
   ctx.globalThis = ctx;
   vm.createContext(ctx);
+  if (languages) { // (the page's own Date and Number: Node's aren't touched)
+    for (const [C, names] of [[FixedDate, ['toLocaleString', 'toLocaleDateString', 'toLocaleTimeString']], [vm.runInContext('Number', ctx), ['toLocaleString']]]) {
+      for (const m of names) {
+        const f = C.prototype[m];
+        C.prototype[m] = function (l, o) { return f.call(this, l === undefined || (Array.isArray(l) && !l.length) ? languages[0] : l, o); };
+      }
+    }
+  }
   // the page's scripts, in the order index.html loads them, one script at a time like the browser
   // (so a file using something only a later file defines fails here too)
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');

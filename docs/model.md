@@ -10,4 +10,5 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
   player (`waiverValue`). `catZ` (vs an average rostered player) is only for shading
 
 ## Rules settled with the owner (keep them)
+- Today (`todayIso`) is the US schedule's day, never simply the device's (Nov 30, 2026): a device at or west of New York's time keeps its own date, one further east takes Los Angeles's (turns over 8-9 a.m. London, evening in Sydney), football its 9:00 UTC day. A time on screen and its "today"/"tomorrow" (`lockWhen`, `injWhen`, `readStamp`) stay the device's own: `isoDay(new Date())`, not `todayIso()`. A test runs London, Sydney and the Americas.
 - Stats used (smart blend / this season / last season / last 10, `state.basis`) is a choice only early in a season: once the typical team has played more than 10 games (`seasonSettled`, nba.js) every projection and value uses this season's averages alone (`basisNow` 'now': last season's only for a player yet to play), and the settings menu's picker is gone. So a player 1-2 games in is read from those games.

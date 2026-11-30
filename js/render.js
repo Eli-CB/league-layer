@@ -472,7 +472,7 @@ const periodLock = start => periodKickoff((fxLeague() && fxLeague().periods && f
 
 function draftWhen(L) {
   const dt = draftTime(L);
-  return dt ? `${dt.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })} at ${fmtTime(dt)}` : '';
+  return dt ? `${dt.toLocaleDateString(DATE_LOCALE, { weekday: 'short', month: 'short', day: 'numeric' })} at ${fmtTime(dt)}` : '';
 }
 
 

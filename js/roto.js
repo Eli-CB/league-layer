@@ -9,7 +9,7 @@ const fmtRotoPts = n => fmt(n, Number.isInteger(n) ? 0 : 1); // (a tie splits po
 // A team's season total in a category ({ tot }: a standings row, or a projected one): a percentage from its makes and
 // attempts (null before any), else the count
 const rotoValue = (r, c) => (c.pct ? (r.tot[c.att] ? r.tot[c.made] / r.tot[c.att] : null) : lineStat(r.tot, c.key) || 0);
-const fmtRotoValue = (c, v) => (v == null ? '—' : c.pct ? fmtPct(v) : Math.round(v).toLocaleString()); // (a season's counts: 4,452)
+const fmtRotoValue = (c, v) => (v == null ? '—' : c.pct ? fmtPct(v) : fmtInt(v)); // (a season's counts: 4,452)
 // ESPN's points while no one has played: every team tied in every category
 const rotoUnplayed = L => L.standings.every(r => !r.tot.gp1);
 
@@ -140,7 +140,7 @@ function rotoStandTable(tid, span = null, label = '') {
   const rows = rotoStanding(tid), you = tid === state.fxTeam;
   if (!rows.length) return '';
   const fmtPts = n => (Number.isInteger(Math.round(n * 10) / 10) ? fmt(n, 0) : fmt(n, 1));
-  const dayVal = c => { const l = span.cats.get(c.key).line; return c.pct ? `${fmt(l[c.made] || 0, 0)}/${fmt(l[c.att] || 0, 0)}` : `+${Math.round(lineStat(l, c.key) || 0).toLocaleString()}`; };
+  const dayVal = c => { const l = span.cats.get(c.key).line; return c.pct ? `${fmt(l[c.made] || 0, 0)}/${fmt(l[c.att] || 0, 0)}` : `+${fmtInt(lineStat(l, c.key) || 0)}`; };
   const dayPts = c => { const d = span.cats.get(c.key).d; return Math.abs(d) < 0.05 ? '' : `<span class="rt-day ${d > 0 ? 'pos-good' : 'pos-bad'}">${signed(d, Number.isInteger(Math.round(d * 10) / 10) ? 0 : 1)}</span>`; };
   const moved = span && span.after - span.before;
   const head = !span ? '' : !span.games ? `<p class="small muted mu-when rt-span">${label}: no games from your starters${label === 'Today' ? ' yet' : ''}.</p>`

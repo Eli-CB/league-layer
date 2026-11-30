@@ -750,9 +750,9 @@ function fxOppNote(ctx) {
 
 // A lineup deadline, short: "today 7:00 PM", "Mon 7:00 PM" in the coming six days, else "Mon, Dec 7, 7:00 PM"
 function lockWhen(t) {
-  const days = Math.round((Date.parse(isoDay(t) + 'T12:00') - Date.parse(todayIso() + 'T12:00')) / 864e5);
+  const days = Math.round((Date.parse(isoDay(t) + 'T12:00') - Date.parse(isoDay(new Date()) + 'T12:00')) / 864e5);
   const day = days === 0 ? 'today' : days === 1 ? 'tomorrow'
-    : t.toLocaleDateString(undefined, days < 7 ? { weekday: 'short' } : { weekday: 'short', month: 'short', day: 'numeric' }) + (days < 7 ? '' : ',');
+    : t.toLocaleDateString(DATE_LOCALE, days < 7 ? { weekday: 'short' } : { weekday: 'short', month: 'short', day: 'numeric' }) + (days < 7 ? '' : ',');
   return `${day} ${fmtTime(t)}`;
 }
 // Next to the week's dates: when lineups lock (weekly leagues: the week's first game, the deadline for setting them) or that
@@ -765,7 +765,7 @@ function fxWeekNotes(ctx) {
   const over = ctx.dates[ctx.dates.length - 1] < todayIso();
   const shown = nextRosterPeriod(ctx.start) || L.rosterPeriod;
   const out = [];
-  const longWhen = t => `${t.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })} at ${fmtTime(t)}`;
+  const longWhen = t => `${t.toLocaleDateString(DATE_LOCALE, { weekday: 'short', month: 'short', day: 'numeric' })} at ${fmtTime(t)}`;
   if (ctx.locked && !over) {
     out.push(`<span title="Starters locked ${esc(longWhen(lockTime(ctx.start)))}, so this shows the lineups as set. Suggestions pick up again for next week.">lineups locked</span>`);
   } else if (ctx.weekly && !SPORT.gameLocks && !over && periodLock(ctx.start)) {

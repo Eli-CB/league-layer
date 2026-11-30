@@ -174,6 +174,45 @@ test("a day's weekday is fmtWeekday, never fmtDay cut at a comma (en-GB has none
   }
 });
 
+test("abroad: today is the US schedule's day, dates are English in the region's order, numbers US-style", async () => {
+  const was = process.env.TZ, de = loadApp({}, { languages: ['de-DE', 'de'] }); // a German phone
+  await de.ready();
+  try {
+    // dates: English words, German order; numbers never German ("4.452" would read as four point four)
+    assert.equal(de.get('DATE_LOCALE'), 'en-DE');
+    assert.equal(de.fmtDay('2026-11-25'), 'Wed, 25 Nov');
+    assert.equal(de.fmtWeekday('2026-11-25'), 'Wed');
+    assert.equal(de.fmtMonthDay('2026-11-25'), '25 Nov');
+    assert.equal(de.fmtInt(4452.4), '4,452');
+    assert.equal(de.get('fmtRotoValue')({ key: 'PTS' }, 4452), '4,452');
+    assert.equal(loadApp({}, { languages: ['en-GB'] }).fmtDay('2026-11-25'), 'Wed 25 Nov');
+    assert.equal(loadApp({}, { languages: ['fr'] }).fmtDay('2026-11-25'), 'Wed, Nov 25', 'no region: plain English');
+    assert.equal(loadApp().fmtDay('2026-11-25'), 'Wed, Nov 25');
+    // the day: in London and Sydney the US's Monday night is still Monday; the Americas keep their own date
+    const at = (tz, iso) => { process.env.TZ = tz; de.setClock(iso); return de.todayIso(); };
+    assert.equal(at('Europe/London', '2026-10-27T01:00:00Z'), '2026-10-26', "1 a.m. in London, 9 p.m. Monday in New York");
+    assert.equal(at('Europe/London', '2026-10-27T06:30:00Z'), '2026-10-26', 'a West Coast game still on');
+    assert.equal(at('Europe/London', '2026-10-27T09:30:00Z'), '2026-10-27');
+    assert.equal(at('Australia/Sydney', '2026-10-27T01:00:00Z'), '2026-10-26', "noon Tuesday in Sydney is Monday's games");
+    assert.equal(at('Australia/Sydney', '2026-10-27T08:00:00Z'), '2026-10-27');
+    assert.equal(at('America/Los_Angeles', '2026-10-27T06:30:00Z'), '2026-10-26');
+    assert.equal(at('America/New_York', '2026-10-27T04:30:00Z'), '2026-10-27', "New York's own midnight, as always");
+    // a time on screen keeps the device's own today: Wednesday 10 a.m. in Sydney is tomorrow there, though Monday's games are on
+    de.get('ui').clock24 = false;
+    assert.match(at('Australia/Sydney', '2026-10-27T01:00:00Z') && de.lockWhen(new Date('2026-10-27T23:00:00Z')), /^tomorrow 10:00\s?am$/i);
+  } finally { process.env.TZ = was; de.setClock(); }
+});
+
+test('every date and number names its locale (DATE_LOCALE or en-US): none falls back to the device\'s language', () => {
+  const fs = require('fs'), path = require('path'), dir = path.join(__dirname, '..', 'js');
+  for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.js'))) {
+    fs.readFileSync(path.join(dir, f), 'utf8').split('\n').forEach((line, i) => {
+      if (/resolvedOptions/.test(line)) return; // (the 24-hour default asks the device's own clock on purpose)
+      assert.ok(!/toLocale\w*\(\s*(\)|undefined|\[\])|Intl\.\w+\(\s*(\)|undefined|\[\])/.test(line), `${f}:${i + 1} writes in the device's language`);
+    });
+  }
+});
+
 test('Player names: full (shortened on phones), last names or nicknames from the list, basketball only, kept on the device', async () => {
   const a = loadApp({ 'league-layer-names': 'nick' });
   await a.ready();
