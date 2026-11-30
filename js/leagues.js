@@ -287,7 +287,7 @@ const LAND_FEATURES = [
   ['recap', 'Weekly recap', "The week's awards, as a picture for the chat."],
   ['trade', 'Trades', "What a deal does to each side's categories."],
   ['draft', 'Draft recap', "Which picks paid off and which didn't."],
-  ['awards', 'Awards', "The season's best draft, manager and pickups, past seasons too."],
+  ['awards', 'Awards', "Best draft, manager and pickups."],
 ];
 /* ---------- A look inside: the tabs as they look, under the hero ---------- */
 // Made-up numbers, drawn with each tab's own pieces (.mu-cats, .mu-chip, .game-pill, .lv-dot, the board's
