@@ -456,3 +456,63 @@ test("Sleeper basketball: weeks before the site saw one end are estimates, marke
     });
   } finally { app.setClock(); }
 });
+
+// Sleeper basketball's past seasons: each season's league names the one before it, so they come with the league
+test("a Sleeper league's past seasons come with it, each on its own season's dates, your team found by its manager", async () => {
+  const fs = require('fs'), path = require('path');
+  const fx = name => JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/sleeper', name), 'utf8'));
+  const [CUR, PAST, OLDER] = ['999000000000000011', '999000000000000012', '999000000000000013'];
+  const lg = fx(`league_${SLEEPER}.json`), rosters = fx(`league_${SLEEPER}_rosters.json`), users = fx(`league_${SLEEPER}_users.json`);
+  // last season, the first team named otherwise by the same manager
+  const owner = rosters[0].owner_id;
+  const pastUsers = [...users.filter(u => u.user_id !== owner), { user_id: owner, display_name: 'Old Name', metadata: { team_name: 'Old Name' } }];
+  const answers = {
+    [`league/${CUR}`]: { ...lg, league_id: CUR, previous_league_id: PAST },
+    [`league/${CUR}/rosters`]: rosters, [`league/${CUR}/users`]: users,
+    [`league/${PAST}`]: { ...lg, league_id: PAST, season: '2025', status: 'complete', previous_league_id: OLDER },
+    [`league/${PAST}/rosters`]: rosters, [`league/${PAST}/users`]: pastUsers,
+    [`league/${OLDER}`]: { ...lg, league_id: OLDER, season: '2024', status: 'complete', previous_league_id: null },
+  };
+  for (const id of [CUR, PAST]) for (let n = 1; n <= 25; n++) answers[`league/${id}/matchups/${n}`] = fx(`league_${SLEEPER}_matchups_${((n - 1) % 3) + 1}.json`);
+  const real = app.get('fetch'), asked = [];
+  app.set('fetch', (url, init) => {
+    const u = new URL(String(url), 'http://localhost/'), k = u.hostname === 'api.sleeper.app' && u.pathname.replace(/^\/v1\//, '');
+    if (k) asked.push(k);
+    return k in answers ? Promise.resolve({ ok: true, status: 200, text: async () => JSON.stringify(answers[k]) }) : real(url, init);
+  });
+  const saved = app.NBA.players.map(r => [r, r.fx, r.pos]), state = app.get('state'), ui = app.get('ui');
+  const was = { fxLeagueId: state.fxLeagueId, savedLeagues: state.savedLeagues };
+  try {
+    // walked back once, then kept: the next read asks for no past season
+    const L = await app.useLeague(CUR);
+    assert.equal(JSON.stringify(L.pastSeasons), JSON.stringify([{ id: PAST, year: 2025 }, { id: OLDER, year: 2024 }]));
+    asked.length = 0;
+    assert.equal((await app.fetchSleeperLeague(CUR)).league.pastSeasons.length, 2);
+    assert.ok(!asked.includes(`league/${PAST}`) && !asked.includes(`league/${OLDER}`), 'kept on the device');
+    // the league menu lists them under the league, with no "Add an earlier season" (nothing to type)
+    Object.assign(state, { fxTeam: String(rosters[0].roster_id), fxLeagueId: CUR, savedLeagues: [{ id: CUR, name: L.name }] });
+    const menu = new (app.document.createElement().constructor)(), find = app.document.querySelector;
+    app.document.querySelector = sel => (sel === '#leagueMenu' ? menu : find(sel));
+    try { app.leagueMenu(); } finally { app.document.querySelector = find; }
+    assert.match(menu.innerHTML, /2026-27[^]*2025-26[^]*2024-25/);
+    assert.doesNotMatch(menu.innerHTML, /season-add/);
+    // a past season: its weeks from its own opening night (its game log's first day), its weekly lineups
+    const P = await app.loadSeason(PAST);
+    assert.equal(P.label, '2025-26');
+    assert.equal(P.league.periods[0].start, '2025-10-21');
+    assert.ok(P.league.weeks && P.league.weeks.length > 3);
+    assert.ok(!P.league.pastSeasons, 'a past season names none of its own');
+    // your team that season: the same manager's, though its name changed
+    assert.equal(P.league.teams.find(t => t.id === state.fxTeam).name, 'Old Name');
+    ui.season = PAST;
+    let mine;
+    try { app.withSeason(() => { mine = app.get('state').fxTeam; }); } finally { ui.season = null; }
+    assert.equal(mine, state.fxTeam);
+  } finally {
+    app.set('fetch', real);
+    for (const [r, fx0, pos] of saved) { if (fx0) r.fx = fx0; else delete r.fx; r.pos = pos; }
+    app.set('nbaCache', null);
+    Object.assign(state, was, { fxTeam: null });
+    delete app.get('pastCache')[PAST];
+  }
+});

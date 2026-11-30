@@ -57,15 +57,17 @@ function leagueMenu() {
   const site = NBA && NBA.siteLeague;
   const wasOpen = isOpen(el);
   const P = pastSeason();
-  // the current league's seasons, under it (Fantrax leagues: the others don't share past seasons)
+  // the current league's seasons, under it (Fantrax leagues, added by hand; Sleeper basketball's come with the league,
+  // sleeperPastSeasons; the others don't share past seasons)
   let seasons = '';
-  if (!sb && !state.demo && (L.source || 'fantrax') === 'fantrax') {
+  const src = L ? L.source || 'fantrax' : null;
+  if (!sb && !state.demo && (src === 'fantrax' || (src === 'sleeper' && L.sport !== 'nfl'))) {
     const past = seasonsFor(L);
     const rows = past.length ? [{ id: '', year: L.year }, ...past] : [];
     seasons = rows.map(x => {
       const on = (x.id || null) === (ui.season || null);
       return `<button type="button" class="lm-item lm-sub${on ? ' on' : ''}" data-action="season-pick" data-id="${esc(x.id)}">${on ? '✓ ' : ''}${x.year ? seasonLabel(x.year) : x.id ? 'Past season' : 'This season'}</button>`;
-    }).join('') + '<button type="button" class="lm-item lm-sub" data-action="season-add">+ Add an earlier season</button>';
+    }).join('') + (src === 'fantrax' ? '<button type="button" class="lm-item lm-sub" data-action="season-add">+ Add an earlier season</button>' : '');
   }
   el.innerHTML = `<details class="lm"${wasOpen ? ' open' : ''}>
     <summary aria-label="League menu">${LOGO_MARK}<span class="lm-name">${sb ? 'Sandbox' : esc(L.name)}${P ? ` · ${esc(P.label)}` : ''}</span>${lineIcon('<path d="m8 9.5 4-4 4 4M8 14.5l4 4 4-4"/>', 'lm-caret')}</summary>
@@ -168,15 +170,16 @@ function seasonsFor(L) {
 
 async function loadSeason(id, fetched) {
   if (pastCache[id]) return pastCache[id];
-  const { league, idMap } = fetched || await fetchFantraxLeague(id, { opening: true });
+  const slp = leagueSourceOf(id) === 'sleeper'; // (a Sleeper season: its league names it, sleeperPastSeasons)
+  const { league, idMap } = fetched || await (slp ? fetchSleeperLeague(id) : fetchFantraxLeague(id, { opening: true }));
   // that season's NBA stats, if saved, grade its draft, awards and rosters
   const season = league.year ? seasonOf(league.year) : null;
   const A = season ? await loadArchive(season) : null;
   const findOld = A ? matchInactive(league, A) : () => null;
   league.fidNba = fid => idMap.toNba[fid] || (idMap.names[fid] ? findOld(idMap.names[fid]) : null);
   // keepers again, now that players no longer in the NBA are matched; the season before's stats say which was the
-  // better keeper (graded as the #5 pick, the other as #15)
-  if (league.draft) league.draft.keepers = keepersOf(league);
+  // better keeper (graded as the #5 pick, the other as #15). (Sleeper's draft says its keepers itself.)
+  if (league.draft && !slp) league.draft.keepers = keepersOf(league);
   if (league.draft && league.year) { league.priorSeason = seasonOf(league.year - 1); await loadArchive(league.priorSeason); }
   league.weeks = await loadRosterWeeks(league).catch(() => null);
   league.season = season; // its game log loads when Awards opens

@@ -97,6 +97,35 @@ async function fetchSleeperPicks(L) {
     .flatMap(r => L.teams.map(t => ({ year: y, round: r, from: t.id, owner: owner.get(`${y}|${r}|${t.id}`) || t.id }))));
 }
 
+// ----- Past seasons -----
+// Each Sleeper season is its own league, and each names the one before it (previous_league_id), so a league's past seasons
+// come with no IDs to type: walked back a request a season, then kept on the device (a season's link to the one before
+// never changes; the 16 leagues read most recently). Basketball only: football has no past seasons yet.
+const SLP_SEASONS_KEY = 'league-layer-slp-seasons', SLP_SEASONS_KEEP = 16, SLP_SEASONS_MAX = 12;
+const slpPrev = lg => (lg && lg.previous_league_id && String(lg.previous_league_id) !== '0' ? String(lg.previous_league_id) : null);
+// the seasons before this one, latest first: [{ id, year }]
+async function sleeperPastSeasons(lg) {
+  const all = store.json(SLP_SEASONS_KEY, {}), id = String(lg.league_id);
+  let out = all[id] && all[id].s;
+  if (!out) {
+    out = [];
+    let prev = slpPrev(lg), whole = true;
+    while (prev && out.length < SLP_SEASONS_MAX && !out.some(x => x.id === prev)) {
+      // (a season already walked back from: its own seasons before it are kept too)
+      if (all[prev]) { out.push({ id: prev, year: all[prev].y }, ...all[prev].s); break; }
+      const p = await slpGet(`league/${encodeURIComponent(prev)}`).catch(() => null);
+      if (!p || !p.league_id) { whole = false; break; } // (asked for again next time)
+      if (p.sport && p.sport !== lg.sport) break;
+      out.push({ id: prev, year: +p.season || null });
+      prev = slpPrev(p);
+    }
+    if (!whole) return out;
+  }
+  all[id] = { y: +lg.season || null, s: out, at: Date.now() };
+  store.setJson(SLP_SEASONS_KEY, Object.fromEntries(Object.entries(all).sort((a, b) => (b[1].at || 0) - (a[1].at || 0)).slice(0, SLP_SEASONS_KEEP)));
+  return out;
+}
+
 async function fetchSleeperLeague(id) {
   let lg;
   try { lg = await slpGet(`league/${encodeURIComponent(id)}`); } catch (e) { throw e; }
@@ -105,10 +134,16 @@ async function fetchSleeperLeague(id) {
   // that sport's data, without changing the page (switchLeague opens it)
   const sport = lg.sport === 'nfl' ? 'nfl' : 'nba', D = SPORT.key === sport && NBA ? NBA : await fetchSport(sport);
   const s = lg.settings || {};
-  const dayOne = [...new Set(Object.values(D.teams || {}).flatMap(t => t.dates || []))].sort()[0] || todayIso();
+  // a past season (basketball): its weeks count from its own opening night, the first day of its game log
+  const thisYear = sport === 'nba' && D.season ? +String(D.season).slice(0, 4) : null;
+  const past = !!(thisYear && +lg.season && +lg.season < thisYear);
+  const G = past ? await loadGameLog(seasonOf(+lg.season)).catch(() => null) : null;
+  const dayOne = past ? (G && G.start) || `${+lg.season}-10-22` : [...new Set(Object.values(D.teams || {}).flatMap(t => t.dates || []))].sort()[0] || todayIso();
   const periods = sleeperPeriods(s, dayOne, sport === 'nfl' ? D.weeks : null);
   const cur = sleeperWeekNow(periods);
-  const weeksWanted = [cur - 1, cur, cur + 1].filter(n => periods.some(p => p.n === n));
+  // (a past season's weeks all come with its weekly rosters, loadRosterWeeks; and this season's league names the ones before it)
+  const weeksWanted = past ? [] : [cur - 1, cur, cur + 1].filter(n => periods.some(p => p.n === n));
+  const pastSeasons = sport === 'nba' && !past ? sleeperPastSeasons(lg).catch(() => []) : null;
   const [rostersRaw, users, draftPicks, draft, ...weeks] = await Promise.all([
     slpGet(`league/${id}/rosters`), slpGet(`league/${id}/users`),
     lg.draft_id ? slpGet(`draft/${lg.draft_id}/picks`).catch(() => null) : [],
@@ -137,7 +172,8 @@ async function fetchSleeperLeague(id) {
     const u = userOf.get(r.owner_id) || {};
     return String((u.metadata && u.metadata.team_name) || u.display_name || `Team ${r.roster_id}`).trim();
   };
-  const teams = rosters.map(r => ({ id: String(r.roster_id), name: teamName(r) }));
+  // (owner: the Sleeper user, the same in each season, where names change: a past season's team is yours by it, withSeason)
+  const teams = rosters.map(r => ({ id: String(r.roster_id), name: teamName(r), ...(r.owner_id ? { owner: String(r.owner_id) } : {}) }));
 
   // lineup slots, bench and IR in the shape slotsFromLeague reads
   const pos = lg.roster_positions || [];
@@ -204,8 +240,9 @@ async function fetchSleeperLeague(id) {
   // basketball: each finished week's real result, and the season totals that give its real score (sleeperResults)
   if (sport === 'nba' && periods.length) {
     Object.assign(league, sleeperResults(rosters, periods[0].n, league.playoffPeriod));
-    if (league.totals) slpTotalsSave(id, league.totals);
+    if (league.totals && !past) slpTotalsSave(id, league.totals); // (a past season's are its final ones: no week's growth to see)
   }
+  if (pastSeasons) { const list = await pastSeasons; if (list.length) league.pastSeasons = list; }
   const picks = (draftPicks || []).filter(p => p.player_id);
   if (picks.length) {
     const keepers = {};

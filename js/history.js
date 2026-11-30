@@ -610,8 +610,9 @@ async function switchSeason(id, wantTab) {
 function withSeason(fn) {
   const P = pastSeason();
   if (!P) return fn();
-  const myName = fxTeamName(state.fxTeam);
-  const me = P.league.teams.find(t => t.name === myName);
+  // your team that season: the same Sleeper user's (names change from season to season), else the same name
+  const myName = fxTeamName(state.fxTeam), mine = ((fxLeague() || {}).teams || []).find(t => t.id === state.fxTeam);
+  const me = (mine && mine.owner && P.league.teams.find(t => t.owner === mine.owner)) || P.league.teams.find(t => t.name === myName);
   seasonCtx = { basis: P.basis, label: P.label };
   try { return viewingLeague(P.league, me ? me.id : null, fn); } finally { seasonCtx = null; BASE = baseNow(); } // back to this season's baselines
 }

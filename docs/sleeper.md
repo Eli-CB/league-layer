@@ -16,11 +16,16 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
   Sleeper's points, `countedIndex`; none when Sleeper says 0), a bench swap puts in the bench player's best game, Street
   Clothes counts empty starts, and the Recap has no Best game / Worst period. A game's Sleeper bonuses (40-point games...)
   ride along as `bonus` on game lines (`withBonus`, added by `lineFp`), so weekly scores match the matchups API's within techs and
-  stat corrections (not Sleeper's real results: Gotchas). Past seasons stay Fantrax-only. Dynasty: a taxi squad (`r.taxi`) is roster status
+  stat corrections (not Sleeper's real results: Gotchas). Dynasty: a taxi squad (`r.taxi`) is roster status
   'TAXI', in a side's `il` with the IR (never in a lineup or projection), drawn "Taxi" (`onTaxi`, `slotBadge('TAXI')`); past weeks mark
   today's taxi players `o.taxi` (one promoted can't go back), left out of bench swaps and Benchwarmer Blues. A rookie draft: the board's
   columns are `draft.slots` (slot_to_roster_id) and each pick's slot; Reach/Fall rank among players on no roster (`draft.rostered`, a
   dynasty draft with fewer rounds than spots) and, a rookies-only draft (`player_type` 1), rookies only (`draft.rookies`).
+- Past seasons (basketball; Nov 30, 2026, the owner's ask): each season is its own league naming the one before (`previous_league_id`), so
+  `sleeperPastSeasons` walks back (a request a season, then kept on the device: `league-layer-slp-seasons`) into `L.pastSeasons`; the menu
+  lists them with no "Add an earlier season". A past season (`fetchSleeperLeague`: `season` < the NBA's) counts its weeks from its game log's
+  first day, asks for no current weeks and saves no totals (so every week is ≈); your team in it is your Sleeper user's (`teams[].owner`, `withSeason`).
+  Checked on a public 10-team dynasty league, 2022-23 to 2025-26: Standings, Awards, Draft, Rosters. The owner's and the fixtures' leagues have none.
 - Lock-In vs Game Pick (`L.gameMode`, from `settings.game_mode`: 1 Lock-In, 0 Game Pick; The IPA is Lock-In; `isLockIn()`, sleeper.js;
   Nov 24, 2026, the owner's ask). Lock-In: a starter's latest game counts unless his manager locks one in, so more games are more tries:
   `lockInWorth(m, sd, n)` (one game left: its average m; each more, E[max(next game, worth of the rest)]), with `gameFpSpread` (one game's FP
