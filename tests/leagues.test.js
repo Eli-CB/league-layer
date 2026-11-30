@@ -53,7 +53,7 @@ test('the demo: every tab filled in as a team, and leaving it keeps nothing', as
   // timer) and a tap on a name picks one and stops them, the Recap's picture has the Draft Recap's beside it, Trends
   // only in the grid at the foot, and the pictures' photos are only pictures (no tap to a card, as on the tabs)
   const land = a.viewLanding();
-  assert.deepEqual([...land.matchAll(/class="lsh-tab">[^]*?<\/svg>([^<]+)<\/p>/g)].map(m => m[1]), ['Matchup', 'Plan Ahead', 'Cards', 'Draft', 'Recap']);
+  assert.deepEqual([...land.matchAll(/class="lsh-tab">[^]*?<\/svg>([^<]+)<\/p>/g)].map(m => m[1]), ['Live', 'Matchups', 'Cards', 'Draft', 'Recap']);
   assert.match(land, /class="pvx-deck"[^>]*>[^]*?pv-pcard[^]*?pv-tcard[^]*?Playoff Games[^]*?pv-fcard/);
   // the team cards as the real ones: the Players tab link first, then their sections (no players table)
   const deck = land.split('class="pvx-deck"')[1];

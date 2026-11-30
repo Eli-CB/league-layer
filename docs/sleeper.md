@@ -25,7 +25,7 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
   Nov 24, 2026, the owner's ask). Lock-In: a starter's latest game counts unless his manager locks one in, so more games are more tries:
   `lockInWorth(m, sd, n)` (one game left: its average m; each more, E[max(next game, worth of the rest)]), with `gameFpSpread` (one game's FP
   spread, FP_RHO as fpTotals). It values the games to come in `oneGameSide` (a game in hand counts if it beats them or Sleeper shows it
-  locked) and `weeklyPriority` (`lockInTries`). The Matchup tab's This period puts a call by each of your starters with a game in and more to
+  locked) and `weeklyPriority` (`lockInTries`). The Live tab's This period puts a call by each of your starters with a game in and more to
   come (`lockInCall`/`lockInBadge`, dashboard.js): "Lock in" / "Keep going"; "Locked" on either team when Sleeper's points for him this week
   are an earlier game's than his latest. Sleeper's public API never says what's locked (matchups: only points, starters, players; checked on
   The IPA, week 6), so a game locked after his latest looks like nothing locked. Game Pick keeps one game's average and no calls.
@@ -50,5 +50,5 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
   total through week n) is saved per device each read (`slpTotalsSave`, `league-layer-slp-totals`, first seen kept), so a week's real score is
   the growth (`slpWeekPts`; regular season only). `benchSwaps` carries `res`/`exact`/`fix` (real minus the lineups' games, added as `bonus`).
   A week without it (`slpEstimated`, before the site saw it end) is marked ≈, without Tough luck/Lucky win/Nail-biter/Carried/bench regret/Best-Worst
-  or Plan Ahead's bench swaps; Best manager, Week of the Year and Heartbreak Hotel count only real-score weeks; Season totals drop FP. (i): `slpScores`.
-  The Matchup tab's live score still comes from the matchups API.
+  or Matchups' bench swaps; Best manager, Week of the Year and Heartbreak Hotel count only real-score weeks; Season totals drop FP. (i): `slpScores`.
+  The Live tab's live score still comes from the matchups API.

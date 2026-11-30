@@ -9,7 +9,7 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
   (`site.api.espn.com`, CORS-open; NBA.com's live CDN isn't) every 30 s (60 s with Save-Data) while the Dashboard or Players tab is visible,
   it isn't set to the last game day (`ui.dashRange` / `ui.perfRange`), and games are on: scoreboard + the box score of each game in progress
   (`live.lines`: date -> NBA id -> line). ESPN's undated scoreboard (and so the live feed's) stays on last night's games until late morning
-  (still at 11 a.m. ET, Nov 17, 2026): `pollLive` adds today's from `scoreboard?dates=` meanwhile, or the Matchup tab has no tip-offs. ESPN players matched by `espn` id (from the daily job) else initial + last
+  (still at 11 a.m. ET, Nov 17, 2026): `pollLive` adds today's from `scoreboard?dates=` meanwhile, or the Live tab has no tip-offs. ESPN players matched by `espn` id (from the daily job) else initial + last
   name + team. Yesterday and this week's earlier days missing from `data/boxscores.json` are asked for once.
 
 ## Gotchas
@@ -38,6 +38,6 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
   (checked Nov 21, 2026). Same Out/DTD rules as the jobs; one it can't place keeps the morning's entry; under 5 matched = not believed.
   `inj.at` is when the watch first saw that status (else ESPN's time for the entry, which may be only a newer note: "updated"), `inj.was` the status
   before ('' newly listed; only for a change the watch saw). A change under 3 hours old is new (`injFresh`, core.js): its badge ringed, its time and what it
-  was in the tip and the player card (`injWhen`). Not on the Matchup tab: nothing goes under its card (docs/matchup.md). Football isn't read again (its own job).
+  was in the tip and the player card (`injWhen`). Not on the Live tab: nothing goes under its card (docs/matchup.md). Football isn't read again (its own job).
   A player listed questionable who then plays loses the tag once he's played on or after his entry's date (`playedSince`/`dropPlayedInjuries`, nba.js:
   saved box scores, or ESPN's live lines of tonight's game).

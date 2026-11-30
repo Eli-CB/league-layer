@@ -27,7 +27,7 @@ test("a fantasy team's name opens its card: record, opponent, its best players, 
   const best = app.sortDesc(app.fxTeamSide(other.id).players, p => app.seasonTotal(app.nbaById.get(p.nbaId)).v)[0];
   assert.equal(ids[0], best.nbaId, 'the best of them first');
   // the links first: the Players tab, then Plan Ahead
-  assert.ok(html.indexOf('data-action="fantasy-team-players"') < html.indexOf('Compare on Plan Ahead') && html.indexOf('Compare on Plan Ahead') < html.indexOf('tc-star'), 'the links at the top');
+  assert.ok(html.indexOf('data-action="fantasy-team-players"') < html.indexOf('Compare on Matchups') && html.indexOf('Compare on Matchups') < html.indexOf('tc-star'), 'the links at the top');
   assert.match(html, /By category <span[^>]*>top \d+, against every team</, "each team's best players, as many as it starts");
   // the full category strengths (once a card on Standings): a row a category with its rank, the league's teams on one line
   assert.equal((html.match(/<tr class="cs-row"/g) || []).length, app.scoreCats().length, 'a row for each category');

@@ -981,7 +981,7 @@ function viewWeek() {
 
   // (no page title: the week's name is in its picker, the owner's pick, Nov 2026; one for screen readers)
   return `
-  <h1 class="sr-only">Plan Ahead: ${weekName()}, ${fmtDay(first)} – ${fmtDay(last)}</h1>
+  <h1 class="sr-only">Matchups: ${weekName()}, ${fmtDay(first)} – ${fmtDay(last)}</h1>
   ${staleOpp && fxOpponentFor(start) ? `<div class="sample-banner"><span>Showing your opponent from the week of <b>${fmtDay(state.opp.week)}</b>.</span><button class="btn sm" data-action="fx-load-opp">Load this week's opponent</button></div>` : ''}
   <div class="week-stack">
     ${fxNoTeam()}

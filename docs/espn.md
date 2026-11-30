@@ -17,15 +17,15 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
   standings gain points, the stat over 2√π × a team's season spread (`rotoSpread`: G²/S × b² + game swings, G = the games limit) ÷ (teams − 1). The projected
   finish (`rotoOutlook`, a day's memo): totals so far + each roster's games from tomorrow (`rotoRest`: daily best lineups, Out until ESPN's `inj.back` or 2 weeks,
   past the limit only the best games), expected points = 1 + chances of finishing ahead (unsure by `ROTO_DRIFT` 0.5: a judgment, not checked on a real season).
-  Standings (Now / Projected, `ui.rotoView`), the Matchup head, Plan Ahead's Season outlook (`rotoOutlookCard`, games pace `rotoPace`) and Trades' For your team
-  (`rotoTradeChange`, `rotoTradeRow`) read it. Past the games limit, Plan Ahead's daily bench swaps start only players worth at least the weakest
+  Standings (Now / Projected, `ui.rotoView`), the Live tab's head, Matchups' Season outlook (`rotoOutlookCard`, games pace `rotoPace`) and Trades' For your team
+  (`rotoTradeChange`, `rotoTradeRow`) read it. Past the games limit, Matchups' daily bench swaps start only players worth at least the weakest
   game the projection keeps (`rotoGameBar`, `projectSide`'s `minValue`, Nov 24, 2026: "+6 games" was wrong advice for a team that runs out
   in March), and say "sit" where that saves a game. On a phone the standings keep # and Team in place as they scroll (`.rt-board`); each category's cell is shaded by its points (`shade`,
-  first greenest, last reddest, the middle plain; your row's over its orange; Nov 24, 2026). The Matchup tab's Today / Yesterday / This week say what those days did to your standing (`rotoSpan`, Nov 24, 2026): a line over the
+  first greenest, last reddest, the middle plain; your row's over its orange; Nov 24, 2026). The Live tab's Today / Yesterday / This week say what those days did to your standing (`rotoSpan`, Nov 24, 2026): a line over the
   table ("Yesterday: +2.5 roto points · 48.5 → 51"), and under each category your starters' numbers in them and the points they moved. Every
   team's starters (its lineup now, as the tab's rows) are taken off ESPN's totals for a past day and added for today's: that ESPN's totals hold
   every game before today and none of today's is an assumption not yet checked against a real roto night. Roto's Yesterday is the last game day
-  in any week (`dashDays`). The Matchup head says the games pace beside the games ("runs out ~Mar 1", else "on pace for 640"; `rotoBoard`), the season played in its tip. No opponent's column on Plan Ahead or the Matchup rows (`solo`), no Recap tab. ESPN's real roto numbers aren't
+  in any week (`dashDays`). The Live tab's head says the games pace beside the games ("runs out ~Mar 1", else "on pace for 640"; `rotoBoard`), the season played in its tip. No opponent's column on Matchups or the Live tab's rows (`solo`), no Recap tab. ESPN's real roto numbers aren't
   checked yet (the test league hadn't played).
 
 ## Gotchas
@@ -35,7 +35,7 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
   Monday-Sunday with the All-Star week joined to the next (verified on ESPN's schedule page: 2027 Matchup 18 =
   Feb 15-28), checked against `status.finalScoringPeriod`. Matchup numbers are ESPN's week numbers; weeks before
   `status.firstScoringPeriod` aren't the league's. Past lineups: `mRoster&scoringPeriodId=N` answers with
-  the rosters and slots as they stood on day N, so the Recap and Plan Ahead's finished week read ESPN basketball too
+  the rosters and slots as they stood on day N, so the Recap and Matchups' finished week read ESPN basketball too
   (`hasWeekLineups`, `espnWeekLineups` in espn.js: each day a lineup period, as a Fantrax daily league's; `pastWeeksOf(L, period)`
   keeps them per week). A day is 1.5 MB (270 KB compressed) and the filter header doesn't trim it, so only the shown week's
   days are asked for, once (`league-layer-espn-days-v1`). Checked on a real points league: 18 of 20 team-weeks matched

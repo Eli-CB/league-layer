@@ -413,7 +413,7 @@ function teamCardHtml(tid) {
   if (!L || !fxPickable().some(t => t.id === tid)) return '';
   const me = tid === state.fxTeam;
   // the whole roster on the Players tab first, then Plan Ahead side by side (the owner's ask, Nov 27, 2026: the link near the top)
-  const compare = !me && state.fxTeam && !isRoto() ? `<button type="button" class="btn sm" data-action="team-compare" data-team="${esc(tid)}">Compare on Plan Ahead</button>` : '';
+  const compare = !me && state.fxTeam && !isRoto() ? `<button type="button" class="btn sm" data-action="team-compare" data-team="${esc(tid)}">Compare on Matchups</button>` : '';
   const links = `<div class="tc-links"><button type="button" class="link-btn" data-action="fantasy-team-players" data-team="${esc(tid)}">See ${me ? 'your team' : esc(fxTeamName(tid))} on the Players tab</button>${compare}</div>`;
   const cats = isFootball() ? '' : `${isRoto() ? rotoCardStanding(tid) : ''}${teamStrengths(tid)}`;
   // (each part 16 px below the one before: .tc-body)

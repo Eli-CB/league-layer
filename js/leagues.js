@@ -525,8 +525,8 @@ function landCards() {
 // The rows: the tab's icon and name, what it does, the picture, and a way into the demo at that tab (the cards': the
 // Players tab with his card open)
 const LAND_SHOW = [
-  ['dashboard', 'Matchup', 'Every game, live', "Every starter's line as it happens, and the categories and score moving with it.", landLive],
-  ['week', 'Plan Ahead', "Next period's lineup, planned", "Each player's games day by day, and the best lineup, with what each swap does.", landPlan],
+  ['dashboard', 'Live', 'Every game, live', "Every starter's line as it happens, and the categories and score moving with it.", landLive],
+  ['week', 'Matchups', "Next period's lineup, planned", "Each player's games day by day, and the best lineup, with what each swap does.", landPlan],
   ['players', 'Cards', 'In-depth cards', "Tap any name for its card: a player's games ahead and value, an NBA team's injuries, a fantasy team's season.", landCards, { player: LAND_CARD.id }],
   ['draft', 'Draft', 'Every pick on one board', "Your whole draft, each pick green or red by how he's playing for where he went, then its awards.", landBoard],
   ['recap', 'Recap', 'Recaps for the league chat', "The period's awards and finals, and the draft's. Share a picture, or a link that opens with no sign-up.", landRecap],

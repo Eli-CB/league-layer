@@ -148,7 +148,7 @@ function teamMenu() {
 // which knows one) and kept per league (keyed by Fantrax's league history id); a past season gets its own tabs.
 // Fantrax leagues only, so far.
 // (the addresses keep the tabs' old names, dashboard and week, so saved links still work)
-const TABS_NOW = [['dashboard', 'Matchup'], ['week', 'Plan Ahead'], ['recap', 'Recap'], ['players', 'Players'], ['trends', 'Trends'], ['draft', 'Draft'], ['standings', 'Standings'], ['awards', 'Awards'], ['trade', 'Trades']];
+const TABS_NOW = [['dashboard', 'Live'], ['week', 'Matchups'], ['recap', 'Recap'], ['players', 'Players'], ['trends', 'Trends'], ['draft', 'Draft'], ['standings', 'Standings'], ['awards', 'Awards'], ['trade', 'Trades']];
 const TABS_PAST = [['standings', 'Standings'], ['awards', 'Awards'], ['draft', 'Draft'], ['rosters', 'Rosters']];
 const TABS_BROWSE = [['team', 'My team'], ['watch', 'Live'], ['players', 'Players'], ['trends', 'Trends'], ['trade', 'Trades']]; // the sandbox: no league (sandbox.js)
 // (a roto league has no weekly matchups, so no Recap of one; Awards need every day's lineups: no tab where they aren't read)
@@ -308,7 +308,7 @@ function gearMenu() {
       ${league ? row('data-action="copy-league-id" title="Copy it, to send to a friend who connects the same league"', GEAR_COPY, 'Copy league ID', esc(fxLeague().id)) : ''}` : ''}
       <div class="lm-sec">Appearance</div>
       ${toggle('toggle-theme', GEAR_MOON, 'Dark mode', '', dark)}
-      ${toggle('toggle-scores', GEAR_EYE_OFF, 'Hide game scores', 'no spoilers on the Matchup tab', ui.hideScores)}
+      ${toggle('toggle-scores', GEAR_EYE_OFF, 'Hide game scores', 'no spoilers on the Live tab', ui.hideScores)}
       ${toggle('toggle-clock', GEAR_CLOCK, '24-hour time', `tip-offs as ${fmtTime('2026-11-02T19:30:00')}`, ui.clock24)}
       ${NICKNAMES[SPORT.key] ? `<div class="gear-row gear-pick">${GEAR_NAME}<span class="gear-text">Names</span>${segBtns('Player names', 'set-names', 'names', Object.entries(NAME_STYLES).map(([k, [l, tip]]) => [k, l, tip]), ui.names)}</div>` : ''}
       <div class="lm-sec">Help</div>

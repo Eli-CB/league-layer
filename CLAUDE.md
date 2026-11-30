@@ -43,9 +43,9 @@ line in the notes pointing to it. `docs/` isn't published: the deploy copies onl
 | `yahoo.js` (blocked on Yahoo's approval) | docs/yahoo.md, worker/README.md |
 | `football.js`, scripts/update_nfl.py | docs/football.md |
 | hockey: goalies, scripts/update_nhl.py | docs/hockey.md |
-| `dashboard.js`: the Matchup tab, live dots, full screen | docs/matchup.md |
+| `dashboard.js`: the Live tab, live dots, full screen | docs/matchup.md |
 | `players.js`: the Players tab | docs/players.md |
-| `matchups.js`: Plan Ahead, next week's lineups, finished weeks | docs/plan-ahead.md |
+| `matchups.js`: Matchups, next week's lineups, finished weeks | docs/plan-ahead.md |
 | `views.js`: Standings, Categories won, Season totals | docs/standings.md |
 | `trades.js`: Trades, draft picks in a deal | docs/trades.md |
 | `recap.js`, `share.js`: the Recap, every share picture | docs/recap.md |
@@ -94,7 +94,7 @@ line in the notes pointing to it. `docs/` isn't published: the deploy copies onl
   half-done code and couldn't commit apart in a file both had changed (core.js and actions.js take most changes).
 - Everything follows each league's own settings on Fantrax or ESPN (category list or point values, slots, daily
   vs weekly lineups, playoffs). Never hard-code the owner's league.
-- Weekly lineups lock when the week starts, so the lineup people are setting is next week's: Plan Ahead shows next week's rosters;
+- Weekly lineups lock when the week starts, so the lineup people are setting is next week's: Matchups shows next week's rosters;
   every other tab and the saved lineup stay on this week's (docs/plan-ahead.md). A week starts at its first game, not at midnight (`weekStartAt`).
 - Fantrax: minimize requests (league data cached on the device, read again on opening, on coming back and around each lock, spread
   over minutes; weekly rosters once per finished period: docs/fantrax.md).

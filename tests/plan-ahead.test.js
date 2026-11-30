@@ -104,8 +104,8 @@ test('the tabs: Matchup is this week, Plan Ahead opens on next week until a week
   useTeam(L.standings[0].id);
   const ui = app.get('ui');
   const names = Object.fromEntries(app.tabList());
-  assert.equal(names.dashboard, 'Matchup');
-  assert.equal(names.week, 'Plan Ahead');
+  assert.equal(names.dashboard, 'Live');
+  assert.equal(names.week, 'Matchups');
   Object.assign(ui, { tab: 'week', weekShift: 0, weekChosen: false });
   app.planAheadWeek();
   assert.equal(ui.weekShift, 1, 'next week');

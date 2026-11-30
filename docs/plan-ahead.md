@@ -1,8 +1,8 @@
-# Plan Ahead: js/matchups.js
+# Matchups: js/matchups.js
 
 Part of the repo's notes: CLAUDE.md says which file covers what and how to keep them current. Read this before changing js/matchups.js.
 
-- matchups: the Plan Ahead tab (`#week`, was Matchups; opens on next period, else the week picked: `planAheadWeek`, `ui.weekChosen`), schedule dots (a game on now: `.dots i.live`, flashing green while he's in it, the owner's ask, never red; a flashing ring until he checks in; listed Out, the red ring; the week underway follows tonight's games, `weekTabLive` in live.js), stat tables, tooltips. The opponent's injured reserve (`state.opp.il`, `oppIlIds`/`oppActive` in nba.js) sits in the board's IR row (tag "IR"; `IL` inside the code), never on their bench or in their projection. A finished week (its last day before today) shows nothing to plan (no suggestions, pickups or
+- matchups: the Matchups tab (`#week`; named Plan Ahead until the owner's rename of Nov 30, 2026, Matchups before that; opens on next period, else the week picked: `planAheadWeek`, `ui.weekChosen`), schedule dots (a game on now: `.dots i.live`, flashing green while he's in it, the owner's ask, never red; a flashing ring until he checks in; listed Out, the red ring; the week underway follows tonight's games, `weekTabLive` in live.js), stat tables, tooltips. The opponent's injured reserve (`state.opp.il`, `oppIlIds`/`oppActive` in nba.js) sits in the board's IR row (tag "IR"; `IL` inside the code), never on their bench or in their projection. A finished week (its last day before today) shows nothing to plan (no suggestions, pickups or
   live odds): its real result and lineups, bench swaps that would have changed it (`pastWeekCard`; `benchSwaps`/`weekScore`
   in history), and what was projected going in beside what happened (below), else one line saying why not (`pastNote` in
   `viewWeek`: the last night's box scores not in yet, with `fillWeekFromEspn` asked meanwhile; no matchup; a league whose past lineups aren't read: ESPN football, Yahoo)
@@ -29,11 +29,11 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
 - A new period becomes this period at its first game, not at midnight (the owner's ask, Nov 23, 2026: people set Monday's
   lineups up to the evening's tip-off, and "next period" had already moved on): `weekStartAt` asks `weekBegun` (nba.js),
   which reads `periodFirstGame` (Fantrax's lock, its first tip-off; else ESPN's scoreboard; else 7 PM ET; ESPN's, Sleeper's
-  and Yahoo's midnight "lock" is a placeholder, skipped). Before it, Plan Ahead opens on the new period as Next period, its
-  lineups open, and the Matchup tab still shows the period just played, as Fantrax does. `lockTime` is the same moment.
+  and Yahoo's midnight "lock" is a placeholder, skipped). Before it, Matchups opens on the new period as Next period, its
+  lineups open, and the Live tab still shows the period just played, as Fantrax does. `lockTime` is the same moment.
   Until then the week's notes give that time as the deadline, "lineups lock today 5:00 PM" (the owner's ask, Nov 23, 2026:
   `fxWeekNotes`, `lockWhen`; `periodLock`/`periodKickoff` say whether it's known), "~" before it when it's the 7 PM ET guess.
-  A week turning with Plan Ahead open loads the new week's real opponent (`planAheadWeek`).
+  A week turning with Matchups open loads the new week's real opponent (`planAheadWeek`).
 - This period once weekly lineups lock (Nov 27, 2026; it showed only the scoreboard and the board, as suggestions and pickups
   stop there): "Rest of the period" (`restOfPeriod`) in the suggestions' place: a tile a day of starter games, yours over
   theirs (green/red by who has more; played days faded), the best and toughest nights left, the categories' odds
@@ -42,7 +42,7 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
   its days under, sits across the scoreboard under the win chance, a half-circle gauge (`weekPicker`, `.sb-week`, `winGauge`).
   With no scoreboard (a finished week, roto, no opponent yet) it heads the card shown instead, so the week can always be
   changed (`top` in `viewWeek`). The week's notes (lineups locked, whose rosters) end the scoreboard's last line (`.sb-foot`).
-- Each side's starter games sit beside its score, a chip like the Matchup tab's (the number alone on a phone; never in football):
+- Each side's starter games sit beside its score, a chip like the Live tab's (the number alone on a phone; never in football):
   the owner's pick, Nov 23, 2026, for the empty room between the scores and the gauge, over the categories each side is favored
   in or each team's record. Yours counts the lineup the score is for, the suggested one (`gamesChip` in `viewWeek`).
 - Another team picked in place of the real opponent says so in one line across the top of the scoreboard (`fxOppNote`,
