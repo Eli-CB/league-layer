@@ -723,7 +723,7 @@ function pastWeekCard(start, top = '', nav = top) {
       <div class="sb-side right"><div class="sb-label">${name(B.tid)}</div><div class="sb-score">${big(false)}</div></div>
       ${nav}
     </div>
-    ${odds ? `<div class="sb-foot"><span class="muted">Projected going in</span> <span class="sb-foot-n"><b>${projTxt}</b> ${pts ? 'points' : 'cats'} · <b>${pctTxt(odds.win)}</b> to win ${infoBtn('pastProj')}</span></div>` : ''}
+    ${odds ? `<div class="sb-foot"><span class="sb-foot-set"><span class="muted">Projected going in</span> <span class="sb-foot-n"><b>${projTxt}</b> ${pts ? 'points' : 'cats'} · <b>${pctTxt(odds.win)}</b> to win ${infoBtn('pastProj')}</span></span></div>` : ''}
   </div>`;
 
   // Each team's lineup that week: starters' games (what counted), the week's total and its projection, then the bench's
@@ -940,7 +940,7 @@ function viewWeek() {
   const noOpp = () => `<div class="card">${top}<div class="empty"><strong>Load your opponent to see who's favored</strong>${real
     ? `${when[0].toUpperCase() + when.slice(1)} you play <b>${esc(real.name)}</b>.<br><br><button class="btn primary" data-action="fx-load-opp">Load ${esc(real.name)} from ${sourceName()}</button>`
     : `${sourceName()} has no matchup for you ${when}.`}${fxLeague() && state.fxTeam ? `<div class="sb-pick">Or compare against ${fxOppPicker(ctx)}</div>` : ''}</div></div>`;
-  const asSet1 = () => `<span class="muted">Lineup as set</span> <span class="sb-foot-n"><b>${fmt(oSet.expected, isPoints() ? 0 : 1)}</b> ${unit} · <b>${pctTxt(oSet.win)}</b> to win${isFootball() ? '' : ` · <b>${asSet.games}</b> starter games`}</span>`;
+  const asSet1 = () => `<span class="sb-foot-set"><span class="muted">Lineup as set</span> <span class="sb-foot-n"><b>${fmt(oSet.expected, isPoints() ? 0 : 1)}</b> ${unit} · <b>${pctTxt(oSet.win)}</b> to win${isFootball() ? '' : ` · <b>${asSet.games}</b> <span class="hide-sm">starter </span>games`}</span></span>`;
   const foot = changed || notes ? `<div class="sb-foot">${changed ? asSet1() : ''}${notes ? `<span class="muted sb-foot-notes">${notes.replace(/^ · /, '')}</span>` : ''}</div>` : '';
   // each side's starter games beside its score, as the Matchup tab's chips (yours: the lineup the score is for). Football: one game
   const gamesChip = (n, tip) => (isFootball() ? '' : `<span class="mu-pc sb-games" title="${tip}">${ICON_GAMES}<b>${n}</b> <span class="hide-sm">starter games</span></span>`);

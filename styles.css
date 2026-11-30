@@ -1175,8 +1175,10 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: .85em; backgro
 .sb-gauge-them { stroke: var(--bad); opacity: .9; }
 .sb-gauge-you { stroke: var(--good); }
 .sb-gauge text { fill: currentColor; font-size: 21px; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
-.sb-foot-n ~ .sb-foot-notes { margin-left: auto; } /* (beside Lineup as set: at the far end) */
-.sb-foot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); font-size: .85rem; font-variant-numeric: tabular-nums; }
+/* (the week's notes at the far end beside Lineup as set; on a line of their own (phones), back at the start under it) */
+.sb-foot-set > .muted { margin-right: 6px; }
+.sb-foot-n { white-space: nowrap; } /* (the numbers move under their label whole, never split) */
+.sb-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); font-size: .85rem; font-variant-numeric: tabular-nums; }
 .pbar-cell { min-width: 150px; }
 /* (the cell itself stays a table cell, its row's line straight; the percent and the word a set width, so the bars line up) */
 .pbar-in { display: flex; align-items: center; gap: 8px; }
