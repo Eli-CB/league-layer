@@ -1382,8 +1382,12 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: .85em; backgro
    per theme: a plain color, so no browser loses the photo over a color-mix it can't read); one --logo rule a team, logoRules */
 .hs.lg { background-image: var(--hs-sheet, none), linear-gradient(var(--hs-wash), var(--hs-wash)), var(--logo, none);
   background-size: var(--hs-sz, auto), auto, 100%; background-position: var(--hs-pos, 0 0), 0 0, center; }
-.hs-none.lg { background-image: linear-gradient(var(--hs-wash), var(--hs-wash)), var(--logo, none); background-size: auto, 100%; background-position: 0 0, center; }
+/* no photo: the wash laid on twice (a fainter logo) and the initials in the text color with a halo of the wash, so the logo
+   doesn't drown them (the owner's ask, Nov 30, 2026) */
+.hs-none.lg { background-image: linear-gradient(var(--hs-wash), var(--hs-wash)), linear-gradient(var(--hs-wash), var(--hs-wash)), var(--logo, none);
+  background-size: auto, auto, 100%; background-position: 0 0, 0 0, center; }
 .hs-none { background-image: none; font-size: .62rem; font-weight: 800; color: var(--muted); }
+.hs-none:where(.lg) { color: var(--text); text-shadow: 0 0 3px var(--hs-wash), 0 0 3px var(--hs-wash), 0 0 3px var(--hs-wash); }
 .tlogo { display: inline-block; vertical-align: -3px; object-fit: contain; }
 .bplayer { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .bmain { flex: 1; min-width: 0; }
