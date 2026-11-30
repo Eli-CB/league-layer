@@ -31,6 +31,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#141416" media="(prefers-color-scheme: dark)">
+  <!-- the saved Light/Dark choice, before anything is drawn (so a refresh never shows the loader in the other theme) -->
+  <script src="js/theme.js?v=__BUILD__"></script>
   <!-- ?v= is stamped with each deploy's version, so a refresh always fetches the new files -->
   <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css?v=__BUILD__">

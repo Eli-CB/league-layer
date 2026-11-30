@@ -35,6 +35,9 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
   title, search results, tooltips, share pictures and texts keep the real name; the Players search finds a nickname shown.
 
 ## Gotchas
+- The saved Light/Dark (`THEME_KEY`) is set by `js/theme.js`, the one script in `<head>`, before anything draws: set in actions.js's init,
+  a refresh on a phone showed the loader in the phone's theme until every script had loaded (Nov 30, 2026). It reads localStorage itself
+  (`store` comes later) and also sets the theme-color metas (the phone's bar); a theme change goes through its `applyTheme`.
 - Layout shifts (CLS in Cloudflare Web Analytics → Core Web Vitals, Nov 30, 2026: `#view`, the footer and `#infoDialog` were the worst): the
   page stays hidden behind index.html's `.boot` loader until the first draw (the head and tabs filling in moved all of `#view`), the footer
   waits while a page is only a loading card, the scrollbar's room is always kept, and a picture in a popup gets its `width`/`height` (the share

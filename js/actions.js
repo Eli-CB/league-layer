@@ -49,7 +49,7 @@ const actions = {
   'toggle-theme'() {
     const root = document.documentElement;
     const next = themeNow() === 'dark' ? 'light' : 'dark';
-    root.dataset.theme = next;
+    applyTheme(next);
     store.set(THEME_KEY, next);
     gearMenu();
   },
@@ -926,9 +926,7 @@ window.addEventListener('hashchange', route);
 window.addEventListener('resize', fitPerfLists);
 
 (function init() {
-  const t = store.get(THEME_KEY);
-  if (t) document.documentElement.dataset.theme = t;
-  state = load();
+  state = load(); // (the saved theme is already set: theme.js, in the page's head)
   validateLineup();
   const back = yahooFromAddress(); // just signed in with Yahoo: show the leagues to pick from
   if (back === 'in') { yahoo.leagues = null; if (state.fxTeam) ui.addingLeague = true; } else if (back) setTimeout(() => toast(back), 500);

@@ -7,7 +7,6 @@
    Constants
    ========================================================= */
 const STORAGE_KEY = 'league-layer-v1';
-const THEME_KEY = 'league-layer-theme';
 const SCORES_KEY = 'league-layer-hide-scores'; // this device hides game scores (no spoilers)
 const CLOCK_KEY = 'league-layer-clock'; // '24' or '12': this device's choice of clock; unset = the device's own
 const NAMES_KEY = 'league-layer-names'; // 'last' or 'nick': this device's choice of player names (NAME_STYLES); unset = full
