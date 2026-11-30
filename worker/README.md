@@ -1,6 +1,6 @@
 # League Layer's Worker
 
-`index.js` is the site's one server, a Cloudflare Worker at `api.leaguelayer.com` on Cloudflare's free plan, for what
+`index.js` is the site's one server, a Cloudflare Worker at `api.leaguelayer.com` on Workers Paid (Plan, below), for what
 a static page can't do alone: the live feed (Live feed), the injury watch (Injury watch), ESPN's feeds through
 Cloudflare (ESPN fallback), the error log (Error log), the daily data job's start (Daily data job) and Yahoo's sign-in
 (Yahoo sign-in, waiting on Yahoo). The
@@ -89,25 +89,39 @@ npx wrangler deploy
 The log: `https://api.leaguelayer.com/errors?key=<that password>` (each error once, with how many times it was saved, when,
 and on which pages and leagues). Until this is set up the site's reports are dropped.
 
-One address adds at most 20 reports an hour (`ERRORS_PER_IP_HOUR`, Nov 20, 2026): each is a KV write, the free plan
-allows 1,000 a day, and the site's Origin is only what a request says, so anyone could send it. A page sends 5 at most a
+One address adds at most 20 reports an hour (`ERRORS_PER_IP_HOUR`, Nov 20, 2026): each is a KV write (billed past the
+plan's million a month), and the site's Origin is only what a request says, so anyone could send it. A page sends 5 at most a
 visit, so visitors never reach it. Needs `npx wrangler deploy` to take effect.
 
 The same error (message and where) is saved at most once every 6 hours in each Cloudflare data center, and a data center
 saves at most 10 of the site's reports a day (`ERROR_REPEAT_HOURS`, `ERRORS_PER_DAY`; Nov 21, 2026, deployed that day):
-the account's 1,000 KV writes a day are the injury watch's too (up to ~700), and one bug on every visit wrote once per
-visit. So the log's ×N counts 6-hour spells and data centers, not visits. Both counted in Cloudflare's cache (no writes).
+the free plan's 1,000 KV writes a day were the injury watch's too (up to ~700), and one bug on every visit wrote once
+per visit; kept on Workers Paid, so the log stays readable. So the log's ×N counts 6-hour spells and data centers, not visits. Both counted in Cloudflare's cache (no writes).
 The Worker's own reports (the data job not started, the injury watch failing) are never held back.
+
+## Plan
+
+Workers Paid since Nov 30, 2026 (the owner's, before advertising the site): $5 a month for the whole Cloudflare
+account, with 10 million requests and 30 million ms of CPU a month included (then $0.30 a million requests, $0.02 a
+million ms), 30 s of CPU a request (the free plan's 10 ms is why the injury watch reads one sport a run), 1,000
+Cache API calls and 10,000 subrequests a request (free: 50), a million KV writes a month (free: 1,000 a day). Nothing
+stops at a daily cap any more: a busy night costs cents instead. The owner's alone (Billing, in Cloudflare's dashboard):
+the plan, and any spending alert or limit (Billing, Spend Management). A spending limit stops every Worker on the
+account, this one included (the live feed, injury watch, error log, the data job's start), not the site, whose files are
+free static assets; the page falls back to ESPN directly. Requests to the site itself (`hosting/`) are free and count
+nowhere. The domain's own plan (the rate limiting rule, below) is apart, and still free. The live feed's 16 box scores a
+build (was 3) need the owner's `npx wrangler deploy` (written Nov 30, 2026).
 
 ## Requests from outside the site
 
 The routes only answer the site's own pages (`SITE_ORIGINS`), but a request's Origin is only its word: a script
-anywhere can send `Origin: https://leaguelayer.com` and spend this Worker's requests (100,000 a day on the free plan;
-$0.30 a million on the $5 plan). Nothing inside the Worker can stop that, as the request is counted once it arrives.
+anywhere can send `Origin: https://leaguelayer.com` and spend this Worker's requests ($0.30 a million past the
+plan's 10 million a month). Nothing inside the Worker can stop that, as the request is counted once it arrives.
 Cloudflare can, before it arrives, for free: the rate limiting rule `api.leaguelayer.com per visitor` (set up Nov 21,
 2026; dashboard: the leaguelayer.com domain, **Security**, **Security rules**). Per IP address, more than **100**
-requests in **10 seconds** is blocked for **10 seconds** (the free plan's only period and duration; it allows one such rule).
-It matches every path (URI Path starts with `/`): the free plan offers no Hostname field. Since Nov 21, 2026 the site
+requests in **10 seconds** is blocked for **10 seconds** (the domain's free plan's only period and duration; it allows one such rule).
+It matches every path (URI Path starts with `/`): the domain's free plan offers no Hostname field (the domain's plan is
+apart from Workers Paid: still free). Since Nov 21, 2026 the site
 itself goes through Cloudflare too (hosting/README.md), so the rule covers its pages as well: a first page load is about
 35 files and later ones fewer (the code stays in the browser), still under 100.
 
@@ -130,8 +144,8 @@ npx wrangler deploy
 
 Check: `https://api.leaguelayer.com/espn/basketball/nba/scoreboard` answers 404 in a browser tab (no page origin) and
 the scoreboard from the site. If it's ever used, the error log says so once per visitor: "ESPN not answering the site
-directly ... its feeds come through the Worker". The free plan counts each page's request (100,000 a day); a watching
-visitor makes about 2,000 an evening, so a busy night on the fallback may need the $5 plan.
+directly ... its feeds come through the Worker". Each page's request counts against the plan's 10 million a month; a
+watching visitor makes about 2,000 an evening.
 
 ## Live feed (the site's live scores)
 
@@ -141,8 +155,9 @@ score in one answer, cut to what the page reads (scores, clocks, every player's 
 and kept at Cloudflare's edge for 5 seconds; once it's older, one request rebuilds it while the others take the old copy
 (under 15 s old) or wait for the new one (`sharedCopy`), so ESPN is asked a few times a minute per Cloudflare data
 center however many people are watching, even when they ask together (every open page asks at a game's tip-off, then
-every 30 s from it), and each visitor's update every 30 seconds is one request. A build reads at most 3 box scores
-(each takes ~3 ms of CPU, and the free plan allows 10 ms a request), the oldest first; each game keeps its last one in
+every 30 s from it), and each visitor's update every 30 seconds is one request. A build reads up to 16 box scores
+(`LIVE_BOX_PER_BUILD`: a full night's slate, ~3 ms of CPU each; 3 on the free plan's 10 ms until Nov 30, 2026, when one
+person watching a 15-game night got each game every ~150 s and asked ESPN itself), the oldest first; each game keeps its last one in
 the cache between builds, and a finished game is read once. The page reads this first and asks ESPN directly for a game
 whose box score here is over 45 s old (few people watching: builds are rare then), and for everything when this doesn't
 answer (not deployed yet, or down), trying it again 10 minutes later. Only for the site's own pages (`SITE_ORIGINS`).
@@ -157,10 +172,9 @@ Matchup tab during games asks it once every 30 seconds and ESPN for nothing else
 injury report comes from the injury watch (Injury watch), and finished days' scoreboards and box scores through `/espn/`
 first (one copy for everyone), with ESPN directly when the Worker can't answer.
 
-Cost: the free plan counts each request (100,000 a day): two a minute per visitor watching live is about 800
-visitor-hours a day. Past that, the $5 Workers Paid plan (10 million a month; then $0.30 a million) covers roughly a
-thousand people watching three hours a night all season. If the free plan's CPU limit ever trips a build (an error in
-Cloudflare's dashboard for this Worker), the page just asks ESPN directly for that update.
+Cost: two requests a minute per visitor watching live. The plan's 10 million a month (then $0.30 a million) covers
+roughly a thousand people watching three hours a night all season (the free plan's 100,000 a day was about 800
+visitor-hours a day).
 
 ## Injury watch
 
@@ -168,20 +182,20 @@ Cloudflare's dashboard for this Worker), the page just asks ESPN directly for th
 to what the page reads (about 38 KB where ESPN's is 1.2 MB), with when each player's status was first seen (`since`) and
 what it was before (`was`). The page reads it first, every 3 minutes on a game day while it's on screen, and marks a
 change under 3 hours old (js/live.js `refreshInjuries`; docs/live.md). Made Nov 21, 2026 (the owner's ask: injury news
-sooner, still free).
+sooner).
 
 Cron Triggers (`wrangler.toml`) read ESPN: basketball at minutes 0, 3, 6..., hockey a minute later (`*/3 * * * *` and
 `1-59/3 * * * *`), each sport in its own run, as reading ESPN's 1.2 MB answer takes about 5 ms of CPU (measured on a PC
 against real reports, Nov 21, 2026: 4.7 ms to read it, 0.3 ms the rest, 2-3 ms more on a cold start) against the free
-plan's 10 ms. Every 3 minutes from 14:00 to 04:59 UTC (game days' news), else every 15: about 670 ESPN requests a day
+plan's 10 ms (kept as it is on Workers Paid: it works). Every 3 minutes from 14:00 to 04:59 UTC (game days' news), else every 15: about 670 ESPN requests a day
 for both sports, whatever the number of visitors (fewer than the 2-minute pooled copies each data center asked for
-before). A run over the CPU limit is stopped and writes nothing: the copy then goes stale and pages read ESPN's report
-through `/espn/` as before, so nothing breaks; many of them (Metrics, errors) would mean the $5 plan.
+before). A run that fails writes nothing: the copy then goes stale and pages read ESPN's report through `/espn/` as before,
+so nothing breaks.
 
 The copy is kept in KV, in the error log's namespace (`ERRORS`, one key a sport: `watch:basketball/nba`, `watch:hockey/nhl`;
 the log's page skips them), so there's nothing to set up beyond deploying. It's written only when something changed (a
-status at once, a newer note at most every 15 minutes) and once an hour anyway: the free plan allows 1,000 KV writes a day
-for the whole account, and this uses at most about 700, usually far fewer. A copy over 90 minutes old means the watch has
+status at once, a newer note at most every 15 minutes) and once an hour anyway: at most about 700 KV writes a day,
+usually far fewer (the free plan allowed 1,000 a day for the whole account; Workers Paid includes a million a month). A copy over 90 minutes old means the watch has
 stopped, and the page is told to read ESPN's instead.
 
 ESPN refusing (an error, a block, or an answer nearly empty where the last had many): not asked again for 15 minutes,
@@ -247,15 +261,15 @@ Cloudflare's dashboard: https://dash.cloudflare.com, then **Workers & Pages** an
 `name` in `wrangler.toml`). Its **Metrics** tab shows requests, errors, CPU time and subrequests (its own requests to
 ESPN and Yahoo) over the last hours and days, nothing to set up. During games, look for:
 
-- **Requests** against the free plan's 100,000 a day (the account's Workers & Pages overview shows the day's total).
+- **Requests** against the plan's 10 million a month (the account's Workers & Pages overview shows the total; billing:
+  Plan, below).
   About two a minute per person watching live, plus the injury report every 3 minutes on a game day and the odd fallback.
-- **Errors**, and in them **exceeded CPU**: a live feed build over the free plan's 10 ms. The page then asks ESPN
-  directly for that update, so nothing breaks, but many of them mean the $5 plan (or a lower LIVE_BOX_PER_BUILD).
-- **CPU time**: most requests are cache hits, well under 1 ms; builds a few ms each.
+- **Errors**: a live feed build that failed. The page then asks ESPN directly for that update, so nothing breaks.
+- **CPU time**: most requests are cache hits, well under 1 ms; builds a few ms a box score (up to ~50 ms).
 - **Subrequests**: the ESPN requests. With the live feed on, a handful a minute per Cloudflare data center, whatever
   the number of visitors; the injury watch adds one each run.
 - **Cron Triggers**: the injury watch's runs every 3 minutes (Metrics shows scheduled runs apart from requests). An
-  exceeded CPU there means that run wrote nothing (Injury watch).
+  error there means that run wrote nothing (Injury watch).
 
 Live, request by request, from this folder (Ctrl+C to stop):
 

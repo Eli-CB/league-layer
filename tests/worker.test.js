@@ -112,9 +112,9 @@ test("the Worker's live feed: today's scoreboard and box scores cut to what the 
     assert.equal(r.headers.get('Access-Control-Allow-Origin'), 'https://leaguelayer.com');
     assert.equal(r.headers.get('Cache-Control'), 'no-store');
     let f = await r.json();
-    // at most three box scores a build (the free plan's CPU), the scoreboard always
-    assert.deepEqual(summaries(), ['1', '2', '3']);
-    assert.deepEqual(Object.keys(f.boxes).sort(), ['1', '2', '3']);
+    // every game under way or over read in one build (Workers Paid; up to 16), the scoreboard always
+    assert.deepEqual(summaries().sort(), ['1', '2', '3', '4']);
+    assert.deepEqual(Object.keys(f.boxes).sort(), ['1', '2', '3', '4']);
     assert.ok(f.boxes['3'].final && !f.boxes['1'].final, 'a game over: final');
     // cut to what the page reads
     const text = JSON.stringify(f);
@@ -126,17 +126,28 @@ test("the Worker's live feed: today's scoreboard and box scores cut to what the 
     const n = upstream.length;
     await ask('/live/basketball/nba');
     assert.equal(upstream.length, n);
-    // the next build: the box score it lacked, not the fresh ones
+    // the next build within 12 seconds: no box score read again, each game with its last one
     expire();
     f = await (await ask('/live/basketball/nba')).json();
-    assert.deepEqual(summaries().slice(3), ['4']);
+    assert.equal(summaries().length, 4);
     assert.deepEqual(Object.keys(f.boxes).sort(), ['1', '2', '3', '4'], 'each game with its last one');
-    // 20 seconds on: the stalest games under way read again, the finished one never
+    // 20 seconds on: the games under way read again, the finished one never
     now += 20e3;
     expire();
     f = await (await ask('/live/basketball/nba')).json();
     assert.deepEqual(summaries().slice(4).sort(), ['1', '2', '4']);
     assert.equal(f.boxes['1'].at, now);
+    // a bigger night than one build reads (16 box scores): the ones never read first, the rest the next build
+    for (let i = 6; i <= 21; i++) events.push(event(String(i), 'in'));
+    now += 20e3;
+    expire();
+    await ask('/live/basketball/nba');
+    assert.deepEqual(summaries().slice(7).map(Number).sort((a, b) => a - b), Array.from({ length: 16 }, (_, i) => i + 6));
+    now += 1e3;
+    expire();
+    f = await (await ask('/live/basketball/nba')).json();
+    assert.deepEqual(summaries().slice(23).sort(), ['1', '2', '4']);
+    assert.equal(Object.keys(f.boxes).length, 20);
     // ESPN down: an error (the page asks ESPN itself), nothing kept
     espnUp = false;
     expire();

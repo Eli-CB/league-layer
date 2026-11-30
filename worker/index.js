@@ -51,10 +51,11 @@ const ESPN_LEAGUES = new Set(['basketball/nba', 'hockey/nhl', 'football/nfl']);
 // (10 s: ESPN's own servers already hand out copies several seconds old, so 20 s here held a live scoreboard about 40 s)
 const ESPN_TTL = { scoreboard: 10, pastScoreboard: 600, summary: 10, injuries: 120 };
 // The live feed: the whole answer is kept LIVE_TTL seconds; a game's box score is read again once LIVE_BOX_FRESH old, at
-// most LIVE_BOX_PER_BUILD of them for one build (reading one of ESPN's takes ~3 ms of CPU, and the free plan allows 10:
-// the stalest first, so with people watching every game is read every few seconds), a finished game's once; each game's
-// cut box score is kept LIVE_BOX_KEEP seconds between builds
-const LIVE_TTL = 5, LIVE_BOX_FRESH = 12e3, LIVE_BOX_PER_BUILD = 3, LIVE_BOX_KEEP = 6 * 3600;
+// most LIVE_BOX_PER_BUILD of them for one build, the stalest first (a full night's slate: reading one of ESPN's takes ~3 ms
+// of CPU; it was 3 on the free plan's 10 ms, so with one person watching a 15-game night each game came every ~150 s, past
+// the page's 45 s, and it asked ESPN itself; Workers Paid since Nov 30, 2026), a finished game's once; each game's cut box
+// score is kept LIVE_BOX_KEEP seconds between builds
+const LIVE_TTL = 5, LIVE_BOX_FRESH = 12e3, LIVE_BOX_PER_BUILD = 16, LIVE_BOX_KEEP = 6 * 3600;
 
 // The ESPN address for /espn/<sport>/<league>/<feed>?<query>, and how long to keep its answer; null for anything else
 function espnFeed(url) {
@@ -82,7 +83,7 @@ async function espnAnswer(upstream) {
 // the number watching; and pages ask together (every open page at a game's tip-off, then every 30 s from it).
 // A rebuild under way is marked on this machine (`rebuilding`: its other requests see it at once) and in the cache, for
 // the data center's other machines (when it started, which is later than the copy's X-Built). Every look is a Cache API
-// call, and the free plan allows 50 calls and subrequests a request (a live build makes up to ~25), hence few looks.
+// call (Workers Paid allows 1,000 calls and subrequests a request; a live build makes up to ~55), still few looks.
 const COPY_SLACK = 10, COPY_POLL = 250, COPY_POLLS = 8, BUILD_MAX = 10e3;
 const rebuilding = new Map(); // this machine's rebuilds under way: the copy's address -> when it started
 const copyOf = async hit => ({ status: 200, type: hit.headers.get('Content-Type') || 'application/json', body: await hit.text() });
@@ -204,11 +205,12 @@ async function startDataJob(env) {
 
 // ----- The injury watch (/injuries/<sport>/<league>) -----
 // Cron Triggers (wrangler.toml) read one sport's report a run: basketball on minutes 0, 3, 6..., hockey on 1, 4, 7...
-// ESPN's answer is 1.2 MB, about 4 ms of CPU to read, and the free plan allows 10 ms a run, so never two in one run.
+// ESPN's answer is 1.2 MB, about 4 ms of CPU to read: one a run was for the free plan's 10 ms (Workers Paid since Nov 30,
+// 2026, 30 s a run), kept as it works.
 // Every 3 minutes from 14:00 to 04:59 UTC (game days' news: questionable, then ruled out before tip-off), else every 15.
 // The copy is kept in KV, in the error log's namespace (no setup beyond deploying) under WATCH_KEY, and written only when
 // something changed: a status at once, a note or date at most every WATCH_NOTE_EVERY, and once every WATCH_BEAT anyway
-// (so a copy older than WATCH_STALE means the watch has stopped). The free plan allows 1,000 KV writes a day.
+// (so a copy older than WATCH_STALE means the watch has stopped). Workers Paid: 1 million KV writes a month included.
 // Each entry carries `since`, when the watch first saw that status, and `was`, the status before ('' for newly listed;
 // none for entries already listed when the watch started, which take ESPN's time for the entry).
 // ESPN failing (an error, blocked, or an answer nearly empty) isn't asked again for WATCH_WAIT, doubling each miss to
@@ -271,7 +273,7 @@ async function injuryWatch(league, env, now = Date.now()) {
       return `failed: ${why}`;
     }
     if (next.write) await env.ERRORS.put(key, JSON.stringify(next.copy));
-  } catch (e) { return 'KV refused the write'; } // (the day's 1,000 writes used up: the copy goes stale and the page reads ESPN's)
+  } catch (e) { return 'KV refused the write'; } // (KV failing: the copy goes stale and the page reads ESPN's)
   return next.write ? 'written' : 'unchanged';
 }
 // The page's answer: ESPN's shape (applyInjuries reads either), or 503 when the watch has none, is failing or has stopped
@@ -291,7 +293,7 @@ async function putError(env, rec) {
   const key = `${String(1e13 - rec.t).padStart(13, '0')}-${Math.random().toString(36).slice(2, 8)}`;
   await env.ERRORS.put(key, JSON.stringify(rec), { expirationTtl: ERROR_DAYS * 86400 });
 }
-// Reports one address may add an hour. Each is a KV write (the free plan allows 1,000 a day), and the Origin a request
+// Reports one address may add an hour. Each is a KV write (1 million a month included, then $5 a million), and the Origin a request
 // gives is only its word: anyone can send the site's. A page sends 5 at most a visit, so only reports sent on purpose
 // reach this. Counted in Cloudflare's cache (per data center, no writes of its own)
 const ERRORS_PER_IP_HOUR = 20;
@@ -307,8 +309,8 @@ async function errorAllowed(req, url) {
 }
 // The same error again (its message and where it came from) is saved at most once every ERROR_REPEAT_HOURS in a data
 // center, and a data center saves at most ERRORS_PER_DAY of the site's reports a day (Nov 21, 2026, the owner's ask): one
-// bug reaching thousands of visitors wrote once per visit, and the account's 1,000 KV writes a day are the injury watch's
-// too (it uses up to ~700). So the log's ×N counts the spells and data centers an error was seen in, not every visit.
+// bug reaching thousands of visitors wrote once per visit, and the free plan's 1,000 KV writes a day were the injury
+// watch's too (it uses up to ~700; kept on Workers Paid: the log stays readable and its writes cheap). So the log's ×N counts the spells and data centers an error was seen in, not every visit.
 // Counted in Cloudflare's cache, as the per-address limit is (per data center, no writes of its own). The Worker's own
 // reports (the data job, the injury watch) go straight to putError: rare, and never held back by visitors' ones.
 const ERROR_REPEAT_HOURS = 6, ERRORS_PER_DAY = 10;

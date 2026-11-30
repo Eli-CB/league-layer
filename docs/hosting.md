@@ -33,4 +33,4 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
   (740 KB, NHL 900, NFL 1,010, since the sheets went to quality 72 that day: 1.0, 1.2 and 1.4 MB before).
   Later visits download only what changed: Cloudflare's ETag is the file's contents (a 304 with nothing sent otherwise, checked
   Nov 21, 2026) and the code isn't even asked for (`_headers`). No bandwidth charge or cap. On GitHub Pages every deploy (15-30 a
-  day) gave every file a new ETag, so nearly every visit came whole and the soft 100 GB a month was ~2,000 visits a day. The Worker's side: worker/README.md "Live feed" (its free plan, ~800 hours of live scores a day).
+  day) gave every file a new ETag, so nearly every visit came whole and the soft 100 GB a month was ~2,000 visits a day. The Worker's side: worker/README.md "Plan" (Workers Paid since Nov 30, 2026).
