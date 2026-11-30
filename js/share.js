@@ -454,10 +454,10 @@ async function shareWith(el, S) {
   shareBusy(true, el);
   let shown = false;
   try {
-    const blob = await canvasBlob(await S.draw());
+    const cv = await S.draw(), blob = await canvasBlob(cv);
     if (!blob) throw new Error('no image');
     if (ui.share && ui.share.img) URL.revokeObjectURL(ui.share.img);
-    ui.share = { ...S, blob, img: URL.createObjectURL(blob) };
+    ui.share = { ...S, blob, img: URL.createObjectURL(blob), w: cv.width, h: cv.height };
     $('#infoTitle').textContent = S.title;
     $('#infoBody').innerHTML = sharePopup(ui.share);
     const d = $('#infoDialog');
@@ -470,7 +470,8 @@ async function shareWith(el, S) {
 // text and link
 function sharePopup(S) {
   const canFiles = !!(navigator.canShare && navigator.share);
-  return `<img class="rc-img" src="${S.img}" alt="${esc(S.alt)}">
+  // (its size given, so the popup has the picture's room from the start: it grew as the picture decoded, a layout shift)
+  return `<img class="rc-img" src="${S.img}" width="${S.w}" height="${S.h}" alt="${esc(S.alt)}">
     <div class="fb-actions">
       ${canFiles ? '<button type="button" class="btn primary" data-action="share-img">Share image</button>' : ''}
       ${window.ClipboardItem ? `<button type="button" class="btn${canFiles ? '' : ' primary'}" data-action="share-copy">Copy image</button>` : ''}

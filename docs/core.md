@@ -35,6 +35,10 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
   title, search results, tooltips, share pictures and texts keep the real name; the Players search finds a nickname shown.
 
 ## Gotchas
+- Layout shifts (CLS in Cloudflare Web Analytics → Core Web Vitals, Nov 30, 2026: `#view`, the footer and `#infoDialog` were the worst): the
+  page stays hidden behind index.html's `.boot` loader until the first draw (the head and tabs filling in moved all of `#view`), the footer
+  waits while a page is only a loading card, the scrollbar's room is always kept, and a picture in a popup gets its `width`/`height` (the share
+  popup grew as it decoded). Something moving while `visibility: hidden` doesn't count; an empty `#view` moving does (measured in Chromium).
 - A line cut with `text-overflow: ellipsis` can't cut into a button (`teamLink`, `playerBtn`, `teamBtn`): one that doesn't fit turns into a lone "…" (the Players tab's
   long team names did). Give the button its own ellipsis and the room left over, as `.pmeta:has(> .perf-owner)` in styles.css does.
 - A mark after a name that wraps (a dot, an icon) can land alone on a line: the browser breaks between a word and an inline-block, and a
