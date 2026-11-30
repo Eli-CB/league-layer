@@ -21,7 +21,7 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
   visit (`ui.fromHome`, checked in `route`). `goHome` does it (and `demo-exit`), back on basketball: the home page's demo and pictures are basketball's.
 - Landing page (Nov 20, 2026): a first visit gets `landHome` (the headline beside the form, the demo and sandbox as option cards; no picture
   in the hero, the owner's ask: the "This week, Win odds 68%" card was removed; the `LAND_FEATURES` grid at the foot with the tabs' own icons,
-  Trends among them, the owner's ask; the hero's two columns top-aligned, so opening "Where do I find my league ID?" never moves the headline,
+  Trends and Awards among them (no line under its heading), the owner's asks; the hero's two columns top-aligned, so opening "Where do I find my league ID?" never moves the headline,
   the owner's ask; the demo and sandbox cards a row under both columns, not under the form: beside it they left a blank patch under
   the headline, the owner's ask, Nov 22, 2026); adding a league or season and Step 2 (each team with its initials) stay one card. The head shows the site's mark and name there (`leagueMenu`).
   Under the hero, `landShow`'s rows (Nov 20, 2026, the owner's ask): the Live tab, Matchups, "In-depth cards" (a player's, an NBA team's with

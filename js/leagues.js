@@ -287,6 +287,7 @@ const LAND_FEATURES = [
   ['recap', 'Weekly recap', "The week's awards, as a picture for the chat."],
   ['trade', 'Trades', "What a deal does to each side's categories."],
   ['draft', 'Draft recap', "Which picks paid off and which didn't."],
+  ['awards', 'Awards', "The season's best draft, manager and pickups, past seasons too."],
 ];
 /* ---------- A look inside: the tabs as they look, under the hero ---------- */
 // Made-up numbers, drawn with each tab's own pieces (.mu-cats, .mu-chip, .game-pill, .lv-dot, the board's
@@ -599,7 +600,6 @@ function landHome(form) {
     ${landShow(demo)}
     <section class="land-features" aria-labelledby="landFeat">
       <h2 id="landFeat">Built around your league's own rules</h2>
-      <p class="muted">Categories or points, daily or weekly, its slots and playoffs.</p>
       <div class="lf-grid">${LAND_FEATURES.map(([icon, title, line]) => `<div class="lf">${lineIcon(TAB_ICONS[icon], 'lf-ico')}<div><h3>${title}</h3><p>${line}</p></div></div>`).join('')}</div>
     </section>
   </div>`;
