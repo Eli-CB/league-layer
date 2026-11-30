@@ -8,7 +8,8 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
   under it (`season-pick`/`season-add`); the team menu only picks a team. The league form (`connectLeague`)
   files an earlier season (year < `NBA.season`, or a later season of the same Fantrax `historyId` is here) under its
   league in `state.pastSeasons[historyId]`, never as a league; `foldPastSeasons` moves old duplicates there.
-  Sleeper basketball's seasons come with the league instead (`L.pastSeasons`, docs/sleeper.md); `loadSeason` reads either site.
+  Sleeper and ESPN basketball's seasons come with the league instead (`L.pastSeasons`, docs/sleeper.md, docs/espn.md); `loadSeason` reads
+  any of the three, and `pastMyTeam` (render.js) finds your team in a past season by its manager, else its name.
 - A league that can't load says why (`leagueError`; Nov 20, 2026): a `plainError` (fantrax.js) is shown as it is; a sport a site isn't read for is
   `sportNotRead`, from `SITE_SPORTS` (fantrax.js: keep it in step when a site gains a sport). A link's sport is read before anything's asked
   (`connectLeague`: ESPN hockey/baseball, Yahoo's subdomain); a bare ESPN ID that's neither basketball nor football is asked for as hockey, then baseball

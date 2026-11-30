@@ -34,14 +34,25 @@ const espnSeason = () => (NBA && NBA.season ? +NBA.season.slice(0, 4) + 1 : new 
 const ESPN_SHARED_KEY = 'league-layer-espn-shared-v1';
 let espnShared = null;
 async function espnPlayerList(season) {
-  if (!espnShared) espnShared = store.json(ESPN_SHARED_KEY);
-  if (espnShared && espnShared.season === season && Date.now() - espnShared.at < 864e5) return espnShared.p;
+  const now = season === espnSeason(); // (a past season's list, for its draft's names, isn't kept)
+  if (now && !espnShared) espnShared = store.json(ESPN_SHARED_KEY);
+  if (now && espnShared && espnShared.season === season && Date.now() - espnShared.at < 864e5) return espnShared.p;
   const list = await espnGet(`${season}/players?scoringPeriodId=0&view=players_wl`, { filterActive: { value: true } });
   const p = Object.fromEntries((Array.isArray(list) ? list : []).map(x => [x.id, [x.fullName || '', ESPN_TEAMS[x.proTeamId] || '', x.eligibleSlots || []]]));
-  espnShared = { at: Date.now(), season, p };
-  store.setJson(ESPN_SHARED_KEY, espnShared);
+  if (now) { espnShared = { at: Date.now(), season, p }; store.setJson(ESPN_SHARED_KEY, espnShared); }
   return p;
 }
+
+// ----- Past seasons -----
+// An ESPN league keeps its ID from season to season, and says which seasons it played before (status.previousSeasons), so
+// its past seasons come with it. A past season is named by the league's ID and ESPN's year for it, "1715452380-2026"
+// (leagueSourceOf reads it as ESPN's), and read as the league is, with that year. Only seasons the site has NBA game logs
+// for (2016-17 on: data/seasons). What it can show: its standings and draft; Awards and Rosters need every day's lineups.
+const ESPN_FIRST_SEASON = 2017;
+const espnPastId = (id, season) => `${id}-${season}`;
+const espnPastOf = id => { const m = String(id).match(/^(\d+)-(\d{4})$/); return m ? { id: m[1], season: +m[2] } : null; };
+const espnPastSeasons = (j, id) => [...new Set(((j.status || {}).previousSeasons || []).map(Number))]
+  .filter(y => y >= ESPN_FIRST_SEASON && y < j.seasonId).sort((a, b) => b - a).map(y => ({ id: espnPastId(id, y), year: y - 1 }));
 
 // Points per stat, or the categories, from ESPN's scoring settings; stats we can't project are listed
 function espnScoring(ss) {
@@ -96,10 +107,10 @@ function espnWeeks(dayOne, breakDay, lastDay = 200) {
 // The league's matchups with their dates. A matchup can span several weeks (playoffs); weeks before the
 // league's first day aren't the league's. ESPN's last scored day checks the All-Star rule: if the weeks
 // only line up without it, they're used without it.
-function espnPeriods(j, dayOne) {
+// (days: the season's game days, this season's from the daily file unless given: a past season's from its game log)
+function espnPeriods(j, dayOne, days = nbaGameDays()) {
   const byWeeks = (j.settings.scheduleSettings || {}).matchupPeriods || {};
   const { firstScoringPeriod: first = 1, finalScoringPeriod: last } = j.status || {};
-  const days = nbaGameDays();
   const build = breakDay => {
     const weeks = espnWeeks(dayOne, breakDay);
     return Object.entries(byWeeks).map(([n, ws]) => {
@@ -177,7 +188,8 @@ function espnLeagueShape(j, { id, periods, toNba, names, lineup: { slots, bench,
   return {
     id, source: 'espn', name: String(s.name || '').trim(), scoring: (s.scoringSettings || {}).scoringType || '',
     historyId: null,
-    teams: j.teams.map(t => ({ id: String(t.id), name: espnTeamName(t) })),
+    // (owner: the ESPN member, the same in each season, where names change: a past season's team is yours by it, withSeason)
+    teams: j.teams.map(t => { const o = t.primaryOwner || (t.owners || [])[0]; return { id: String(t.id), name: espnTeamName(t), ...(o ? { owner: String(o) } : {}) }; }),
     periods,
     playoffPeriod: sched.playoffTeamCount ? sched.matchupPeriodCount + 1 : null,
     matchups,
@@ -190,12 +202,14 @@ function espnLeagueShape(j, { id, periods, toNba, names, lineup: { slots, bench,
 }
 
 async function fetchEspnLeague(id) {
-  const season = espnSeason();
+  // a past season (espnPastOf): its own year, and a player list that's only for its draft's names (none is fine)
+  const past = espnPastOf(id), season = past ? past.season : espnSeason();
   const players = espnPlayerList(season); // alongside the league; awaited once the league is in
   players.catch(() => {});
-  const j = await espnLeagueJson(season, id, 'fba');
+  const j = await espnLeagueJson(season, past ? past.id : id, 'fba');
+  if (!j && past) throw new Error('League not found');
   if (!j) return fetchEspnFootball(id); // not a basketball league: its ID doesn't say which sport
-  const list = await players;
+  const list = past ? await players.catch(() => ({})) : await players;
   const s = j.settings, rs = s.rosterSettings || {};
 
   // every player ESPN listed or a team rosters, matched to NBA.com players
@@ -216,13 +230,16 @@ async function fetchEspnLeague(id) {
     if (toNba[pid]) fxPlayers[toNba[pid]] = { id: pid, st: rostered.has(pid) ? 'T' : 'A', pos: espnPositions(v.slots) };
   }
 
-  const dayOne = nbaGameDays()[0] || addDays(todayIso(), 1 - (j.scoringPeriodId || 1));
+  // day 1 is opening night: this season's from the daily file, a past season's from its game log (its game days too)
+  const G = past ? await loadGameLog(seasonOf(season - 1)).catch(() => null) : null;
+  const pastDays = G ? [...new Set([...G.days.values()].flatMap(x => [...x]))].sort((a, b) => a - b).map(d => addDays(G.start, d)) : null;
+  const dayOne = past ? (G && G.start) || `${season - 1}-10-22` : nbaGameDays()[0] || addDays(todayIso(), 1 - (j.scoringPeriodId || 1));
   const ss = s.scoringSettings || {}, roto = ss.scoringType === 'ROTO';
   const scoring = espnScoring(ss);
   const league = {
     ...espnLeagueShape(j, {
       // (a roto league's one matchup is the whole season: no weekly periods)
-      id, periods: roto ? [] : espnPeriods(j, dayOne), toNba, names, lineup: { slots: ESPN_SLOTS, bench: ESPN_BENCH, ir: ESPN_IR },
+      id, periods: roto ? [] : espnPeriods(j, dayOne, past ? pastDays || [] : undefined), toNba, names, lineup: { slots: ESPN_SLOTS, bench: ESPN_BENCH, ir: ESPN_IR },
       points: /POINTS/.test(ss.scoringType || ''),
     }),
     year: j.seasonId ? j.seasonId - 1 : null,
@@ -230,6 +247,7 @@ async function fetchEspnLeague(id) {
     lockDays: /WEEK/i.test(rs.lineupLocktimeType || '') ? 7 : 1, // lineups lock game by game: daily
   };
   if (roto) Object.assign(league, espnRoto(j, dayOne, scoring.cats || []));
+  if (!past) { const ps = espnPastSeasons(j, id); if (ps.length) league.pastSeasons = ps; }
   return { league, fxPlayers, idMap: { toNba, names } };
 }
 

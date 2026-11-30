@@ -28,6 +28,13 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
   in any week (`dashDays`). The Live tab's head says the games pace beside the games ("runs out ~Mar 1", else "on pace for 640"; `rotoBoard`), the season played in its tip. No opponent's column on Matchups or the Live tab's rows (`solo`), no Recap tab. ESPN's real roto numbers aren't
   checked yet (the test league hadn't played).
 
+- Past seasons (basketball; Nov 30, 2026, the owner's ask): a league keeps its ID each season and lists the ones before (`status.previousSeasons`,
+  in mStatus), so they come with it (`espnPastSeasons` -> `L.pastSeasons`, 2016-17 on: the game logs'). A past season's ID is the league's and
+  ESPN's year, "1715452380-2026" (`espnPastOf`; `leagueSourceOf` reads it as ESPN's); `fetchEspnLeague` reads it with that year, its days from its
+  game log, its player list not kept. Its tabs: Standings and Draft only (`pastTabs`: Awards and Rosters need every day's lineups); your team in it
+  is your ESPN member's (`teams[].owner`, `pastMyTeam`). Not yet checked on a real league with past seasons (none known: the owner's are new);
+  the drawing was checked with this season's answer passed off as last season's.
+
 ## Gotchas
 - ESPN (phase 1, Oct 2026): public leagues only; API is `lm-api-reads.fantasy.espn.com/apis/v3/games/fba/...`
   (the old `/apps/fantasy/v3` path answers 403). One league request (views in `ESPN_LEAGUE_VIEWS`) plus ESPN's
@@ -39,6 +46,6 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
   (`hasWeekLineups`, `espnWeekLineups` in espn.js: each day a lineup period, as a Fantrax daily league's; `pastWeeksOf(L, period)`
   keeps them per week). A day is 1.5 MB (270 KB compressed) and the filter header doesn't trim it, so only the shown week's
   days are asked for, once (`league-layer-espn-days-v1`). Checked on a real points league: 18 of 20 team-weeks matched
-  ESPN's finals exactly, the other two within 4 points. Season totals, Awards and past seasons stay Fantrax/Sleeper-only
+  ESPN's finals exactly, the other two within 4 points. Season totals and Awards stay Fantrax/Sleeper-only
   (`hasLineupHistory`; no Awards tab elsewhere, `tabList`): they'd need every day of the season (40 MB by spring). A category league loads on every tab (the Utah test league, Nov 19, 2026),
   but no finished week of one is checked against ESPN's results yet; ESPN football isn't checked. ESPN doesn't say waivers vs free agent in the league data: unrostered = 'A'.

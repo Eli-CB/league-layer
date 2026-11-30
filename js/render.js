@@ -57,11 +57,11 @@ function leagueMenu() {
   const site = NBA && NBA.siteLeague;
   const wasOpen = isOpen(el);
   const P = pastSeason();
-  // the current league's seasons, under it (Fantrax leagues, added by hand; Sleeper basketball's come with the league,
-  // sleeperPastSeasons; the others don't share past seasons)
+  // the current league's seasons, under it (Fantrax leagues, added by hand; Sleeper and ESPN basketball's come with the
+  // league, sleeperPastSeasons and espnPastSeasons; Yahoo's and football's aren't read)
   let seasons = '';
   const src = L ? L.source || 'fantrax' : null;
-  if (!sb && !state.demo && (src === 'fantrax' || (src === 'sleeper' && L.sport !== 'nfl'))) {
+  if (!sb && !state.demo && (src === 'fantrax' || (['sleeper', 'espn'].includes(src) && L.sport !== 'nfl'))) {
     const past = seasonsFor(L);
     const rows = past.length ? [{ id: '', year: L.year }, ...past] : [];
     seasons = rows.map(x => {
@@ -128,7 +128,7 @@ function teamMenu() {
   const P = pastSeason();
   let teams, mine, shown, head;
   if (P) {
-    const myName = fxTeamName(state.fxTeam), me = P.league.teams.find(t => t.name === myName);
+    const me = pastMyTeam(P);
     teams = P.league.teams; mine = me ? me.id : null; shown = ui.pastTeam || mine; head = 'Team';
   } else {
     teams = fxPickable(); mine = state.demo ? null : state.fxTeam;
@@ -148,18 +148,26 @@ function teamMenu() {
 // ----- Past seasons -----
 // Each Fantrax season is its own league. Past seasons are added by league ID (the league menu, or the league form,
 // which knows one) and kept per league (keyed by Fantrax's league history id); a past season gets its own tabs.
-// Fantrax leagues only, so far.
+// Sleeper and ESPN basketball leagues name their past seasons themselves (L.pastSeasons); Yahoo's aren't read.
 // (the addresses keep the tabs' old names, dashboard and week, so saved links still work)
 const TABS_NOW = [['dashboard', 'Live'], ['week', 'Matchups'], ['recap', 'Recap'], ['players', 'Players'], ['trends', 'Trends'], ['draft', 'Draft'], ['standings', 'Standings'], ['awards', 'Awards'], ['trade', 'Trades']];
 const TABS_PAST = [['standings', 'Standings'], ['awards', 'Awards'], ['draft', 'Draft'], ['rosters', 'Rosters']];
 const TABS_BROWSE = [['team', 'My team'], ['watch', 'Live'], ['players', 'Players'], ['trends', 'Trends'], ['trade', 'Trades']]; // the sandbox: no league (sandbox.js)
-// (a roto league has no weekly matchups, so no Recap of one; Awards need every day's lineups: no tab where they aren't read)
-const tabList = () => (ui.season ? TABS_PAST : state.browse ? TABS_BROWSE : TABS_NOW.filter(([k]) => !SPORT.soonTabs.includes(k) && !(k === 'recap' && isRoto())
+// (a roto league has no weekly matchups, so no Recap of one; Awards need every day's lineups: no tab where they aren't read,
+// nor Rosters of a past season)
+const pastTabs = () => { const P = pastSeason(); return P && !hasLineupHistory(P.league) ? TABS_PAST.filter(([k]) => k !== 'awards' && k !== 'rosters') : TABS_PAST; };
+const tabList = () => (ui.season ? pastTabs() : state.browse ? TABS_BROWSE : TABS_NOW.filter(([k]) => !SPORT.soonTabs.includes(k) && !(k === 'recap' && isRoto())
   && !(k === 'awards' && fxLeague() && !hasLineupHistory(fxLeague()))));
 const seasonLabel = y => `${y}-${String(y + 1).slice(2)}`;
 const pastCache = {};
 let seasonCtx = null; // set while a past season renders: { basis, label }
 const pastSeason = () => (ui.season ? pastCache[ui.season] || null : null);
+// Your team in a past season P: the same Sleeper user's or ESPN member's (teams[].owner: names change from season to
+// season), else the one with your team's name
+function pastMyTeam(P) {
+  const mine = ((fxLeague() || {}).teams || []).find(t => t.id === state.fxTeam);
+  return (mine && mine.owner && P.league.teams.find(t => t.owner === mine.owner)) || P.league.teams.find(t => t.name === fxTeamName(state.fxTeam)) || null;
+}
 
 function seasonsFor(L) {
   const saved = state.pastSeasons || {};
@@ -170,16 +178,17 @@ function seasonsFor(L) {
 
 async function loadSeason(id, fetched) {
   if (pastCache[id]) return pastCache[id];
-  const slp = leagueSourceOf(id) === 'sleeper'; // (a Sleeper season: its league names it, sleeperPastSeasons)
-  const { league, idMap } = fetched || await (slp ? fetchSleeperLeague(id) : fetchFantraxLeague(id, { opening: true }));
+  // (a Sleeper or ESPN season: its league names it, sleeperPastSeasons, espnPastSeasons)
+  const src = leagueSourceOf(id);
+  const { league, idMap } = fetched || await (src === 'sleeper' ? fetchSleeperLeague(id) : src === 'espn' ? fetchEspnLeague(id) : fetchFantraxLeague(id, { opening: true }));
   // that season's NBA stats, if saved, grade its draft, awards and rosters
   const season = league.year ? seasonOf(league.year) : null;
   const A = season ? await loadArchive(season) : null;
   const findOld = A ? matchInactive(league, A) : () => null;
   league.fidNba = fid => idMap.toNba[fid] || (idMap.names[fid] ? findOld(idMap.names[fid]) : null);
   // keepers again, now that players no longer in the NBA are matched; the season before's stats say which was the
-  // better keeper (graded as the #5 pick, the other as #15). (Sleeper's draft says its keepers itself.)
-  if (league.draft && !slp) league.draft.keepers = keepersOf(league);
+  // better keeper (graded as the #5 pick, the other as #15). (Sleeper's and ESPN's drafts say their keepers themselves.)
+  if (league.draft && src === 'fantrax') league.draft.keepers = keepersOf(league);
   if (league.draft && league.year) { league.priorSeason = seasonOf(league.year - 1); await loadArchive(league.priorSeason); }
   league.weeks = await loadRosterWeeks(league).catch(() => null);
   league.season = season; // its game log loads when Awards opens

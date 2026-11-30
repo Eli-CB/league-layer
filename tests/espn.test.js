@@ -119,3 +119,62 @@ test('ESPN: leagues are reused from the device, the player list fetched once, pr
   app.fetch = (url, init) => (String(url).includes('/leagues/') ? Promise.resolve({ ok: false, status: 401, headers: { get: () => null } }) : realFetch(url, init));
   try { await assert.rejects(app.fetchEspnLeague('123456'), /private league/); } finally { app.fetch = realFetch; }
 });
+
+// An ESPN league keeps its ID and lists the seasons it played before (status.previousSeasons): they come with it
+test("an ESPN league's past seasons come with it: its standings and draft, on that season's dates, your team found by its manager", async () => {
+  const fs = require('fs'), path = require('path');
+  const j = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/espn', ESPN, 'league.json'), 'utf8'));
+  const ID = '794300001', PAST = `${ID}-2026`;
+  // this season lists 2025 and 2026 before it (and 2015, before the site's game logs); last season the first team had another name
+  const seasons = {
+    2027: { ...j, id: +ID, status: { ...j.status, previousSeasons: [2015, 2025, 2026] } },
+    2026: { ...j, id: +ID, seasonId: 2026, status: { ...j.status, previousSeasons: [2015, 2025] }, teams: j.teams.map((t, i) => (i ? t : { ...t, name: 'Old Name', location: 'Old', nickname: 'Name' })) },
+  };
+  const real = app.get('fetch'), asked = [];
+  app.set('fetch', (url, init) => {
+    const u = new URL(String(url), 'http://localhost/'), m = u.hostname === 'lm-api-reads.fantasy.espn.com' && u.pathname.match(/\/seasons\/(\d+)\/segments\/0\/leagues\/(\d+)$/);
+    if (m && m[2] === ID) { asked.push(m[1]); return Promise.resolve(seasons[m[1]] ? { ok: true, status: 200, text: async () => JSON.stringify(seasons[m[1]]) } : { ok: false, status: 404, headers: { get: () => null } }); }
+    return real(url, init);
+  });
+  const state = app.get('state'), ui = app.get('ui'), was = { fxLeagueId: state.fxLeagueId, savedLeagues: state.savedLeagues };
+  try {
+    const L = await app.useLeague(ID);
+    assert.equal(JSON.stringify(L.pastSeasons), JSON.stringify([{ id: PAST, year: 2025 }, { id: `${ID}-2025`, year: 2024 }]));
+    assert.equal(app.leagueSourceOf(PAST), 'espn');
+    // the league menu lists them under the league, with nothing to add by hand
+    Object.assign(state, { fxTeam: String(j.teams[0].id), fxLeagueId: ID, savedLeagues: [{ id: ID, name: L.name }] });
+    const menu = new (app.document.createElement().constructor)(), find = app.document.querySelector;
+    app.document.querySelector = sel => (sel === '#leagueMenu' ? menu : find(sel));
+    try { app.leagueMenu(); } finally { app.document.querySelector = find; }
+    assert.match(menu.innerHTML, /2026-27[^]*2025-26[^]*2024-25/);
+    assert.doesNotMatch(menu.innerHTML, /season-add|2014-15/);
+    // a past season: that year asked for, its weeks from its own opening night (its game log), its draft
+    const P = await app.loadSeason(PAST);
+    assert.ok(asked.includes('2026'));
+    assert.equal(P.label, '2025-26');
+    assert.match(P.league.periods[0].start, /^2025-1[012]-/);
+    assert.ok(P.league.draft && P.league.draft.picks.length);
+    assert.ok(!P.league.pastSeasons, 'a past season names none of its own');
+    ui.season = PAST;
+    try {
+      // its tabs: Standings and Draft (Awards and Rosters need every day's lineups), and Season totals says why it's missing
+      assert.deepEqual(app.tabList().map(([k]) => k).join(), 'standings,draft');
+      let mine, html;
+      app.withSeason(() => { mine = app.get('state').fxTeam; html = app.viewStandings(); });
+      // your team that season: the same manager's, though its name changed
+      assert.equal(mine, String(j.teams[0].id));
+      assert.equal(P.league.teams.find(t => t.id === mine).name, 'Old Name');
+      assert.match(html, /not ESPN/);
+      // and the head's team menu shows it as yours
+      const tm = new (app.document.createElement().constructor)(), find = app.document.querySelector;
+      app.document.querySelector = sel => (sel === '#teamMenu' ? tm : find(sel));
+      try { app.teamMenu(); } finally { app.document.querySelector = find; }
+      assert.match(tm.innerHTML, /tm-name">Old Name</);
+    } finally { ui.season = null; }
+  } finally {
+    app.set('fetch', real);
+    Object.assign(state, was, { fxTeam: null });
+    delete app.get('pastCache')[PAST];
+    app.set('nbaCache', null);
+  }
+});

@@ -24,7 +24,7 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
 - Past seasons (basketball; Nov 30, 2026, the owner's ask): each season is its own league naming the one before (`previous_league_id`), so
   `sleeperPastSeasons` walks back (a request a season, then kept on the device: `league-layer-slp-seasons`) into `L.pastSeasons`; the menu
   lists them with no "Add an earlier season". A past season (`fetchSleeperLeague`: `season` < the NBA's) counts its weeks from its game log's
-  first day, asks for no current weeks and saves no totals (so every week is ≈); your team in it is your Sleeper user's (`teams[].owner`, `withSeason`).
+  first day, asks for no current weeks and saves no totals (so every week is ≈); your team in it is your Sleeper user's (`teams[].owner`, `pastMyTeam`).
   Checked on a public 10-team dynasty league, 2022-23 to 2025-26: Standings, Awards, Draft, Rosters. The owner's and the fixtures' leagues have none.
 - Lock-In vs Game Pick (`L.gameMode`, from `settings.game_mode`: 1 Lock-In, 0 Game Pick; The IPA is Lock-In; `isLockIn()`, sleeper.js;
   Nov 24, 2026, the owner's ask). Lock-In: a starter's latest game counts unless his manager locks one in, so more games are more tries:

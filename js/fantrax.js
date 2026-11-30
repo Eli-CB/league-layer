@@ -12,9 +12,9 @@ const NBA_POS_MAP = { G: ['PG', 'SG'], F: ['SF', 'PF'], C: ['C'], 'G-F': ['SG', 
 const FX_SLOT_MAP = { PG: 'PG', SG: 'SG', G: 'G', SF: 'SF', PF: 'PF', F: 'F', C: 'C', Flx: 'FLX', Util: 'FLX', UT: 'FLX' };
 
 // Which site a league is on. ESPN league IDs are all digits, Sleeper's long ones (18 or 19 digits); Yahoo's are
-// league keys ("nba.l.12345"); Fantrax's mix letters and digits.
+// league keys ("nba.l.12345"); Fantrax's mix letters and digits. An ESPN league's past season is its ID and ESPN's year ("1715452380-2026", espnPastOf).
 const SOURCE_NAME = { fantrax: 'Fantrax', espn: 'ESPN', sleeper: 'Sleeper', yahoo: 'Yahoo' };
-const leagueSourceOf = id => (/^(nba|\d+)\.l\.\d+$/.test(String(id || '')) ? 'yahoo' : /^\d{15,20}$/.test(String(id || '')) ? 'sleeper' : /^\d+$/.test(String(id || '')) ? 'espn' : 'fantrax');
+const leagueSourceOf = id => (/^(nba|\d+)\.l\.\d+$/.test(String(id || '')) ? 'yahoo' : /^\d{15,20}$/.test(String(id || '')) ? 'sleeper' : /^\d+(-\d{4})?$/.test(String(id || '')) ? 'espn' : 'fantrax');
 const sourceName = (L = fxLeague()) => SOURCE_NAME[(L && L.source) || 'fantrax'];
 // A league ID from what someone typed or pasted: the ID itself, or the league's address on either site
 function parseLeagueId(text) {

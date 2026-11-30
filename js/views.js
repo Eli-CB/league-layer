@@ -446,8 +446,9 @@ async function buildSeasonTotals(L) {
 // (teams: pastSeasonTotals; cw: catsWonRecords, null in a points league or before a week is over), else { msg } meanwhile.
 // A past season: its weekly lineups and its saved game log; this season: the weekly lineups and box scores, loaded once
 function seasonLineups(L) {
+  if (!hasLineupHistory(L)) return { msg: `Season totals need every day's lineups, which the site reads from Fantrax and Sleeper only for now, not ${sourceName(L)}.` };
   if (seasonCtx) {
-    if (!L.weeks) return { msg: "Fantrax didn't return this season's weekly rosters." };
+    if (!L.weeks) return { msg: `${sourceName(L)} didn't return this season's weekly rosters.` };
     if (!L.season || !(L.season in gameLogs)) {
       if (L.season) loadGameLog(L.season).then(() => { if (ui.tab === 'standings' && ui.season) render(); });
       return { msg: L.season ? `${loaderMark('sm')}Loading the season’s games…` : `No ${SPORT.name} game logs are saved for this season.` };
@@ -456,7 +457,6 @@ function seasonLineups(L) {
     if (!G) return { msg: `No ${SPORT.name} game logs are saved for this season (the site has 2016-17 on).` };
     return { teams: pastSeasonTotals(L, G), cw: catsWonRecords(L, G) };
   }
-  if (!hasLineupHistory(L)) return { msg: `Season totals need every day's lineups, which the site reads from Fantrax and Sleeper only for now, not ${sourceName(L)}.` };
   const id = L.id, S = seasonTot[id];
   if (!S) {
     seasonTot[id] = { state: 'loading' };
