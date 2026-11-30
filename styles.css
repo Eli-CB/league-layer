@@ -606,19 +606,22 @@ label [data-photo], #detailBody [data-photo] { cursor: inherit; }
 .rx-half .rx-stats { margin-top: 4px; }
 
 .rx-ltop { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.rx-ltop > .rx-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* (short of room, the award gives way: the photos stay beside it) */
-.rx-ltop > .rx-next { flex: none; }
+.rx-ltop > .rx-label { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* (the room the award leaves opens the photos up; short of it, the award gives way) */
+.rx-ltop > .rx-next { flex: 1 1 auto; justify-content: flex-end; }
+.rx-ltop .rx-next-faces { justify-content: flex-end; }
 .rx-next { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .rx-ltop .rx-next-k { display: none; } /* (a desktop's: each small photo's tip says its place) */
 .rx-next-k { white-space: nowrap; font-size: .66rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-.rx-next-faces { display: flex; }
+/* the small photos overlap 5px with room in the row, up to 12px short of it (the owner's ask: more of each face seen) */
+.rx-next-faces { display: flex; flex: 1 1 0; }
 .rx-next-faces > span { position: relative; display: flex; cursor: pointer; }
-.rx-next-faces > span + span { margin-left: -12px; }
+.rx-next-faces > span:not(:last-child) { flex: 0 1 calc(var(--face) - 5px); min-width: calc(var(--face) - 12px); }
+.rx-next-faces > span:not(:last-child) > .hs { margin-right: -12px; }
 .rx-next-faces .hs { outline: 2px solid var(--surface); }
 @media (max-width: 560px) {
   .rx-lead .rx-body { flex-direction: column; gap: 8px; }
   .rx-lead .pc-photo.rx-ph { width: 100%; border-radius: 8px; }
-  .rx-ltxt { display: flex; flex-direction: column; }
+  .rx-ltxt { display: flex; flex-direction: column; align-self: stretch; } /* (the card's width: room for the small photos to open up) */
   .rx-ltop { display: contents; } /* (a phone's: the small photos last, with their places) */
   .rx-next { order: 1; margin-top: 10px; }
   .rx-ltop .rx-next-k { display: inline; }
