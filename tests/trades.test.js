@@ -278,3 +278,36 @@ test("draft picks in trades: each team's future picks (read once, with the leagu
     assert.deepEqual([...new Set(keeper.map(p => p.year))], [2026, 2027], "a keeper league before its draft: this season's, and a season a trade names");
   } finally { app.fetch = realFetch; }
 });
+
+test("Trades lists the rosters as they are now (next period's), not the ones this week locked with", async () => {
+  const L = await app.useLeague(CATS9);
+  const state = app.get('state'), ui = app.get('ui'), nbaById = app.get('nbaById');
+  const was = { fxTeam: state.fxTeam, players: state.players, il: state.il, lineup: state.lineup, teamName: state.teamName }, next = L.nextRosters;
+  const [t1, t2] = app.fxPickable().map(t => t.id);
+  try {
+    useTeam(t1);
+    // since the lock: t1 dropped a player and got one of t2's (the bug: Trades still listed this week's roster after ↻ Reload)
+    const N = JSON.parse(JSON.stringify(next)), dropped = N.rosters[t1].find(it => it.nba), added = N.rosters[t2].find(it => it.nba);
+    N.rosters[t1] = [...N.rosters[t1].filter(it => it.fid !== dropped.fid), { ...added, slot: 'BN', st: 'RESERVE' }];
+    N.rosters[t2] = N.rosters[t2].filter(it => it.fid !== added.fid);
+    L.nextRosters = N;
+    const old = state.players.find(p => p.nbaId === dropped.nba);
+    assert.ok(old, "this week's roster still has him");
+    ui.tradeTeam = t2; ui.tradeGive.clear(); ui.tradeGet.clear(); ui.tradeSeen = null;
+    const lists = () => { const h = app.viewTrade(), i = h.indexOf('data-side="get"'); return [h.slice(0, i), h.slice(i)]; };
+    let [give, get] = lists();
+    const id = `tr${added.nba}`;
+    assert.ok(give.includes(`value="${id}"`) && give.includes(app.esc(nbaById.get(added.nba).name)), 'you give: who you have now');
+    assert.ok(!give.includes(`value="${old.id}"`), 'not who you dropped');
+    assert.ok(!get.includes(`value="${added.nba}"`), "you get: not a player they don't have any more");
+    // the one new to you stays ticked through the next draw (his id is the same each time), and is in the deal shared
+    ui.tradeGive.add(id); ui.tradeGet.add(String(app.get('tradeSide')(t2).players.find(p => p.nbaId).nbaId));
+    [give] = lists();
+    assert.ok(give.includes(`value="${id}" checked`));
+    assert.ok(app.tradeDeal().give.includes(String(added.nba)));
+    assert.ok(app.get('state').players.includes(old), "your saved roster (this week's) is left as it is");
+  } finally {
+    Object.assign(state, was); L.nextRosters = next;
+    ui.tradeGive.clear(); ui.tradeGet.clear();
+  }
+});

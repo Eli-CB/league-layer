@@ -2,13 +2,30 @@
 // The site loads js/*.js in order (see index.html); they share one scope, like one file.
 'use strict';
 
-function viewTrade() {
+// Trades works from the rosters as they are now, not this week's: in a weekly-lineup league that's next period's
+// (L.nextRosters), with the adds, drops and trades made since this period locked; before a period's first game, the new
+// period's (this week is still the one just played: weekStartAt). This week's left the owner's roster 3 players old after
+// a ↻ Reload (Nov 30, 2026). Every other tab stays on this week's
+const tradePeriod = () => { const L = !state.browse && fxLeague(); return L && L.nextRosters ? L.nextRosters.period : undefined; };
+const tradeSide = tid => fxTeamSide(tid, tradePeriod());
+// your own roster swapped in for fn: a player you had keeps his id (picks are ticked by it), one new to you is 'tr' + his data id
+function withTradeRoster(fn) {
+  const n = tradePeriod();
+  if (!n || !state.fxTeam || !fxRoster(state.fxTeam, n).length) return fn();
+  const side = fxTeamSide(state.fxTeam, n), had = new Map(state.players.filter(p => p.nbaId != null).map(p => [String(p.nbaId), p]));
+  const ids = new Map(side.players.map(p => [p.id, (had.get(String(p.nbaId)) || { id: `tr${p.nbaId}` }).id]));
+  const players = side.players.map(p => had.get(String(p.nbaId)) || { ...p, id: ids.get(p.id) });
+  return withState(s => ({ ...s, players, il: side.il.map(id => ids.get(id)), lineup: side.lineup.map(id => id && ids.get(id)) }), fn);
+}
+
+function viewTrade() { return withTradeRoster(drawTrade); }
+function drawTrade() {
   if (ui.tradeLink && state.fxTeam && NBA) applyTradeLink(); // (a shared trade, once your team is known)
   if (ui.tradeSeen && !fxPickable().some(t => t.id === ui.tradeSeen.from)) ui.tradeSeen = null; // (another league's)
   // the other side of the deal is another team's Fantrax roster
   const others = fxPickable().filter(t => t.id !== state.fxTeam);
   if (!others.some(t => t.id === ui.tradeTeam)) { ui.tradeTeam = others.length ? others[0].id : null; ui.tradeGet.clear(); }
-  const theirs = ui.tradeTeam ? fxTeamSide(ui.tradeTeam).players : [];
+  const theirs = ui.tradeTeam ? tradeSide(ui.tradeTeam).players : [];
   // prune selections that no longer exist (their players are picked by NBA id: they're rebuilt every render)
   for (const id of ui.tradeGive) if (!state.players.some(p => p.id === id)) ui.tradeGive.delete(id);
   for (const id of ui.tradeGet) if (!theirs.some(p => String(p.nbaId) === id)) ui.tradeGet.delete(id);
@@ -73,8 +90,8 @@ function tradeForYou(give, get) {
 // A deal: { from, to, give, get, givePicks, getPicks }: team `from` sends `give` and `givePicks`, and receives `get` and
 // `getPicks` (players by data id, as text; draft picks by pickKey). The pickers make one (you are `from`, with something
 // picked on both sides); a shared link carries one (tradeUrl, openSharedLink).
-function tradeDeal() {
-  if (ui.tradeSeen) return ui.tradeSeen;
+function tradeDeal() { return ui.tradeSeen || withTradeRoster(dealPicked); }
+function dealPicked() {
   const give = [...ui.tradeGive].map(byId).filter(p => p && p.nbaId != null).map(p => String(p.nbaId)), get = [...ui.tradeGet];
   const givePicks = [...ui.tradeGivePicks], getPicks = [...ui.tradeGetPicks];
   return state.fxTeam && ui.tradeTeam && (give.length || givePicks.length) && (get.length || getPicks.length) ? { from: state.fxTeam, to: ui.tradeTeam, give, get, givePicks, getPicks } : null;
@@ -94,7 +111,7 @@ function applyTradeLink() {
   for (const k of (me === T.from ? T.givePicks : T.getPicks) || []) ui.tradeGivePicks.add(k);
   for (const k of (me === T.from ? T.getPicks : T.givePicks) || []) ui.tradeGetPicks.add(k);
   for (const p of state.players) if (mine.includes(String(p.nbaId))) ui.tradeGive.add(p.id);
-  const onTheirs = new Set(fxTeamSide(ui.tradeTeam).players.map(p => String(p.nbaId)));
+  const onTheirs = new Set(tradeSide(ui.tradeTeam).players.map(p => String(p.nbaId)));
   for (const id of theirs) if (onTheirs.has(id)) ui.tradeGet.add(id);
   // a player who has changed teams since the link was made drops out of the deal: say so
   const gone = mine.length + theirs.length - ui.tradeGive.size - ui.tradeGet.size;
