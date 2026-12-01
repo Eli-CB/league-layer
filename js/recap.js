@@ -502,10 +502,11 @@ function viewRecap() {
 }
 
 // ----- The recap's picture and its share (share.js draws and shares them) -----
-// The picture of a week's recap: the view's standouts, then every final but in the Players view (no dates under the
-// league's name: kept short, the owner's ask)
-const recapCanvas = (L, X, view = 'all') => shareCanvas({
-  kicker: recapTitle(X, view).toUpperCase(), title: L.name, items: recapRows(X, view),
+// The picture of a week's recap: the view's standouts, then every final but in the Players view (no dates beside the
+// league's name: kept short, the owner's ask). anon (the Players view's Team names: Hide, for posting outside the league,
+// the owner's ask, Nov 30, 2026): no league or fantasy team names
+const recapCanvas = (L, X, view = 'all', anon = false) => shareCanvas({
+  kicker: recapTitle(X, view).toUpperCase(), title: anon ? '' : L.name, items: recapRows(X, view), anon,
   games: view === 'players' ? [] : X.games, mark: tid => recapMark(X, tid), rec: tid => recapRecord(X, tid),
 });
 const recapFileName = (L, X, view = 'all') => `${L.name.replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'league'}-period-${X.period.n}${view !== 'all' ? `-${recapView(view)[2].trim().toLowerCase()}s` : ''}.png`;
@@ -513,5 +514,6 @@ const recapFileName = (L, X, view = 'all') => `${L.name.replace(/[^\w]+/g, '-').
 const recapShare = (L, X, view = 'all') => ({
   title: recapTitle(X, view), name: `${L.name} · ${recapTitle(X, view)}`, what: 'Recap', link: 'Full recap',
   text: recapText(L, X, view), url: recapUrl(L, X.period.n, view), file: recapFileName(L, X, view), alt: `${recapTitle(X, view)} for ${L.name}`,
-  draw: () => recapCanvas(L, X, view),
+  draw: anon => recapCanvas(L, X, view, anon), anonFile: recapFileName(L, X, view).replace(/^.*?(?=period-\d)/, ''),
+  canHide: view === 'players', // (the other views name teams in their awards and results)
 });

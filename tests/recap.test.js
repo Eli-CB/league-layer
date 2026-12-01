@@ -201,6 +201,16 @@ test('the recap\'s views: Combined the highlights, Players the player awards, Fa
         const S = app.recapShare(L, X, v);
         assert.ok(S.text.startsWith(`${L.name} · Period 1 ${v === 'players' ? 'player' : 'team'} recap`) && S.url.endsWith(`&period=1&view=${v}#recap`), S.text.slice(0, 60));
         assert.match(S.file, new RegExp(`-period-1-${v}\\.png$`));
+        // Team names: Hide, for posting outside the league: the Players view alone (the others name teams in their awards and
+        // results); hidden, the popup offers no text or link and saves a file without the league's name
+        assert.equal(!!S.canHide, v === 'players', v);
+        const pop = anon => app.sharePopup({ ...S, anon, img: 'blob:x', w: 1080, h: 1600 });
+        assert.equal(pop(false).includes('data-action="share-names"'), v === 'players', v);
+        if (v === 'players') {
+          assert.equal(S.anonFile, 'period-1-players.png');
+          assert.ok(pop(false).includes('data-action="share-text"') && !pop(true).includes('data-action="share-text"'), 'no text and link when hidden');
+          assert.ok(pop(true).includes('download="period-1-players.png"') && pop(true).includes('data-anon="1" aria-pressed="true"'));
+        }
       }
     } finally { ui.tab = 'dashboard'; ui.recapView = 'all'; }
   }

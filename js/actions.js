@@ -180,7 +180,8 @@ const actions = {
   async 'share-img'() {
     const S = ui.share;
     if (!S || !S.blob) return;
-    const data = { files: [new File([S.blob], S.file, { type: 'image/png' })], title: S.name, text: `${S.link}: ${S.url}` };
+    const file = new File([S.blob], S.anon ? S.anonFile : S.file, { type: 'image/png' });
+    const data = S.anon ? { files: [file] } : { files: [file], title: S.name, text: `${S.link}: ${S.url}` }; // (names hidden: the picture alone)
     if (!navigator.canShare(data)) { toast("This browser can't share images: use Copy or Save"); return; }
     try { await navigator.share(data); } catch (e) { if (e.name !== 'AbortError') toast("Couldn't share the image: use Copy or Save"); }
   },
@@ -190,6 +191,12 @@ const actions = {
     try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': S.blob })]); toast('Image copied: paste it in your league chat'); } catch (e) { toast("Couldn't copy the image: use Save instead"); }
   },
   async 'share-text'() { if (ui.share) await shareText(ui.share); },
+  // the share popup's Team names Show / Hide (the Recap's Players view): the picture drawn again
+  async 'share-names'(el) {
+    if (!ui.share || ui.sharing) return;
+    ui.shareAnon = !!el.dataset.anon;
+    await shareWith(null, ui.share);
+  },
   'cs-toggle'(el) {
     const open = !ui.csOpen.delete(el.dataset.cat);
     if (open) ui.csOpen.add(el.dataset.cat);

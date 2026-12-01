@@ -31,3 +31,7 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
   only, a broad one (G, F, Flx) the positions he's eligible for in it (`countsAt`); Fantrax's spots only (Sleeper, ESPN: every eligible position). The picture draws the same rows (`shareCanvas`'s
   `pair` / `pos` rows; a pair's card as a header row, small photo beside the name and the stat line full width under it: the owner's pick of
   four mocks, Nov 28, 2026, against the empty space around a big photo).
+- Every share picture's top (`sharePad`'s `top`): the orange kicker with the league's name small beside it, no big title (the owner's ask, Nov 30, 2026).
+- Team names Show / Hide in the share popup, the Players view alone (`canHide`; the other views name teams in their awards and results): Hide
+  (for posting outside the league, as the owner does on X, Nov 30, 2026) draws no league or fantasy team names (`anon`), and nothing naming the
+  league goes with it: no Copy text and link, the share sheet gets the picture alone, the file `period-N-players.png` (`anonFile`). Kept for the visit (`ui.shareAnon`).

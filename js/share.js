@@ -208,16 +208,17 @@ async function sharePad(tall = 5000) {
     for (const [t, color, weight] of runs) { font(px, weight || 500); text(t, cx, y, color); cx += ctx.measureText(t).width; }
   };
   const inner = W - C.pad * 2;
-  // the top: what it is (an orange tab), the league, when (if said); the y below it
+  // the top: what it is (an orange tab) with the league's name small beside it (no big title: the league's members know
+  // which it is, the owner's ask, Nov 30, 2026), when (if said); the y below it
   const top = H => {
     let y = C.pad + 8;
     font(22, 700, 2.5);
-    round(C.pad, y, ctx.measureText(H.kicker).width + 40, 48, 24, C.accent);
+    const kw = ctx.measureText(H.kicker).width + 40;
+    round(C.pad, y, kw, 48, 24, C.accent);
     text(H.kicker, C.pad + 20, y + 13, '#16181d');
+    if (H.title) { font(26, 600); text(fitText(ctx, H.title, inner - kw - 20), C.pad + kw + 20, y + 11, C.soft); }
     y += 48 + 30;
-    font(80, 700, -2);
-    for (const l of wrapText(ctx, H.title, inner).slice(0, 2)) { text(fitText(ctx, l, inner), C.pad, y); y += 92; }
-    if (!H.sub) return y + 34;
+    if (!H.sub) return y + 14;
     font(30, 500); text(H.sub, C.pad, y, C.muted);
     return y + 84;
   };
@@ -248,17 +249,17 @@ async function sharePad(tall = 5000) {
   return { C, W, inner, ctx, font, text, round, clip, photo, prep, panel, lay, drawLay, meta, top, done };
 }
 
-// A picture to share in a league chat (1080 px wide): a kicker, the league's name and any line under it, then the
+// A picture to share in a league chat (1080 px wide): a kicker, any title and line under it, then the
 // standouts laid out as the page's cards (standoutCard, recap.js): each player with his round photo on the right, every one
 // alike (no larger card for the first, the owner's ask); the rest with the round photos of any players they name; no
 // emoji, the owner's ask), then any finals. H: { kicker, title, sub, items, games,
-// mark: tid -> 'top' | 'bottom' | '' }.
+// mark: tid -> 'top' | 'bottom' | '' , anon: no fantasy team names (the share popup's Team names: Hide) }.
 // An item: { label, html, text }, a player's also { p, tid, stats (words), tiles (lineTiles), per (games a week's numbers
 // are a game of), score: [number, unit] }, one naming players { faces }, Passport { flags: a row of country codes a team },
 // a tied Homer { logos: real teams }, a team award's standout { aside: its own line, lighter }; or the Recap's Players
 // view's rows (recapPlayerRows): { pair: [best, worst] } side by side, { pos: [players] } in one card
 async function shareCanvas(H) {
-  const items = H.items, games = H.games || [];
+  const items = H.items, games = H.games || [], teamOf = tid => (H.anon ? '' : fxTeamName(tid));
   const K = await sharePad(900 + sum(items.map(it => (it.pair ? (it.pair.some(x => x && x.lead) ? 720 : 360) : it.pos ? 380 : it.p ? 400 : 340))) + games.length * 100);
   const { C, W, inner, ctx, font, text, round, clip, photo, panel, lay, drawLay } = K;
   // (flags from flagcdn.com, which lets a canvas use them; one that won't load is left out)
@@ -292,7 +293,7 @@ async function shareCanvas(H) {
     ctx.textBaseline = 'alphabetic';
     font(42, 700, -0.5); const name = fitText(ctx, shortName(p.name), tw), nw = ctx.measureText(name).width;
     text(name, tx, y + 106, C.text);
-    font(28, 600); if (tw - nw - 18 > 80) text(fitText(ctx, fxTeamName(it.tid), tw - nw - 18), tx + nw + 18, y + 106, C.soft);
+    font(28, 600); if (tw - nw - 18 > 80) text(fitText(ctx, teamOf(it.tid), tw - nw - 18), tx + nw + 18, y + 106, C.soft);
     ctx.textBaseline = 'top';
     drawLay(lines, tx, y + 128, 27, 40);
     if (aside.length) drawLay(aside, tx, y + 128 + lines.length * 40, 27, 40);
@@ -342,13 +343,13 @@ async function shareCanvas(H) {
   const half = (it, x, y, h, worst, lines) => {
     round(x, y, hw, h, 28, C.card);
     photo(it.p, x + pad, y + 26, hd);
-    const tx = x + pad + hd + 20, tw = x + hw - pad - tx;
+    const tx = x + pad + hd + 20, tw = x + hw - pad - tx, dy = H.anon ? 14 : 0; // (no team line: the award and name centered on the photo)
     font(20, 700, 2); const lab = fitText(ctx, it.label.toUpperCase(), tw), lw = ctx.measureText(lab).width;
-    text(lab, tx, y + 30, worst ? C.muted : C.accent);
+    text(lab, tx, y + 30 + dy, worst ? C.muted : C.accent);
     const per = it.tiles && it.per ? ` · ${it.per} G` : '';
-    if (per && lw + ctx.measureText(per).width <= tw) text(per, tx + lw, y + 30, C.muted);
-    font(32, 700, -0.5); text(fitText(ctx, shortName(it.p.name), tw), tx, y + 58, C.text);
-    font(22, 600); text(fitText(ctx, fxTeamName(it.tid), tw), tx, y + 98, C.soft);
+    if (per && lw + ctx.measureText(per).width <= tw) text(per, tx + lw, y + 30 + dy, C.muted);
+    font(32, 700, -0.5); text(fitText(ctx, shortName(it.p.name), tw), tx, y + 58 + dy, C.text);
+    font(22, 600); text(fitText(ctx, teamOf(it.tid), tw), tx, y + 98, C.soft);
     drawLay(lines, x + pad, y + head, 24, 34);
   };
   // Combined's lead card (the page's standoutLead): his big photo on his team's colors across the top (panel: ESPN's
@@ -366,7 +367,7 @@ async function shareCanvas(H) {
     const per = it.tiles && it.per ? ` · ${it.per} G` : '';
     if (per && lw + ctx.measureText(per).width <= tw) text(per, x + pad + lw, ty, C.muted);
     ty += 30; font(34, 700, -0.5); text(fitText(ctx, shortName(it.p.name), tw), x + pad, ty, C.text);
-    ty += 44; font(22, 600); text(fitText(ctx, fxTeamName(it.tid), tw), x + pad, ty, C.soft);
+    ty += 44; font(22, 600); text(fitText(ctx, teamOf(it.tid), tw), x + pad, ty, C.soft);
     ty += 40; drawLay(lines, x + pad, ty, 24, 34); ty += lines.length * 34;
     const next = it.next || [];
     if (next.length) {
@@ -385,7 +386,7 @@ async function shareCanvas(H) {
   };
   // the best at each position: one card, a column each (his photo, the position in its color, his name and team; no number)
   const posCard = (it, y) => {
-    const n = it.pos.length, cw = (w - 56) / n, h = 318, pd = 104;
+    const n = it.pos.length, cw = (w - 56) / n, h = H.anon ? 276 : 318, pd = 104;
     round(x0, y, w, h, 28, C.card);
     font(22, 700, 2); text('BEST AT EACH POSITION', x0 + 40, y + 32, C.accent);
     it.pos.forEach((x, i) => {
@@ -393,7 +394,7 @@ async function shareCanvas(H) {
       photo(x.p, cx - pd / 2, y + 82, pd);
       font(22, 700, 1); text(fitText(ctx, x.pos, mw), cx, y + 202, slotInk(x.pos) || C.muted, 'center');
       font(28, 700, -0.3); text(fitText(ctx, shortName(x.p.name), mw), cx, y + 234, C.text, 'center');
-      font(22, 600); text(fitText(ctx, fxTeamName(x.tid), mw), cx, y + 276, C.soft, 'center');
+      font(22, 600); text(fitText(ctx, teamOf(x.tid), mw), cx, y + 276, C.soft, 'center');
     });
     return y + h;
   };
@@ -420,7 +421,7 @@ async function shareCanvas(H) {
       // (the best and worst team's all-play record by its name, on the inner side, green or red: "(9-0)")
       const rec = H.rec ? H.rec(tid) : '';
       font(30, 700); const rw = rec ? ctx.measureText(rec).width + 12 : 0;
-      font(30, weight); const name = fitText(ctx, fxTeamName(tid), colW - room - rw), nw = ctx.measureText(name).width;
+      font(30, weight); const name = fitText(ctx, teamOf(tid), colW - room - rw), nw = ctx.measureText(name).width;
       text(name, left ? edge + room : edge - room, y + 26, color, left ? 'left' : 'right');
       if (rec) { font(30, 700); text(rec, left ? edge + room + nw + 12 : edge - room - nw - 12, y + 26, k === 'top' ? C.good : C.bad, left ? 'left' : 'right'); }
     };
@@ -436,7 +437,8 @@ const canvasBlob = cv => new Promise(res => cv.toBlob(res, 'image/png'));
 
 // ----- Sharing: the Recap's week and the Draft tab's awards, as a picture in a popup, or as text and a link -----
 // S: { title (the popup's), name (the share sheet's), what ('Recap': the toast's), text, url, link ('Full recap': before
-// the url), file, alt, draw: () => its canvas }
+// the url), file, alt, draw: anon => its canvas, canHide: a Team names Show / Hide in the popup (Hide: drawn anon, with
+// no league or fantasy team names, saved as anonFile; kept for the visit: ui.shareAnon) }
 // The Share button (the Recap's, the Draft Recap's, a trade's): a spinner in it while its picture is drawn, which
 // takes a moment (photos and logos load first): shareWith. A redraw meanwhile draws it turning again; a second tap waits
 const shareBtn = (action, attrs = '') => `<button type="button" class="btn sm primary${ui.sharing ? ' busy' : ''}" data-action="${action}"${attrs}${ui.sharing ? ' disabled aria-busy="true"' : ''}>Share</button>`;
@@ -454,10 +456,10 @@ async function shareWith(el, S) {
   shareBusy(true, el);
   let shown = false;
   try {
-    const cv = await S.draw(), blob = await canvasBlob(cv);
+    const anon = !!(S.canHide && ui.shareAnon), cv = await S.draw(anon), blob = await canvasBlob(cv);
     if (!blob) throw new Error('no image');
     if (ui.share && ui.share.img) URL.revokeObjectURL(ui.share.img);
-    ui.share = { ...S, blob, img: URL.createObjectURL(blob), w: cv.width, h: cv.height };
+    ui.share = { ...S, anon, blob, img: URL.createObjectURL(blob), w: cv.width, h: cv.height };
     $('#infoTitle').textContent = S.title;
     $('#infoBody').innerHTML = sharePopup(ui.share);
     const d = $('#infoDialog');
@@ -471,12 +473,14 @@ async function shareWith(el, S) {
 function sharePopup(S) {
   const canFiles = !!(navigator.canShare && navigator.share);
   // (its size given, so the popup has the picture's room from the start: it grew as the picture decoded, a layout shift)
-  return `<img class="rc-img" src="${S.img}" width="${S.w}" height="${S.h}" alt="${esc(S.alt)}">
+  // (names hidden, for posting outside the league: nothing that names it goes with the picture, no link or text)
+  const names = S.canHide ? `<div class="share-names"><span class="muted small">Team names</span>${segBtns('Team names', 'share-names', 'anon', [['', 'Show'], ['1', 'Hide']], S.anon ? '1' : '')}</div>` : '';
+  return `${names}<img class="rc-img" src="${S.img}" width="${S.w}" height="${S.h}" alt="${esc(S.anon ? S.title : S.alt)}">
     <div class="fb-actions">
       ${canFiles ? '<button type="button" class="btn primary" data-action="share-img">Share image</button>' : ''}
       ${window.ClipboardItem ? `<button type="button" class="btn${canFiles ? '' : ' primary'}" data-action="share-copy">Copy image</button>` : ''}
-      <a class="btn" href="${S.img}" download="${esc(S.file)}">Save image</a>
-      <button type="button" class="btn" data-action="share-text">Copy text and link</button>
+      <a class="btn" href="${S.img}" download="${esc(S.anon ? S.anonFile : S.file)}">Save image</a>
+      ${S.anon ? '' : '<button type="button" class="btn" data-action="share-text">Copy text and link</button>'}
     </div>`;
 }
 // the text and link: on phones the share sheet (the league chat is one tap away); elsewhere copied
