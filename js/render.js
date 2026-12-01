@@ -327,7 +327,7 @@ function gearMenu() {
       <div class="lm-sec">Help</div>
       ${row('data-action="feedback"', ICON_MAIL, 'Send feedback', 'a problem, an idea, a wrong number')}
       ${canInstall() ? row('data-action="install-app"', ICON_PHONE, 'Install the app', 'full screen, on your home screen') : ''}
-      ${row(`href="${TIP_URL}" target="_blank" rel="noopener"`, ICON_COFFEE, 'Buy me a coffee', 'tips keep League Layer free', '', 'a')}
+      ${row(`href="${TIP_URL}" target="_blank" rel="noopener"`, ICON_COFFEE, 'Buy me a coffee', 'tips keep League Layer online', '', 'a')}
       <details class="gear-adv"${advOpen ? ' open' : ''}><summary class="lm-sec">Advanced</summary>
         ${row('data-action="clear-saved"', GEAR_TRASH, 'Clear saved league data', 'fetched again when needed')}
         ${row('data-action="export"', GEAR_BACKUP, 'Backup &amp; restore', '')}
