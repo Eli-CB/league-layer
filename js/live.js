@@ -11,6 +11,10 @@
 const LIVE_EVERY = 30e3;
 const LIVE_STALE = 60e3; // a game's box score is read again after this even if its score hasn't moved
 const LIVE_IDLE = 30 * 60e3; // nothing on: look again in half an hour (or at the next tip-off)
+// each request of an update given up after this (getJson's wait), and a failing update tried again after a minute at most
+// (FEED_MAX_WAIT's 5 for the other feeds): a game's clock was 5 minutes behind until a refresh (Nov 30, 2026, the owner's
+// report), and a hung request or the back-off are the two ways it could
+const LIVE_WAIT = 15e3, LIVE_MAX_WAIT = 60e3;
 const liveEvery = () => (navigator.connection && navigator.connection.saveData ? 60e3 : LIVE_EVERY);
 // games: the scoreboard's; lines: date -> NBA id -> stat line; done: finished games (and days) already read;
 // read: game id -> { sc: its score when its box score was read, at }; hold: a live update is drawing (rows keep their order)
@@ -158,7 +162,7 @@ async function readBoxes(games, feed, pooled = false) {
     const fb = feed && feed.boxes && feed.boxes[g.id];
     const use = fb && feed.at - fb.at < LIVE_FEED_OLD && (g.state !== 'post' || fb.final);
     if (!use && feed && !boxDue(g)) return;
-    const sm = use ? fb.box : await espnSite(`summary?event=${g.id}`, 3, pooled), teamOf = new Map(), lines = espnLines(sm, teamOf); // (pooled: finished days')
+    const sm = use ? fb.box : await espnSite(`summary?event=${g.id}`, 3, pooled, LIVE_WAIT), teamOf = new Map(), lines = espnLines(sm, teamOf); // (pooled: finished days')
     live.floor.set(g.id, espnFloor(sm)); // (who's on the floor: the Matchup tab's)
     if (!live.lines.has(g.d)) live.lines.set(g.d, new Map());
     for (const [id, line] of lines) live.lines.get(g.d).set(id, line);
@@ -314,7 +318,13 @@ const noteLiveOk = (feed = 'ESPN live scores') => { feedFails[feed] = 0; };
 // How long to wait before asking a feed again: its usual wait, doubled after each failure in a row (1, 2, 4, 8 times), and
 // 5 minutes at most. A feed that's failing isn't asked every 30 seconds by every visitor: that's how a site gets blocked.
 const FEED_MAX_WAIT = 5 * 60e3;
-const feedWait = (feed, base) => Math.min(base * 2 ** Math.min(feedFails[feed] || 0, 4), Math.max(base, FEED_MAX_WAIT));
+// (most: a feed's own longest, live scores' LIVE_MAX_WAIT)
+const feedWait = (feed, base, most = FEED_MAX_WAIT) => Math.min(base * 2 ** Math.min(feedFails[feed] || 0, 4), Math.max(base, most));
+// leaguelayer.com itself answering (so a feed failing isn't the visitor's own connection), within 10 s
+async function siteAnswers() {
+  const stop = typeof AbortController !== 'undefined' ? new AbortController() : null, timer = stop && setTimeout(() => stop.abort(), 10e3);
+  try { const r = await fetch('index.html', { method: 'HEAD', cache: 'no-store', ...(stop ? { signal: stop.signal } : {}) }); return !!(r && r.ok); } catch (e) { return false; } finally { clearTimeout(timer); }
+}
 
 // ESPN's site feed (scoreboards, box scores, the injury report), asked of ESPN by each visitor's browser. Should ESPN stop
 // answering the site (ESPN_SWITCH failures in a row while leaguelayer.com itself answers, so not the visitor's own
@@ -327,19 +337,19 @@ const espnRoute = { misses: 0 };
 const espnViaWorker = () => +store.get(ESPN_ROUTE_KEY) > Date.now();
 // pooled: a feed that's the same for everyone and changes slowly (the injury report, finished days), asked of the Worker
 // first, so ESPN gets one request where it would get one from each visitor; ESPN directly if the Worker can't answer
-async function espnSite(path, tries = 3, pooled = false) {
+// (wait: each try given up after that many ms, getJson's: a live update's requests, LIVE_WAIT)
+async function espnSite(path, tries = 3, pooled = false, wait = 0) {
   const direct = SPORT.espn + path;
-  const viaWorker = () => getJson(`${WORKER}/espn/${direct.slice(ESPN_SITE.length)}`, 'ESPN', undefined, tries);
+  const viaWorker = () => getJson(`${WORKER}/espn/${direct.slice(ESPN_SITE.length)}`, 'ESPN', undefined, tries, wait);
   if (espnViaWorker()) return viaWorker();
   if (pooled) { try { return await viaWorker(); } catch (e) { /* ESPN directly, below */ } }
   try {
-    const j = await getJson(direct, 'ESPN', undefined, tries);
+    const j = await getJson(direct, 'ESPN', undefined, tries, wait);
     espnRoute.misses = 0;
     return j;
   } catch (e) {
     if (++espnRoute.misses < ESPN_SWITCH || navigator.onLine === false) throw e;
-    const here = await fetch('index.html', { method: 'HEAD', cache: 'no-store' }).catch(() => null);
-    if (!here || !here.ok) throw e; // the visitor's own connection
+    if (!(await siteAnswers())) throw e; // the visitor's own connection
     let j;
     try { j = await viaWorker(); } catch (e2) { throw e; } // the Worker can't either: ESPN itself is down, say so as before
     store.set(ESPN_ROUTE_KEY, String(Date.now() + ESPN_ROUTE_HOURS * 36e5));
@@ -351,8 +361,7 @@ async function espnSite(path, tries = 3, pooled = false) {
 async function noteLiveFailure(msg, feed = 'ESPN live scores') {
   feedFails[feed] = (feedFails[feed] || 0) + 1;
   if (feedFails[feed] !== LIVE_FAILS || navigator.onLine === false) return;
-  const here = await fetch('index.html', { method: 'HEAD', cache: 'no-store' }).catch(() => null);
-  if (here && here.ok) reportError(`${feed} failing (${SPORT.name}): ${msg}`, 'js/live.js');
+  if (await siteAnswers()) reportError(`${feed} failing (${SPORT.name}): ${msg}`, 'js/live.js');
 }
 
 // ----- The live feed: League Layer's Worker reads ESPN once for everyone (worker/index.js, /live/) -----
@@ -365,14 +374,14 @@ const espnLeague = () => SPORT.espn.slice(ESPN_SITE.length).replace(/\/$/, ''); 
 async function liveFeedGet() {
   if (Date.now() < liveFeed.off) return null;
   try {
-    const f = await getJson(`${WORKER}/live/${espnLeague()}`, 'League Layer', undefined, 1);
+    const f = await getJson(`${WORKER}/live/${espnLeague()}`, 'League Layer', undefined, 1, LIVE_WAIT);
     if (!f || !f.scoreboard || !f.boxes) throw new Error('not a live feed');
     return f;
   } catch (e) { liveFeed.off = Date.now() + LIVE_FEED_OFF; return null; }
 }
 
-// the wait between updates: 30 seconds (a minute with data saver on), longer while ESPN keeps failing
-const liveDelay = () => feedWait('ESPN live scores', liveEvery());
+// the wait between updates: 30 seconds (a minute with data saver on), a minute while ESPN keeps failing
+const liveDelay = () => feedWait('ESPN live scores', liveEvery(), LIVE_MAX_WAIT);
 async function pollLive() {
   clearTimeout(live.timer);
   live.timer = null;
@@ -381,7 +390,7 @@ async function pollLive() {
   live.tried = Date.now();
   try {
     await loadBoxes().catch(() => null); // to know which finished games are saved already
-    const feed = await liveFeedGet(), sb = feed ? feed.scoreboard : await espnSite('scoreboard');
+    const feed = await liveFeedGet(), sb = feed ? feed.scoreboard : await espnSite('scoreboard', 3, false, LIVE_WAIT);
     const today = todayIso(), was = live.games;
     live.games = espnGames(sb);
     live.day = (sb.day && sb.day.date) || (live.games[0] && live.games[0].d) || live.day;
@@ -390,7 +399,7 @@ async function pollLive() {
     // a game of today is on or that close to starting (ESPN directly then, fresh)
     if (!live.games.some(g => g.d === today) && [...teamDates.values()].some(ds => ds.has(today))) {
       const near = was.some(g => g.d === today && (g.state !== 'pre' || g.start - Date.now() < 10 * 60e3));
-      try { live.games.push(...espnGames(await espnSite(`scoreboard?dates=${espnDate(today)}`, 1, !near))); } catch (e) { /* the opponent alone, until the next update */ }
+      try { live.games.push(...espnGames(await espnSite(`scoreboard?dates=${espnDate(today)}`, 1, !near, LIVE_WAIT))); } catch (e) { /* the opponent alone, until the next update */ }
     }
     // (football: only the scoreboard. Its live points come from Sleeper, in the league's scoring: footballLines)
     if (isFootball()) {
@@ -402,7 +411,7 @@ async function pollLive() {
     for (const d of [...days].filter(d => d !== live.day && !live.done.has(d))) {
       if (![...teamDates].some(([t, ds]) => ds.has(d) && !(BOX && BOX.finals.has(`${d} ${t}`)))) { live.done.add(d); continue; }
       try {
-        const past = espnGames(await espnSite(`scoreboard?dates=${espnDate(d)}`, 1, true));
+        const past = espnGames(await espnSite(`scoreboard?dates=${espnDate(d)}`, 1, true, LIVE_WAIT));
         if (!(await readBoxes(past.filter(g => g.state === 'post' && !live.done.has(g.id) && !savedFinal(g)), null, true))) live.done.add(d);
       } catch (e) { /* try again on the next update */ }
     }

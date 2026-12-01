@@ -4,8 +4,10 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
 
 - live: live box scores for the Dashboard matchup's and Performances' Today (and This week). Live scores come first from the Worker's live feed (`liveFeedGet`: `/live/<sport>/<league>`, worker/index.js: today's scoreboard and each game's box score cut to what the page reads, ~8 KB compressed a night, built once and kept 5 s at the edge, up to 16 box scores read a build (`LIVE_BOX_PER_BUILD`: a full slate; 3 on the free plan until Nov 30, 2026); `readBoxes(games, feed)` uses a game's box score from it when under 45 s old, else asks ESPN if due; the feed failing = ESPN directly for 10 minutes; keep `liveScoreboard`/`liveBox` in step with what espnGames/espnLines/espnHockeyLines/espnFloor/espnPlayer read). The injury report comes from the Worker's injury watch first (below); finished days go through `/espn/` first (`espnSite(path, tries, pooled)`). Every other ESPN site-feed request goes through `espnSite(path)`:
   direct from the browser; after `ESPN_SWITCH` (2) misses in a row while leaguelayer.com answers, through the Worker's cached `/espn/` route (worker/index.js)
-  for 6 hours on that device (`league-layer-espn-route`), logged once. Failing feeds back off (`feedWait`: ×2 per miss, 5 min at most) for live scores,
-  ESPN/Sleeper league points and the late finals. Fantrax and Sleeper stay direct on purpose: their limits are per IP, and a proxy would pool everyone's. The browser polls ESPN's site API
+  for 6 hours on that device (`league-layer-espn-route`), logged once. Failing feeds back off (`feedWait`: ×2 per miss, 5 min at most) for
+  ESPN/Sleeper league points and the late finals; live scores 1 min at most (`LIVE_MAX_WAIT`), and each request of a live update is given up
+  after 15 s (`LIVE_WAIT`, getJson's `wait`; the next update waits for this one). Both for a
+  game's clock 5 minutes behind until a refresh (Nov 30, 2026, the owner's report; the cause unseen, these the two ways it could). Fantrax and Sleeper stay direct on purpose: their limits are per IP, and a proxy would pool everyone's. The browser polls ESPN's site API
   (`site.api.espn.com`, CORS-open; NBA.com's live CDN isn't) every 30 s (60 s with Save-Data) while the Dashboard or Players tab is visible,
   it isn't set to the last game day (`ui.dashRange` / `ui.perfRange`), and games are on: scoreboard + the box score of each game in progress
   (`live.lines`: date -> NBA id -> line). ESPN's undated scoreboard (and so the live feed's) stays on last night's games until late morning

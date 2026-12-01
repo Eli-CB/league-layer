@@ -96,7 +96,7 @@ function loadApp(saved = {}, { languages } = {}) {
     return t;
   };
   const ctx = {
-    document, console, setTimeout: pageTimeout, clearTimeout, URL, URLSearchParams, Intl, Math, JSON, Promise, Map, Set,
+    document, console, setTimeout: pageTimeout, clearTimeout, URL, URLSearchParams, Intl, Math, JSON, Promise, Map, Set, AbortController,
     Date: FixedDate,
     location: { hostname: 'example.test', hash: '', search: '', reload() {} },
     localStorage: { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k), key: i => [...store.keys()][i] ?? null, get length() { return store.size; } },

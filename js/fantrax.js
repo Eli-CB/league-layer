@@ -48,12 +48,22 @@ const hasLineupHistory = L => !!L && ['fantrax', 'sleeper'].includes(L.source ||
 // most once every 5 seconds per IP address.' } } (getDraftResults: the current league and a past season loading
 // together ask twice): that waits as long as it says and asks again too.
 const pause = ms => new Promise(res => setTimeout(res, ms));
-async function getJson(url, site, init, tries = 3) {
+// wait: a try given up after that many ms, its answer's body included (0: none). A request that hangs instead of failing
+// held the live scores until a refresh (Nov 30, 2026: the next update waits for this one), so they have one: LIVE_WAIT.
+async function getJson(url, site, init, tries = 3, wait = 0) {
   for (let i = 0; ; i++) {
-    let r = null;
-    try { r = await fetch(url, init); } catch (e) { if (i >= tries - 1) throw new Error(`couldn't reach ${site}`); }
+    let r = null, text = '', late = false;
+    const stop = wait && typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = stop && setTimeout(() => { late = true; stop.abort(); }, wait);
+    try {
+      r = await fetch(url, stop ? { ...init, signal: stop.signal } : init);
+      if (r.ok) text = await r.text();
+    } catch (e) {
+      r = null;
+      if (i >= tries - 1) throw new Error(late ? `${site} didn't answer in time` : `couldn't reach ${site}`);
+    } finally { clearTimeout(timer); }
     if (r && r.ok) {
-      const j = JSON.parse(await r.text()); // Fantrax serves JSON as text/plain
+      const j = JSON.parse(text); // Fantrax serves JSON as text/plain
       if (!(j && j.error && j.error.code === 'RATE_LIMITED')) return j;
       if (i >= tries - 1) throw new Error(`${site} is busy (too many requests)`);
       await pause((+(String(j.error.message || '').match(/every (\d+) seconds?/) || [])[1] || 5) * 1000 + 250);

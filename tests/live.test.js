@@ -472,6 +472,30 @@ test('a failing feed is asked less and less often: 30 s, then 1, 2, 4 minutes, 5
   assert.equal(app2.feedWait('y', 120e3), 300e3, 'Sleeper basketball: 2 minutes, at most 5 too');
   app2.noteLiveOk('x');
   assert.equal(app2.feedWait('x', 30e3), 30e3);
+  // live scores: a minute at most (5 left a game's clock 5 minutes behind until a refresh)
+  fails['ESPN live scores'] = 4;
+  assert.equal(app2.liveDelay(), 60e3);
+});
+
+test('a request that hangs is given up after its wait, so the next live update can start', async () => {
+  const a = loadApp();
+  await a.ready();
+  const real = a.fetch;
+  let tries = 0;
+  // never answers, until the page gives up on it
+  a.fetch = (u, o) => (String(u).startsWith('https://hangs.test') ? (tries++, new Promise((res, rej) => o.signal.addEventListener('abort', () => rej(new Error('aborted'))))) : real(u, o));
+  try {
+    await assert.rejects(a.getJson('https://hangs.test/x', 'ESPN', undefined, 1, 20), /ESPN didn't answer in time/);
+    assert.equal(tries, 1);
+    // an answer whose body never comes: the same
+    a.fetch = (u, o) => (String(u).startsWith('https://hangs.test') ? Promise.resolve({ ok: true, status: 200, text: () => new Promise((res, rej) => o.signal.addEventListener('abort', () => rej(new Error('aborted')))) }) : real(u, o));
+    await assert.rejects(a.getJson('https://hangs.test/x', 'ESPN', undefined, 1, 20), /didn't answer in time/);
+    // no wait given: no signal, as before (Fantrax, Sleeper...)
+    let init = 'unset';
+    a.fetch = (u, o) => (String(u).startsWith('https://answers.test') ? (init = o, Promise.resolve({ ok: true, status: 200, text: async () => '{}' })) : real(u, o));
+    await a.getJson('https://answers.test/x', 'Fantrax');
+    assert.equal(init, undefined);
+  } finally { a.fetch = real; }
 });
 
 test("ESPN not answering the site: after two misses in a row (the site itself answering) its feeds come through the Worker, for a while", async () => {
@@ -527,9 +551,11 @@ test("live scores: the page reads the Worker's live feed first (one request), ES
   const realFetch = app.fetch, asked = [];
   let feedAt = Date.parse(`${day}T23:00:00Z`), feedUp = true, stale = null;
   const feed = () => ({ v: 1, at: feedAt, scoreboard: sb, boxes: Object.fromEntries(games.map(g => [g.id, { at: g.id === stale ? feedAt - 60e3 : feedAt, final: g.state === 'post', box: JSON.parse(readFixture(`espn/live/summary-${g.id}.json`)) }])) });
+  const unlimited = [];
   app.fetch = (u, o) => {
     const s = String(u);
     asked.push(s);
+    if (!(o && o.signal)) unlimited.push(s); // (every request of an update has a time limit: LIVE_WAIT)
     if (s === 'https://api.leaguelayer.com/live/basketball/nba') return Promise.resolve(feedUp ? { ok: true, status: 200, text: async () => JSON.stringify(feed()) } : { ok: false, status: 404 });
     return realFetch(u, o);
   };
@@ -563,6 +589,7 @@ test("live scores: the page reads the Worker's live feed first (one request), ES
     await onDay(day, () => app.pollLive());
     clearTimeout(live.timer);
     assert.ok(!asked.includes('https://api.leaguelayer.com/live/basketball/nba'), 'meanwhile, ESPN directly without trying it');
+    assert.deepEqual(unlimited.filter(u => /live\/basketball|scoreboard|summary/.test(u)), [], 'the feed, scoreboards and box scores each with a time limit');
   } finally { app.fetch = realFetch; reset(); ui.tab = 'standings'; clearTimeout(live.timer); live.timer = null; }
 });
 
