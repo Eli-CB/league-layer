@@ -304,9 +304,11 @@ test('hockey history: weeks, recaps and awards run on its box scores, and a heal
     assert.ok(!/undefined|NaN|\[object/.test(again.replace(/<[^>]*>/g, ' ')), `${tab} has only real numbers`);
     assert.ok(html.length && again.length > 100, tab);
   }
-  // the recap's hockey items: a goalie of the week (a goalie's line), and three-goal games
+  // the recap's hockey items: the best goalie among the positions (Best G: a goalie's line, not the Best period), and three-goal games
   const X = [...a.get('recaps').values()].find(Boolean);
-  assert.ok(!X.goalie || (X.goalie.line.sa || X.goalie.line.gs) && X.goalie !== X.mvp, 'Goalie of the period: a goalie, not the Best period');
+  const bestG = X.atPos.find(r => r.label === 'Best G');
+  assert.ok(bestG && (bestG.x.line.sa || bestG.x.line.gs) && bestG.x !== X.mvp, 'Best G: a goalie, not the Best period');
+  assert.ok(!('goalie' in X), 'no Goalie of the period card: Best G says it');
   assert.ok(X.hats.every(x => a.lineStat(x.line, 'g') >= 3));
   // the Recap's Players and Fantasy teams views: the sport's own positions, only real numbers
   assert.ok(X.atPos.every(({ label, x }) => a.get('SPORT').recapPos.find(r => r[0] === label)[1].some(q => x.p.pos.includes(q))));

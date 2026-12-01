@@ -312,7 +312,7 @@ test('Sleeper recap and awards: one counted game per starter', () => asSleeper(a
     if (X.lucky) assert.ok(X.lucky.place > 6 && X.lucky.sc.me === Math.min(...decided.map(g => g.sc.me)), 'Lucky win: the worst winning score');
     assert.ok(X.carry && X.carry.share >= 0.2 && X.carry.pts < X.carry.of, "Carried: a fifth or more of his team's points");
     assert.ok(app.recapItems(X, 'teams').some(x => x.label === 'Carried'));
-    assert.ok(!X.goalie && !X.hats.length && !X.defense, 'no hockey or football items in basketball');
+    assert.ok(!X.hats.length && !X.defense, 'no hockey or football items in basketball');
     // the Fantasy teams view: the closest win at any margin; the Players view: one game a period, so above or below his
     // season on that game (no Worst period)
     const T = app.recapItems(X, 'teams'), close = T.find(x => x.label === 'Closest win');

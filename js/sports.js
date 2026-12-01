@@ -104,7 +104,7 @@ const SPORTS = {
     elig: { C: ['C'], LW: ['LW'], RW: ['RW'], W: ['LW', 'RW'], F: ['C', 'LW', 'RW'], D: ['D'], G: ['G'], FLX: ['C', 'LW', 'RW', 'D'] },
     defaultSlots: ['C', 'C', 'W', 'W', 'W', 'W', 'D', 'D', 'D', 'D', 'G', 'G'],
     broadPos: { W: ['LW', 'RW'], F: ['C', 'LW', 'RW'] },
-    recapPos: [['Best F', ['C', 'LW', 'RW', 'W', 'F']], ['Best D', ['D']]], // (goalies: Goalie of the period)
+    recapPos: [['Best F', ['C', 'LW', 'RW', 'W', 'F']], ['Best D', ['D']], ['Best G', ['G']]],
     cats: [
       { key: 'g', label: 'G' }, { key: 'a', label: 'A' }, { key: 'pm', label: '+/−' }, { key: 'sog', label: 'SOG' },
       { key: 'hit', label: 'HIT' }, { key: 'blk', label: 'BLK' }, { key: 'w', label: 'W' },

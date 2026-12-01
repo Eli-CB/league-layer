@@ -119,9 +119,8 @@ function buildRecap(L, P, period) {
       carry: carry && carry.share >= 0.2 ? { ...carry, pts: lineFp(carry.line), of: score.get(carry.tid) } : null,
     };
   }
-  // Hockey: the best goalie's week (when Best period isn't one), and every starter's three-goal game
+  // Hockey: every starter's three-goal game (the best goalie is the Players view's Best G, SPORT.recapPos)
   const isGoalie = line => !!(line.sa || line.gs);
-  const goalie = isHockey() ? best(weeks.filter(x => isGoalie(x.line)), x => x.v) : null;
   const mvp = best(weeks, x => x.v);
   // Football: the best team defense started
   const defense = isFootball() ? best(weeks.filter(x => x.p.pos[0] === 'DEF'), x => x.v) : null;
@@ -195,7 +194,6 @@ function buildRecap(L, P, period) {
     ...pointsBits, est,
     above, below, atPos, atPosPhone,
     nearest: est ? null : nearest, king,
-    goalie: goalie && goalie !== mvp ? goalie : null,
     hats: isHockey() ? single.filter(x => !isGoalie(x.line) && lineStat(x.line, 'g') >= 3) : [],
     defense: defense && defense !== mvp ? defense : null,
     period, games: order,
@@ -238,7 +236,7 @@ const scoreLine = sc => (sc.est ? '≈ ' : '') + (isPoints() ? `${fmtFp(sc.me)}�
 // records in the results (recapRecord), no cards. [key, button, the picture's kicker word, the awards in order (recapItems)]
 const RECAP_VIEWS = [
   ['all', 'Combined', '', ['mvp', 'brick', 'game', 'dud', 'regret', 'nearest']],
-  ['players', 'Players', 'PLAYER ', ['mvp', 'brick', 'game', 'dud', 'above', 'below', 'atPos', 'goalie', 'defense', 'hats']],
+  ['players', 'Players', 'PLAYER ', ['mvp', 'brick', 'game', 'dud', 'above', 'below', 'atPos', 'defense', 'hats']],
   ['teams', 'Fantasy teams', 'TEAM ', ['regret', 'missed', 'nearest', 'king', 'carry', 'unlucky', 'lucky']],
 ];
 const recapView = v => RECAP_VIEWS.find(r => r[0] === v) || RECAP_VIEWS[0];
@@ -269,7 +267,6 @@ function recapItems(X, view = 'all', keys = null) {
   const final = g => `${fmtFp(g.sc.me)}–${fmtFp(g.sc.opp)}`;
   const make = {
     mvp: () => X.mvp && stand('Best period', X.mvp, !isOneGame()),
-    goalie: () => X.goalie && stand('Goalie of the period', X.goalie, true),
     defense: () => X.defense && stand('Defense of the period', X.defense, false),
     game: () => X.game && stand('Best game', X.game, false),
     brick: () => X.brick && stand('Worst period', X.brick, true),
@@ -343,7 +340,7 @@ function recapItems(X, view = 'all', keys = null) {
 // The Players view laid out as the owner picked from the mocks (Nov 28, 2026): each best beside its worst (Player of the
 // period and Worst period, Best game and Worst game, above and below his average), a side left empty when the
 // league has no such award (Sleeper's one-game periods); the best at each position in one card; then the sport's own
-// (Goalie and Defense of the period, Hat trick) as the other views draw them. Rows: { pair: [best, worst] }, { pos: [items],
+// (Defense of the period, Hat trick) as the other views draw them. Rows: { pair: [best, worst] }, { pos: [items],
 // phone: [the broad positions' items] or null }, or an item (the picture and the text: every position, as on a desktop)
 // A view laid out (the tab's and the picture's rows): the Players view's below; Combined's highlights, its two pairs (a
 // side left empty where the league has no such award), then the team awards; Fantasy teams', its awards
@@ -366,7 +363,7 @@ function recapPlayerRows(X) {
   const pos = items.filter(x => x.key === 'atPos');
   const phone = X.atPosPhone ? recapItems(X, 'players', ['atPosPhone']) : null;
   if (pos.length) rows.push({ pos, phone: phone && phone.length ? phone : null });
-  return [...rows, ...items.filter(x => ['goalie', 'defense', 'hats'].includes(x.key))];
+  return [...rows, ...items.filter(x => ['defense', 'hats'].includes(x.key))];
 }
 
 // The address that opens this recap in the league: anyone in it can pick their team and land here (on its view, but Combined)
