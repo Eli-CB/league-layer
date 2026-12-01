@@ -231,8 +231,10 @@ function dashDayRows(C, A, B) {
   };
   const byStage = list => list.map((p, i) => ({ p, i, s: stage(p) })).sort((a, b) => a.s[0] - b.s[0] || a.s[1] - b.s[1] || a.i - b.i).map(x => x.p);
   const plays = (list, out = false) => byStage(list.filter(p => p && playsOn(p, d) && sits(p) === out));
-  const BENCH_TAG = ' <span class="badge bench">Bench</span>'; // (not beside Out: that says enough, and both crowd the name out)
-  const benchTag = p => (onTaxi(p) ? ' <span class="badge bench">Taxi</span>' : BENCH_TAG);
+  // (Bench not beside Out: that says enough, and both crowd the name out. IR is, always: an Out player without it looked like
+  // a starter, the owner's ask, Dec 1, 2026)
+  const ir = new Set([...(A ? A.ir : []), ...(B ? B.ir : [])]);
+  const benchTag = p => (ir.has(p) ? ' <span class="badge bench">IR</span>' : p.status === 'Out' ? '' : ` <span class="badge bench">${onTaxi(p) ? 'Taxi' : 'Bench'}</span>`);
   const column = S => {
     if (!S) return [];
     const bench = [...S.bench, ...S.ir, ...S.taxi];
@@ -243,7 +245,7 @@ function dashDayRows(C, A, B) {
     return [...playing, ...plays(S.starters, true).map(p => [p, 'out']), ...plays(bench, true).map(p => [p, 'out bench'])];
   };
   const a = column(A), b = column(B);
-  const person = (x, right) => (x ? dashCell(C, x[0], right, x[1] === 'start', x[1].endsWith('bench') && x[0].status !== 'Out' ? benchTag(x[0]) : '', x[1].startsWith('out') ? ' out' : '') : '<div></div>');
+  const person = (x, right) => (x ? dashCell(C, x[0], right, x[1] === 'start', x[1].endsWith('bench') ? benchTag(x[0]) : '', x[1].startsWith('out') ? ' out' : '') : '<div></div>');
   // (no second column when there's never an opponent: C.solo)
   const rows = Array.from({ length: Math.max(a.length, b.length) }, (x, i) => `<div class="mu-row day">${person(a[i], false)}${C.solo ? '' : person(b[i], true)}</div>`).join('');
   const none = rows ? '' : d === today && !D.today ? `<p class="muted small mu-none">No ${SPORT.name} games today.</p>`

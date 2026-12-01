@@ -115,8 +115,24 @@ test("performances: today's games from ESPN's box scores, read in the browser as
         const firstBenchLive = left.findIndex(id => group(id) === 1 && stageOf(id) === 0), firstStarterLater = left.findIndex(id => group(id) === 0 && stageOf(id) === 2);
         if (firstBenchLive >= 0 && firstStarterLater >= 0) assert.ok(firstBenchLive < firstStarterLater, 'a bench player playing now above a starter still to play');
         assert.ok(left.some(id => stageOf(id) === 0), 'a game on now in this matchup');
-        const benchTagged = S => playing(benchOf(S)).filter(p => p.status !== 'Out').length;
+        const inIR = (S, p) => S.il.includes(p.id) && !app.onTaxi(p);
+        const benchTagged = S => playing(benchOf(S)).filter(p => p.status !== 'Out' && !inIR(S, p) && !app.onTaxi(p)).length;
         assert.equal((m.match(/badge bench">Bench</g) || []).length, benchTagged(side) + benchTagged(opp), "bench players tagged (not one who's Out: that says enough)");
+        // IR always, Out or not: without it an Out player there looked like a starter
+        const irTagged = S => playing(benchOf(S)).filter(p => inIR(S, p)).length;
+        assert.equal((m.match(/badge bench">IR</g) || []).length, irTagged(side) + irTagged(opp), 'IR players tagged IR, beside Out too');
+        {
+          // one of my bench players with a game today put on IR, Out: tagged IR, not Bench, and not untagged as an Out starter is
+          const it = L.rosters[tid].find(x => x.st !== 'ACTIVE' && x.nba && app.playsOn(app.playerFromRaw(app.nbaById.get(x.nba)), day));
+          const raw = app.nbaById.get(it.nba), was = [it.st, raw.inj];
+          Object.assign(it, { st: 'INJURED_RESERVE' });
+          raw.inj = { status: 'Out' };
+          try {
+            const cell = app.dashMatchupCard().split('class="mu-p').find(c => c.includes(`data-nba="${it.nba}"`));
+            assert.match(cell, /badge bench">IR</);
+            assert.doesNotMatch(cell, /badge bench">Bench</);
+          } finally { [it.st, raw.inj] = was; }
+        }
         const shown = [...m.matchAll(/data-action="player-detail" data-nba="(\d+)"/g)].map(x => +x[1]);
         assert.ok(shown.length && shown.every(id => app.playsOn(app.playerFromRaw(app.nbaById.get(id)), day)), 'nobody without a game');
         assert.ok(!m.includes('mu-slot') && !m.includes('dash-bench'), 'no slot column, no bench button');
