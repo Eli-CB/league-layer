@@ -74,6 +74,7 @@ test('football on the page: lines in words, finished weeks, this week, byes and 
   assert.ok(!X.hats.length, 'no hockey items');
   // the Recap's Players and Fantasy teams views: the sport's own positions, only real numbers
   assert.ok(X.atPos.every(({ label, x }) => a.get('SPORT').recapPos.find(r => r[0] === label)[1].some(q => x.p.pos.includes(q))));
+  assert.ok(X.atPos.some(r => r.label === 'Best K' && r.x.p.pos.includes('K')), 'Best K: a kicker');
   for (const v of ['players', 'teams']) { ui.recapView = v; ui.tab = 'recap'; assert.ok(!/undefined|NaN|\[object/.test(a.viewRecap().replace(/<[^>]*>/g, ' ')), v); }
   ui.recapView = 'all'; ui.tab = 'standings';
   // the player card

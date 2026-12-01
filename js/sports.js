@@ -197,7 +197,7 @@ const SPORTS = {
     defaultSlots: ['QB', 'RB', 'RB', 'WR', 'WR', 'TE', 'FLX', 'K', 'DEF'],
     slpSlots: { FLEX: 'Flx', WRRB_FLEX: 'WRRB', REC_FLEX: 'WRTE', SUPER_FLEX: 'SFLX' }, // Sleeper's slot names
     broadPos: {},
-    recapPos: [['Best QB', ['QB']], ['Best RB', ['RB']], ['Best WR', ['WR']], ['Best TE', ['TE']]], // (defenses: Defense of the period)
+    recapPos: [['Best QB', ['QB']], ['Best RB', ['RB']], ['Best WR', ['WR']], ['Best TE', ['TE']], ['Best K', ['K']]], // (defenses: Defense of the period)
     cats: [],
     baseDefault: {},
     playerKeys: [], countKeys: ['gp1'], // the daily file's stats
