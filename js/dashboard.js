@@ -209,8 +209,10 @@ function dashCell(C, p, right, counts, tag = '', cls = '') {
   } else game = dashGame(p, dates[0]);
   game = linkTeams(game) + (counts && range === 'week' ? lockInBadge(p, D.all, C.mine && !right) : ''); // (its opponent's code opens that team's players)
   // (in a game on now, the dot by its clock says whether he's on the floor: liveStatus; no green row, the owner's ask)
+  // his badges by the name on the middle side: after it on the left, before it on the right, mirrored (the owner's ask, Dec 1, 2026)
+  const tags = [p.status !== 'Healthy' ? statusBadge(p) : '', tag.trim()].filter(Boolean);
   return `<div class="mu-p${right ? ' right' : ''}${counts ? '' : ' bench'}${cls}">
-    <div class="bplayer">${dashPhoto(p)}<div class="bmain"><div class="bname">${playerName(p)}${p.status !== 'Healthy' ? ' ' + statusBadge(p) : ''}${tag}</div></div></div>
+    <div class="bplayer">${dashPhoto(p)}<div class="bmain"><div class="bname">${right ? tags.reverse().join('') + playerName(p) : playerName(p) + tags.join('')}</div></div></div>
     <div class="mu-game">${game}</div>
     ${lines.length ? `<div class="mu-chips">${lineChips(tot, C.flash && C.flash(p, tot))}</div>` : ''}
   </div>`;
@@ -231,10 +233,11 @@ function dashDayRows(C, A, B) {
   };
   const byStage = list => list.map((p, i) => ({ p, i, s: stage(p) })).sort((a, b) => a.s[0] - b.s[0] || a.s[1] - b.s[1] || a.i - b.i).map(x => x.p);
   const plays = (list, out = false) => byStage(list.filter(p => p && playsOn(p, d) && sits(p) === out));
-  // (Bench not beside Out: that says enough, and both crowd the name out. IR is, always: an Out player without it looked like
-  // a starter, the owner's ask, Dec 1, 2026)
+  // (Bench, Taxi or IR beside Out too: an Out player without it looked like a starter, the owner's ask, Dec 1, 2026; Bench
+  // beside an injury badge is BN on phones, or the name read "C. …")
   const ir = new Set([...(A ? A.ir : []), ...(B ? B.ir : [])]);
-  const benchTag = p => (ir.has(p) ? ' <span class="badge bench">IR</span>' : p.status === 'Out' ? '' : ` <span class="badge bench">${onTaxi(p) ? 'Taxi' : 'Bench'}</span>`);
+  const bn = p => (p.status !== 'Healthy' ? '<span class="n-full">Bench</span><span class="n-short">BN</span>' : 'Bench');
+  const benchTag = p => `<span class="badge bench">${ir.has(p) ? 'IR' : onTaxi(p) ? 'Taxi' : bn(p)}</span>`;
   const column = S => {
     if (!S) return [];
     const bench = [...S.bench, ...S.ir, ...S.taxi];

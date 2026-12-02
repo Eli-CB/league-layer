@@ -116,8 +116,15 @@ test("performances: today's games from ESPN's box scores, read in the browser as
         if (firstBenchLive >= 0 && firstStarterLater >= 0) assert.ok(firstBenchLive < firstStarterLater, 'a bench player playing now above a starter still to play');
         assert.ok(left.some(id => stageOf(id) === 0), 'a game on now in this matchup');
         const inIR = (S, p) => S.il.includes(p.id) && !app.onTaxi(p);
-        const benchTagged = S => playing(benchOf(S)).filter(p => p.status !== 'Out' && !inIR(S, p) && !app.onTaxi(p)).length;
-        assert.equal((m.match(/badge bench">Bench</g) || []).length, benchTagged(side) + benchTagged(opp), "bench players tagged (not one who's Out: that says enough)");
+        const benchTagged = S => playing(benchOf(S)).filter(p => !inIR(S, p) && !app.onTaxi(p)).length;
+        assert.equal((m.match(/badge bench">(?:<span class="n-full">)?Bench</g) || []).length, benchTagged(side) + benchTagged(opp), "bench players tagged, beside Out too (the owner's ask, Dec 1, 2026)");
+        // badges on the middle side of the name: after it on my side, before it on the opponent's
+        const cells = m.split('<div class="mu-p').slice(1).filter(c => c.includes('badge bench'));
+        assert.ok(cells.some(c => c.startsWith(' right')) && cells.some(c => !c.startsWith(' right')), 'tagged players on both sides');
+        for (const c of cells) {
+          const name = c.indexOf('data-action="player-detail"'), tag = c.indexOf('badge bench');
+          assert.ok(c.startsWith(' right') ? tag < name : tag > name, c.startsWith(' right') ? "opponent's tag before the name" : 'my tag after the name');
+        }
         // IR always, Out or not: without it an Out player there looked like a starter
         const irTagged = S => playing(benchOf(S)).filter(p => inIR(S, p)).length;
         assert.equal((m.match(/badge bench">IR</g) || []).length, irTagged(side) + irTagged(opp), 'IR players tagged IR, beside Out too');
