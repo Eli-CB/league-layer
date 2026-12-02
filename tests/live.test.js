@@ -208,7 +208,7 @@ test("performances: today's games from ESPN's box scores, read in the browser as
         assert.ok((app.dashMatchupCard().match(/class="mu-row bench"/g) || []).length >= bench, 'the bench, on request');
         assert.deepEqual(scores(m), halves(wk), 'the period so far');
         assert.equal((m.match(/class="mu-lead"/g) || []).length, wk.me + wk.opp, "each category led this week is marked");
-        assert.match(m, /\d played( · <span class="pos-bad">\d missed<\/span>)? · \d left/);
+        assert.match(m, /<b class="mu-gl"[^>]*><span class="pos-good">\d+<\/span>\/<span class="pos-bad">\d+<\/span>\/<span>\d+<\/span><\/b>/, 'played/missed/left');
       } finally { app.state.fxTeam = wasTeam; app.ui.dashBench = false; app.ui.dashRange = null; }
     });
     // last night's games picked: no more updates, on the Dashboard or in Performances (Players)

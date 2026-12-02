@@ -208,15 +208,16 @@ function dashCell(C, p, right, counts, tag = '', cls = '') {
   const tot = counted ? { ...counted } : lines.map(withBonus).reduce(addLine, {});
   let game;
   if (range === 'week') {
-    // played · missed (red, when any) · left: missed as in the games chip (his team's game over, no line from him; a past
-    // day whose box score isn't in counts neither way); left counts an Out player's games too, as he may be back for them
-    // (the owner's ask, Dec 2, 2026)
+    // played/missed/left in bold, green/red/black ("2/1/1", the owner's ask, Dec 2, 2026): missed as in the games chip (his
+    // team's game over, no line from him; a past day whose box score isn't in counts neither way); left counts an Out
+    // player's games too, as he may be back for them
     const over = d => gameFinal(p, d) || (d === today && !!liveGame(p, d) && liveGame(p, d).state === 'post');
     const left = D.all.filter(d => playsOn(p, d) && !lineOn(p, d) && (d > today || (d === today && !over(d)))).length;
     const missed = D.all.filter(d => d <= today && playsOn(p, d) && !lineOn(p, d) && over(d)).length;
     const fbDay = isFootball() ? D.all.find(d => playsOn(p, d)) : null;
     const toCome = isGoalie(p) ? `about ${fmt(expectedGames(p, D.all.filter(d => d >= today && !gameFinal(p, d))), 1)}` : left;
-    game = `${lines.length} played${counted && lines.length > 1 ? `, ${counts ? 'this one counts' : 'latest'}` : ''}${missed ? ` · <span class="pos-bad">${missed} missed</span>` : ''}${left ? ` · ${toCome} left` : ''}${liveOn(p, today) && (lineOn(p, today) || onFloor(p, today)) ? ` · ${liveStatus(p, today)}` : ''}`;
+    const gTip = `Games this ${spanWord()}: ${lines.length} played, ${missed} missed (out or didn't play), ${toCome} left`;
+    game = `<b class="mu-gl" title="${gTip}"><span class="pos-good">${lines.length}</span>/<span class="pos-bad">${missed}</span>/<span>${isGoalie(p) ? toCome.replace('about ', '') : left}</span></b>${counted && lines.length > 1 ? `, ${counts ? 'this one counts' : 'latest'}` : ''}${liveOn(p, today) && (lineOn(p, today) || onFloor(p, today)) ? ` · ${liveStatus(p, today)}` : ''}`;
     // football: his one game, or his bye
     if (isFootball()) game = fbDay ? `${fmtWeekday(fbDay)} ${dashGame(p, fbDay)}` : 'Bye';
   } else game = dashGame(p, dates[0]);
