@@ -284,7 +284,8 @@ async function tradeCanvas(L, M) {
   const n = M.A.players.length + M.B.players.length, picks = M.A.picks.length + M.B.picks.length, compare = !!(M.A.players.length && M.B.players.length);
   const K = await sharePad(Math.max(4000, 1400 + n * 300 + picks * 160 + M.rows.length * 100)), { C, W, inner, ctx, font, text, round, panel, lay, drawLay, meta } = K;
   await K.prep([...M.A.players, ...M.B.players]);
-  let y = K.top({ kicker: 'TRADE PROPOSAL', title: L.name, date: fmtDay(todayIso()) });
+  // (the sandbox's has no league: no name beside the tag, the site's is at the bottom)
+  let y = K.top({ kicker: 'TRADE PROPOSAL', title: L.id ? L.name : '', date: fmtDay(todayIso()) });
   const x0 = C.pad + 32, right = W - C.pad - 32, pw = 210, ph = 154, tx = x0 + pw + 28;
   let swapY = 0;
   for (const S of [M.A, M.B]) {
