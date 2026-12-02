@@ -13,7 +13,11 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
   Monday to Sunday so far; a full list or team says Max by its count, no sentence, the owner's ask; no "Mine" badge on a cell, the owner's ask Nov 20, 2026;
   a day's player sitting out (Out, not starting, a final without him) dimmed after those playing, as the Live tab's day; full screen, the owner's
   ask Nov 20, 2026: the Live tab's own, `dashFull`/`dashFullBtn`/`dashPhoto`, with no count, search or ✕), Players, Trends
-  (My team / Everyone else lists; My team's own list and card don't tag each row "My team"), Trades (`#trade`: give My team's players, get anyone found by name; `tradeCard` drawn inside `withState` with My team as
+  (My team / Everyone else lists; My team's own list and card don't tag each row "My team"), Recap (`#recap`, `viewSandboxRecap`, the owner's ask, Dec 2, 2026: a generic
+  recap of last week's top players: no league means no lineups, so every game of a finished Monday-to-Sunday week counts, from the box scores, in the scoring picked; "week" in its words,
+  not the league Recap's "period". `sbBuildRecap`: Best week beside Best game, both lead cards with the next four (Best game's four other players), Above his average beside My team's best
+  (only when the Best week isn't yours), the best at each position, hockey's hat tricks; no worst awards. Drawn and shared with the league Recap's pieces: `recapItems`, `recapNext`,
+  `rowsHtml`, `shareCanvas`; a player on no team has no team line. Weeks from `BOX.finals`, newest first, ‹ › and a select, `ui.sbRecapWeek`), Trades (`#trade`: give My team's players, get anyone found by name; `tradeCard` drawn inside `withState` with My team as
   `state.players`; shared with the site's address, no league link). Kept in `state.sandbox` { sport, nba: {roster, watch, scoring, points}, nhl: {...} } (`sandboxClean`
   in core.js; `sbState()` is this sport's), apart from any league. My team is the team id `SB_ME`: `myTeamId()` and `fxTeamName` know it, so `teamLink` draws "My team" in orange. Add / Follow live also on every
   player's card (`sbCardLine` via `cardOwner`), and + / ✓ on each Players tab row (`sbAddBtn`, the owner's ask); searches are `sbSearch` (`ui.sbQ`). Leaving: pick a league in the league menu (`switchLeague`, which reads it again and

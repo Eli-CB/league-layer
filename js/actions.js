@@ -160,6 +160,13 @@ const actions = {
     const { L, X } = recapOn(el);
     if (X) await shareWith(el, recapShare(L, X, recapView(el.dataset.view)[0]));
   },
+  // the sandbox's Recap: the week before or after, and its share (sandbox.js)
+  'sb-recap-step'(el) {
+    const weeks = sbRecapWeeks(), at = weeks.indexOf(weeks.includes(ui.sbRecapWeek) ? ui.sbRecapWeek : weeks[weeks.length - 1]);
+    const m = weeks[at + +el.dataset.step];
+    if (m) { ui.sbRecapWeek = m; render(); }
+  },
+  async 'sb-recap-share'(el) { const S = sbRecapShare(el.dataset.week); if (S) await shareWith(el, S); },
   // Combined, Players or Fantasy teams (RECAP_VIEWS)
   'recap-view'(el) { ui.recapView = el.dataset.view; render(); },
   // this season's Draft Recap, the same way
@@ -806,6 +813,9 @@ document.addEventListener('change', e => {
     actions['set-basis']({ dataset: { basis: el.value } });
   } else if (el.dataset.change === 'recap-week') {
     ui.recapWeek = +el.value;
+    render();
+  } else if (el.dataset.change === 'sb-recap-week') { // the sandbox's Recap (sandbox.js)
+    ui.sbRecapWeek = el.value;
     render();
   } else if (el.dataset.change === 'week-pick') {
     goWeek(+el.value);

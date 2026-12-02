@@ -16,7 +16,7 @@ test('the sandbox, as a first visit opens it: no league anywhere, the Players an
     app.actions['land-browse']();
     assert.ok(st.browse && !app.needsLanding());
     assert.equal(app.fxLeague(), null, "the site's league isn't this visitor's");
-    assert.deepEqual([...app.tabList().map(t => t[0])], ['team', 'watch', 'players', 'trends', 'trade']);
+    assert.deepEqual([...app.tabList().map(t => t[0])], ['team', 'watch', 'recap', 'players', 'trends', 'trade']);
     assert.ok(app.NBA.players.every(r => !r.fx), "nobody shows as free in someone else's league");
     const html = app.viewPlayers();
     assert.ok(!html.includes('browse-note') && /data-sport="nba">✓ Basketball/.test(app.sbMenus()), 'the sport and scoring in the head, no bar');
@@ -398,6 +398,56 @@ test('the sandbox from a league: the league menu offers it, and leaving it goes 
   assert.ok(a.fxLeague() && a.fxLeague().id === CATS9 && a.SPORT.key === 'nba', 'the league again');
   assert.ok(st.fxTeam === tid && JSON.stringify(st.lineup) === lineup, 'its team and lineup');
   a.get('ui').tab = 'standings'; // no live box scores in the background
+  const live = a.get('live');
+  clearTimeout(live.timer); live.timer = null;
+});
+
+test("the sandbox's Recap: a finished week's top players across the sport, My team's best among them, shared with the site's address", async () => {
+  const a = loadApp();
+  await a.ready();
+  await a.loadBoxes();
+  const ui = a.get('ui');
+  ui.tab = 'standings';
+  a.actions['land-browse']();
+  assert.ok(a.tabList().some(([k, l]) => k === 'recap' && l === 'Recap'));
+  // the fixed clock is Monday Oct 26: the week just over is Oct 19 – 25, its games all counted, no lineups
+  const weeks = a.sbRecapWeeks();
+  assert.equal(weeks[weeks.length - 1], '2026-10-19');
+  let html = a.viewSandboxRecap();
+  assert.match(html, /<h2>Recap<\/h2>[\s\S]*data-key="sbRecap"[\s\S]*<option value="2026-10-19" selected>Oct 19 – Oct 25<\/option>[\s\S]*data-action="sb-recap-share" data-week="2026-10-19"/);
+  assert.match(html, /rx-lead[\s\S]*Best week[\s\S]*2nd–5th[\s\S]*rx-lead[\s\S]*Best game[\s\S]*Best at each position/, 'Best week beside Best game, each with the next four, then the positions');
+  assert.ok(!/Worst|Bench regret|Results/.test(html), 'top players only: no worst, no fantasy teams');
+  assert.ok(!html.includes("My team's best"), 'no My team yet');
+  const X = a.sbRecap('2026-10-19'), maxey = X.mvp.p.nbaId;
+  assert.equal(X.mvp.line.gp1, 4, 'his games that week, each once');
+  assert.ok(X.mvp.v >= Math.max(...X.mvpNext.map(x => x.v)) && new Set([X.game, ...X.gameNext].map(x => x.p.nbaId)).size === 5, 'the next four games are four other players');
+  const pos = X.atPos.map(x => x.x.p.nbaId);
+  assert.ok(pos.length === 5 && new Set(pos).size === 5 && !pos.includes(maxey), 'no one twice at the positions, nor the Best week');
+  // one of yours: My team's best, his team in orange
+  const other = X.mvpNext[0].p;
+  a.actions['sb-add']({ dataset: { id: String(other.nbaId) } });
+  html = a.viewSandboxRecap();
+  assert.match(html, new RegExp(`My team's best[\\s\\S]*?data-nba="${other.nbaId}"[\\s\\S]*?<span class="team-mine">My team</span>`));
+  // the Best week yours: he says My team, and no second card for him
+  a.actions['sb-add']({ dataset: { id: String(maxey) } });
+  html = a.viewSandboxRecap();
+  assert.ok(!html.includes("My team's best") && new RegExp(`Best week[\\s\\S]*?data-nba="${maxey}"[\\s\\S]*?team-mine`).test(html));
+  // the share: the text with no empty team "()", and the site's address
+  const S = a.sbRecapShare('2026-10-19');
+  assert.ok(S.text.startsWith('NBA week recap · Oct 19 – Oct 25') && /Best week: Tyrese Maxey \(My team\): 4 G, per game/.test(S.text) && !S.text.includes('()'));
+  assert.equal(S.url, `${a.location.origin}${a.location.pathname}`);
+  // in points: fantasy points
+  a.sbSetScoring('espn');
+  assert.match(a.viewSandboxRecap(), /data-tip="2nd: [^"]+ FP, \d G"/);
+  a.sbSetScoring('cats');
+  // hockey: its positions, goalies among them
+  await a.sbSetSport('nhl');
+  await a.loadBoxes();
+  const H = a.sbRecap(a.sbRecapWeeks().pop());
+  assert.ok(H && H.mvp, 'a hockey week');
+  assert.equal(H.atPos.map(x => x.label).join(), 'Best F,Best D,Best G');
+  assert.ok(a.isGoalie(a.nbaById.get(H.atPos[2].x.p.nbaId)));
+  assert.match(a.viewSandboxRecap(), /Best at each position[\s\S]*pt-F[\s\S]*pt-D[\s\S]*pt-G/);
   const live = a.get('live');
   clearTimeout(live.timer); live.timer = null;
 });

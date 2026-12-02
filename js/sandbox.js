@@ -1,6 +1,6 @@
 // League Layer: the sandbox: no league connected (state.browse). Basketball or hockey, scored by the sport's standard
 // categories or by points (a site's standard, or your own values). A team of any players (My team), up to 12 players
-// followed live (Live), trades for anyone (Trades), and the Players and Trends tabs with your team marked.
+// followed live (Live), last week's top players (Recap), trades for anyone (Trades), and the Players and Trends tabs with your team marked.
 // The site loads js/*.js in order (see index.html); they share one scope, like one file.
 'use strict';
 
@@ -267,6 +267,103 @@ function viewSandboxWatch() {
   const grid = players.map(cell).join('');
   chipWas = isToday ? chipNext : new Map();
   return `<div class="card sb-watch-card mu-card${full ? ' full' : ''}">${head}${tools}<p class="muted small sb-when">${when}</p><div class="sb-watch">${grid}</div></div>`;
+}
+
+// ----- Recap: a finished week's top players across the sport -----
+// No league, so no lineups: every player's games that week count (Monday to Sunday, as Live's Week), from the saved box
+// scores, valued in the scoring picked. The league Recap's player awards kept to the top (the owner's ask, Dec 2026: a
+// generic recap of last week's top players): Best week (the most value from his games, the next four after him) beside
+// Best game (the next four games after it, each another player's), Above his average beside My team's best (when the
+// Best week isn't already one of yours), the best at each position (no one twice, not the Best week), hockey's hat
+// tricks. Drawn and shared with the league Recap's cards and picture (recap.js, share.js). The latest week first.
+const sbRecaps = new Map(); // "sport|monday|scoring|My team" -> the week's recap, or null with no games
+keep('box players sport', () => sbRecaps.clear());
+// the finished weeks with games, by their Monday, oldest first (this week's isn't over)
+function sbRecapWeeks() {
+  const now = mondayOf(todayIso());
+  return [...new Set([...BOX.finals].map(x => mondayOf(x.slice(0, 10))))].filter(m => m < now).sort();
+}
+const sbWeekName = mon => `${fmtMonthDay(mon)} – ${fmtMonthDay(addDays(mon, 6))}`;
+function sbRecap(mon) {
+  const key = `${SPORT.key}|${mon}|${sbScoringKey()}|${JSON.stringify(sbPoints())}|${sbState().roster.join()}`;
+  if (!sbRecaps.has(key)) sbRecaps.set(key, sbBuildRecap(mon));
+  return sbRecaps.get(key);
+}
+function sbBuildRecap(mon) {
+  const days = new Set(Array.from({ length: 7 }, (x, i) => addDays(mon, i)));
+  const weeks = [], single = [];
+  for (const [id, byDay] of BOX.day) {
+    const raw = nbaById.get(id);
+    if (!raw) continue;
+    let w = null;
+    for (const [d, line] of byDay) {
+      if (!days.has(d)) continue;
+      if (!w) w = { p: playerFromRaw(raw), tid: sbOwns(id) ? SB_ME : null, line: {}, n: 0 }; // (one of yours: "My team")
+      addLine(w.line, line); w.n++;
+      single.push({ p: w.p, tid: w.tid, line, v: lineValue(line) });
+    }
+    if (w) { w.line.gp1 = w.n; w.v = lineValue(w.line); weeks.push(w); } // (its games: a box line counts its own)
+  }
+  if (!weeks.length) return null;
+  const best = (list, f) => list.reduce((a, b) => (!a || f(b) > f(a) ? b : a), null);
+  const top = sortDesc(weeks, x => x.v), mvp = top[0], games = sortDesc(single, x => x.v), game = games[0];
+  const gameNext = [];
+  for (const x of games) if (gameNext.length < 4 && x.p.nbaId !== game.p.nbaId && !gameNext.some(y => y.p.nbaId === x.p.nbaId)) gameNext.push(x);
+  // furthest over his season's value a game (2+ games that week, 3+ this season), as the league Recap's
+  const usual = x => { const raw = nbaById.get(x.p.nbaId), s = raw && nbaStats(raw, 'cur'); return s && s.gp >= 3 ? lineValue(statLine(s)) : null; };
+  const above = best(weeks.filter(x => x !== mvp && x.line.gp1 >= 2).map(x => ({ x, u: usual(x) })).filter(o => o.u != null)
+    .map(o => ({ ...o.x, usual: o.u, diff: o.x.v / o.x.line.gp1 - o.u })).filter(x => x.diff > 0), x => x.diff);
+  const posBest = list => {
+    const taken = new Set([mvp]);
+    return (list || []).map(([label, pos]) => {
+      const x = best(weeks.filter(w => !taken.has(w) && (w.p.pos || []).some(q => pos.includes(q))), w => w.v);
+      if (x) taken.add(x);
+      return x && { label, x };
+    }).filter(Boolean);
+  };
+  return {
+    week: mon, mvp, mvpNext: top.slice(1, 5), game, gameNext, above,
+    mine: mvp.tid ? null : best(weeks.filter(x => x.tid), x => x.v),
+    atPos: posBest(SPORT.recapPos), atPosPhone: SPORT.recapPosPhone ? posBest(SPORT.recapPosPhone) : null,
+    hats: isHockey() ? single.filter(x => !(x.line.sa || x.line.gs) && lineStat(x.line, 'g') >= 3) : [],
+  };
+}
+// Its rows, as the league Recap lays them out (rowsHtml, shareCanvas): two pairs of bests (even: the right side isn't a
+// worst), the positions' card, any hat tricks
+function sbRecapRows(X) {
+  const items = recapItems(X, 'players', ['mvp', 'game', 'above', 'mine', 'atPos', 'hats']), get = k => items.find(x => x.key === k) || null;
+  const lead = k => { const x = get(k); return x && { ...x, lead: true, next: recapNext(X, k) }; };
+  const rows = [[lead('mvp'), lead('game')], [get('above'), get('mine')]].map(pair => ({ pair, even: true })).filter(r => r.pair.some(Boolean));
+  const pos = items.filter(x => x.key === 'atPos'), phone = X.atPosPhone ? recapItems(X, 'players', ['atPosPhone']) : null;
+  if (pos.length) rows.push({ pos, phone: phone && phone.length ? phone : null });
+  return [...rows, ...items.filter(x => x.key === 'hats')];
+}
+function viewSandboxRecap() {
+  if (!NBA) return loadingCard('Loading player data…');
+  if (!BOX) return boxWait('recap', 'Recap', 'Loading the latest box scores…');
+  const weeks = sbRecapWeeks();
+  if (!weeks.length) return `<div class="card"><div class="empty"><strong>No finished weeks yet</strong>The first recap appears once a week of ${SPORT.name} games, Monday to Sunday, is over.</div></div>`;
+  const mon = weeks.includes(ui.sbRecapWeek) ? ui.sbRecapWeek : weeks[weeks.length - 1], X = sbRecap(mon);
+  const picker = stepper('sb-recap-step', 'week', `<select class="ctx-team" data-change="sb-recap-week" aria-label="Week">${weeks.map(m => `<option value="${m}"${m === mon ? ' selected' : ''}>${sbWeekName(m)}</option>`).join('')}</select>`,
+    { first: mon === weeks[0], last: mon === weeks[weeks.length - 1] });
+  const items = X ? rowsHtml(sbRecapRows(X)) : '';
+  return `<div class="card sb-recap">
+    <div class="card-head rx-head"><div class="rx-views"><h2>Recap</h2>${infoBtn('sbRecap')}</div><div class="rx-pick">${picker}</div><div class="rx-share">${items ? shareBtn('sb-recap-share', ` data-week="${mon}"`) : ''}</div></div>
+    ${items ? `<div class="rx-rows">${items}</div>` : '<p class="muted small" style="margin:0">No games that week.</p>'}
+  </div>`;
+}
+// Share: the picture (the league Recap's, with the site's name in place of a league's) and the text, with the site's address
+function sbRecapShare(mon) {
+  const X = sbRecap(mon);
+  if (!X) return null;
+  const title = `${SPORT.name} week recap`, when = sbWeekName(mon), items = sbRecapRows(X);
+  const file = `${SPORT.key}-week-${mon}.png`;
+  return {
+    title, name: `${title} · ${when}`, what: 'Recap', link: 'Make your own on League Layer',
+    text: [`${title} · ${when}`, '', ...recapItems(X, 'players', ['mvp', 'game', 'above', 'mine', 'atPos', 'hats']).map(x => `${x.label}: ${x.text}`)].join('\n\n'),
+    url: `${location.origin}${location.pathname}`, file, alt: `${title}, ${when}`,
+    draw: () => shareCanvas({ kicker: title.toUpperCase(), title: when, items, games: [] }), anonFile: file, canHide: false,
+  };
 }
 
 // ----- Trades: your team's players for anyone -----

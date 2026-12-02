@@ -153,7 +153,7 @@ function teamMenu() {
 // (the addresses keep the tabs' old names, dashboard and week, so saved links still work)
 const TABS_NOW = [['dashboard', 'Live'], ['week', 'Matchups'], ['recap', 'Recap'], ['players', 'Players'], ['trends', 'Trends'], ['draft', 'Draft'], ['standings', 'Standings'], ['awards', 'Awards'], ['trade', 'Trades']];
 const TABS_PAST = [['standings', 'Standings'], ['awards', 'Awards'], ['draft', 'Draft'], ['rosters', 'Rosters']];
-const TABS_BROWSE = [['team', 'My team'], ['watch', 'Live'], ['players', 'Players'], ['trends', 'Trends'], ['trade', 'Trades']]; // the sandbox: no league (sandbox.js)
+const TABS_BROWSE = [['team', 'My team'], ['watch', 'Live'], ['recap', 'Recap'], ['players', 'Players'], ['trends', 'Trends'], ['trade', 'Trades']]; // the sandbox: no league (sandbox.js)
 // (a roto league has no weekly matchups, so no Recap of one; Awards need every day's lineups: no tab where they aren't read,
 // nor Rosters of a past season)
 const pastTabs = () => { const P = pastSeason(); return P && !hasLineupHistory(P.league) ? TABS_PAST.filter(([k]) => k !== 'awards' && k !== 'rosters') : TABS_PAST; };
@@ -406,7 +406,7 @@ function render() {
   const early = preDraft();
   if (early && ['week', 'dashboard', 'draft', 'standings', 'trade'].includes(ui.tab)) { $('#view').innerHTML = viewPreDraft(early); return; }
   const views = { week: () => withViewedTeam(viewWeek, true), draft: viewDraft, players: viewPlayers, dashboard: () => withViewedTeam(viewDashboard), standings: viewStandings, awards: viewAwardsSoFar, trade: viewTrade, recap: viewRecap, trends: viewTrends };
-  if (state.browse) Object.assign(views, { team: viewSandboxTeam, watch: viewSandboxWatch, trade: viewSandboxTrade }); // the sandbox's own (sandbox.js)
+  if (state.browse) Object.assign(views, { team: viewSandboxTeam, watch: viewSandboxWatch, recap: viewSandboxRecap, trade: viewSandboxTrade }); // the sandbox's own (sandbox.js)
   // keep scroll position of inner lists (e.g. trade picker, performances) across re-renders
   const inner = '.pick-list, .perf-wrap.scroll, .perf-wrap.sb-wrap';
   const scrolls = [...document.querySelectorAll(inner)].map(el => [el.scrollTop, el.scrollLeft]);

@@ -251,12 +251,14 @@ const catNum = (v, c) => (c.pct ? v.toFixed(3).replace(/^0/, '') : fmt(v, Math.a
 // (keys: only these awards, in this order)
 function recapItems(X, view = 'all', keys = null) {
   const team = tid => fxTeamName(tid);
+  // "N. Jokić (his team)"; the sandbox's players on no team: the name alone
+  const who = (p, tid) => (team(tid) ? `${p.name} (${team(tid)})` : p.name);
   const it = (label, html, text, more) => ({ label, html, text, ...more });
   const name = (p, bold) => playerBtn(p.nbaId, p.name, bold ? `<b>${esc(nameShown(p.name, p.nbaId))}</b>` : undefined);
   const unit = isPoints() ? 'FP' : 'VAL';
   const stand = (label, x, perGame, aside) => {
     const parts = fullLine(x.line, perGame), head = perGame ? `${x.line.gp1} G, per game: ` : '';
-    return it(label, '', `${x.p.name} (${team(x.tid)}): ${head}${parts.join(', ')}${aside ? ` (${aside})` : ''}`, { p: x.p, tid: x.tid, stats: `${head}${parts.join(' · ')}`,
+    return it(label, '', `${who(x.p, x.tid)}: ${head}${parts.join(', ')}${aside ? ` (${aside})` : ''}`, { p: x.p, tid: x.tid, stats: `${head}${parts.join(' · ')}`,
       tiles: lineTiles(x.line, perGame), per: perGame ? x.line.gp1 : 0, score: [isPoints() && !perGame ? fmtFp(x.v) : fmtValue(x.v, perGame ? 1 : 2), unit], aside });
   };
   // above or below his season: his value a game, beside his season's a game (the others show the period's whole value)
@@ -266,7 +268,8 @@ function recapItems(X, view = 'all', keys = null) {
   const vsSeason = x => `${x.diff > 0 ? '+' : '−'}${fmtValue(Math.abs(x.diff))} ${x.diff > 0 ? 'over' : 'under'} his ${fmtValue(x.usual)} ${unit} a game this season`;
   const final = g => `${fmtFp(g.sc.me)}–${fmtFp(g.sc.opp)}`;
   const make = {
-    mvp: () => X.mvp && stand('Best period', X.mvp, !isOneGame()),
+    mvp: () => X.mvp && stand(X.week ? 'Best week' : 'Best period', X.mvp, !isOneGame()), // (X.week: the sandbox's, sandbox.js)
+    mine: () => X.mine && stand("My team's best", X.mine, true),
     defense: () => X.defense && stand('Defense of the period', X.defense, false),
     game: () => X.game && stand('Best game', X.game, false),
     brick: () => X.brick && stand('Worst period', X.brick, true),
@@ -293,9 +296,9 @@ function recapItems(X, view = 'all', keys = null) {
     },
     hats: () => {
       if (!X.hats || !X.hats.length) return null;
-      const who = html => X.hats.map(x => (html ? `${name(x.p, true)} <span class="muted">${teamLink(x.tid)}</span>` : `${x.p.name} (${team(x.tid)})`)).join(', ');
+      const list = html => X.hats.map(x => (html ? `${name(x.p, true)}${team(x.tid) ? ` <span class="muted">${teamLink(x.tid)}</span>` : ''}` : who(x.p, x.tid))).join(', ');
       const tail = X.hats.length > 1 ? 'each scored three goals in a game' : `scored ${fmt(lineStat(X.hats[0].line, 'g'), 0)} goals in a game`;
-      return it('Hat trick', `${who(true)} ${tail}`, `${who(false)} ${tail}`, { faces: X.hats.map(x => x.p) });
+      return it('Hat trick', `${list(true)} ${tail}`, `${list(false)} ${tail}`, { faces: X.hats.map(x => x.p) });
     },
     carry: () => {
       if (!X.carry) return null;
@@ -351,11 +354,12 @@ const recapRows = (X, view) => (view === 'players' ? recapPlayerRows(X) : view =
   const pairs = [[lead('mvp'), lead('brick')], [get('game'), get('dud')]].map(pair => ({ pair })).filter(r => r.pair.some(Boolean));
   return [...pairs, ...items.filter(x => !paired.includes(x.key))];
 })(recapItems(X, 'all')));
-// The four after the Best period or the Worst period: [{ p, tid, tip }], the tip "2nd: N. Jokić, his team: 1.8 VAL, 4 G"
+// The four after the Best period or the Worst period (or the sandbox's Best game, X.gameNext): [{ p, tid, tip }], the tip
+// "2nd: N. Jokić, his team: 1.8 VAL, 4 G" (a player on no team: his name alone; a game: its value)
 function recapNext(X, k) {
-  const unit = isPoints() ? 'FP' : 'VAL';
-  return (k === 'mvp' ? X.mvpNext : X.brickNext || []).map((x, i) => ({ p: x.p, tid: x.tid,
-    tip: `${ordinal(i + 2)}: ${x.p.name}, ${fxTeamName(x.tid)}: ${k === 'mvp' ? `${isPoints() ? fmtFp(x.v) : fmtValue(x.v, 1)} ${unit}` : `${fmtValue(x.v / x.line.gp1)} ${unit} a game`}, ${x.line.gp1} G` }));
+  const unit = isPoints() ? 'FP' : 'VAL', game = k === 'game';
+  return ((k === 'mvp' ? X.mvpNext : game ? X.gameNext : X.brickNext) || []).map((x, i) => ({ p: x.p, tid: x.tid,
+    tip: `${ordinal(i + 2)}: ${x.p.name}${fxTeamName(x.tid) ? `, ${fxTeamName(x.tid)}` : ''}: ${k === 'brick' ? `${fmtValue(x.v / x.line.gp1)} ${unit} a game` : `${isPoints() ? fmtFp(x.v) : fmtValue(x.v, game ? 2 : 1)} ${unit}`}${game ? '' : `, ${x.line.gp1} G`}` }));
 }
 function recapPlayerRows(X) {
   const items = recapItems(X, 'players'), get = k => items.find(x => x.key === k) || null;

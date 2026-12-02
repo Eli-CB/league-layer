@@ -381,7 +381,7 @@ async function shareCanvas(H) {
     const isLead = it.pair.some(x => x && x.lead);
     const Ls = it.pair.map(x => x && (x.lead ? leadLay(x) : halfLay(x)));
     const h = isLead ? Math.max(...it.pair.map((x, i) => (x ? leadH(x, Ls[i]) : 0))) : head + Math.max(...Ls.map(L => (L ? L.length : 0))) * 34 + 18;
-    it.pair.forEach((x, i) => x && (x.lead ? lead : half)(x, x0 + i * (hw + gap), y, h, i === 1, Ls[i]));
+    it.pair.forEach((x, i) => x && (x.lead ? lead : half)(x, x0 + i * (hw + gap), y, h, i === 1 && !it.even, Ls[i])); // (even: two bests, the sandbox's)
     return y + h;
   };
   // the best at each position: one card, a column each (his photo, the position in its color, his name and team; no number)
