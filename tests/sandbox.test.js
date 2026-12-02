@@ -415,7 +415,7 @@ test("the sandbox's Recap: a finished week's top players across the sport, My te
   assert.equal(weeks[weeks.length - 1], '2026-10-19');
   let html = a.viewSandboxRecap();
   assert.match(html, /<h2>Recap<\/h2>[\s\S]*data-key="sbRecap"[\s\S]*<option value="2026-10-19" selected>Oct 19 – Oct 25<\/option>[\s\S]*data-action="sb-recap-share" data-week="2026-10-19"/);
-  assert.match(html, /rx-lead[\s\S]*Best week[\s\S]*2nd–5th[\s\S]*rx-lead[\s\S]*Best game[\s\S]*Best at each position/, 'Best week beside Best game, each with the next four, then the positions');
+  assert.ok(!html.includes('Best at each position'), 'no positions card');
   assert.ok(!/Bench regret|Results/.test(html), 'no fantasy teams');
   assert.ok(!html.includes("My team's best"), 'no My team yet');
   // each best beside its worst, all six lead cards with the next four
@@ -429,8 +429,6 @@ test("the sandbox's Recap: a finished week's top players across the sport, My te
   const X = a.sbRecap('2026-10-19'), maxey = X.mvp.p.nbaId;
   assert.equal(X.mvp.line.gp1, 4, 'his games that week, each once');
   assert.ok(X.mvp.v >= Math.max(...X.mvpNext.map(x => x.v)) && new Set([X.game, ...X.gameNext].map(x => x.p.nbaId)).size === 5, 'the next four games are four other players');
-  const pos = X.atPos.map(x => x.x.p.nbaId);
-  assert.ok(pos.length === 5 && new Set(pos).size === 5 && !pos.includes(maxey), 'no one twice at the positions, nor the Best week');
   // one of yours: My team's best, his team in orange
   const other = X.mvpNext[0].p;
   a.actions['sb-add']({ dataset: { id: String(other.nbaId) } });
@@ -448,14 +446,13 @@ test("the sandbox's Recap: a finished week's top players across the sport, My te
   a.sbSetScoring('espn');
   assert.match(a.viewSandboxRecap(), /data-tip="2nd: [^"]+ FP, \d G"/);
   a.sbSetScoring('cats');
-  // hockey: its positions, goalies among them
+  // hockey: its own week, its hat tricks, no positions card
   await a.sbSetSport('nhl');
   await a.loadBoxes();
   const H = a.sbRecap(a.sbRecapWeeks().pop());
   assert.ok(H && H.mvp, 'a hockey week');
-  assert.equal(H.atPos.map(x => x.label).join(), 'Best F,Best D,Best G');
-  assert.ok(a.isGoalie(a.nbaById.get(H.atPos[2].x.p.nbaId)));
-  assert.match(a.viewSandboxRecap(), /Best at each position[\s\S]*pt-F[\s\S]*pt-D[\s\S]*pt-G/);
+  const hockey = a.viewSandboxRecap();
+  assert.ok(/Best week[\s\S]*Hat trick/.test(hockey) && !hockey.includes('Best at each position'));
   const live = a.get('live');
   clearTimeout(live.timer); live.timer = null;
 });

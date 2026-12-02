@@ -172,8 +172,7 @@ const INFO = {
     <ul><li><b>Best week:</b> the most value from a player's games that week, with his per-game line. <b>Worst week:</b> the least a game, over 2 or more games, among regulars (${SPORT.minutes.regular}+ ${SPORT.minutes.words} a game this season).</li>
     <li><b>Best game</b> and <b>Worst game</b> (a regular's), the next four each another player's.</li>
     <li><b>Above</b> and <b>Below his average:</b> furthest over or under his season's value a game (2 or more games that week, 3 or more this season), never the Best or Worst week again.</li>
-    <li><b>My team's best:</b> the best week by one of yours, when the Best week isn't already.</li>
-    <li><b>Best at each position:</b> the best week at each position he's eligible for, no one twice.</li></ul>
+    <li><b>My team's best:</b> the best week by one of yours, when the Best week isn't already.</li></ul>
     <p>Share sends it as a picture, or the text with a link to the site.</p>`],
   storage: ['Saved on this device', `
     <p>To keep requests to Fantrax and ESPN low, the site saves what it fetches in this browser: each league you open (the five most recent, read again from its site now and then: opening the page after half an hour, coming back to it after a few minutes, and around each lineup lock; ↻ Reload any time), each site's player list (and Fantrax's ADP, refreshed daily), and finished weeks' lineups (the 8 most recently used leagues and seasons; a finished week never changes).</p>

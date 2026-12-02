@@ -274,7 +274,7 @@ function viewSandboxWatch() {
 // scores, valued in the scoring picked. The league Recap's player awards kept to the top (the owner's ask, Dec 2026: a
 // generic recap of last week's top players): each best beside its worst, the next four after
 // each: Best / Worst week, Best / Worst game (each game another player's), Above / Below his average; My team's best
-// (when the Best week isn't already one of yours), the best at each position (no one twice, not the Best week), hockey's hat
+// (when the Best week isn't already one of yours), hockey's hat
 // tricks. Drawn and shared with the league Recap's cards and picture (recap.js, share.js). The latest week first.
 const sbRecaps = new Map(); // "sport|monday|scoring|My team" -> the week's recap, or null with no games
 keep('box players sport', () => sbRecaps.clear());
@@ -328,31 +328,20 @@ function sbBuildRecap(mon) {
   const [above, aboveNext] = firstFive(vs.filter(x => x.diff > 0).filter(not(mvp)), x => x.diff);
   const [below, belowNext] = firstFive(vs.filter(x => x.diff < 0).filter(not(brick)), x => -x.diff);
   const mine = mvp.tid ? null : best(weeks.filter(x => x.tid), x => x.v);
-  const posBest = list => {
-    const taken = new Set([mvp]);
-    return (list || []).map(([label, pos]) => {
-      const x = best(weeks.filter(w => !taken.has(w) && (w.p.pos || []).some(q => pos.includes(q))), w => w.v);
-      if (x) taken.add(x);
-      return x && { label, x };
-    }).filter(Boolean);
-  };
   return {
     week: mon, mvp, mvpNext, game, gameNext, brick, brickNext, dud, dudNext, above, aboveNext, below, belowNext, mine,
-    atPos: posBest(SPORT.recapPos), atPosPhone: SPORT.recapPosPhone ? posBest(SPORT.recapPosPhone) : null,
     hats: isHockey() ? single.filter(x => !(x.line.sa || x.line.gs) && lineStat(x.line, 'g') >= 3) : [],
   };
 }
 // Its rows, as the league Recap lays them out (rowsHtml, shareCanvas): each best beside its worst, every one a lead card
 // with the next four (the owner's ask, Dec 2, 2026): Best / Worst week, Best / Worst game, Above / Below his average; then
-// My team's best, the positions' card, any hat tricks
-const SB_RECAP_KEYS = ['mvp', 'brick', 'game', 'dud', 'above', 'below', 'mine', 'atPos', 'hats'];
+// My team's best, any hat tricks (no Best at each position: the owner's ask, Dec 2, 2026)
+const SB_RECAP_KEYS = ['mvp', 'brick', 'game', 'dud', 'above', 'below', 'mine', 'hats'];
 function sbRecapRows(X) {
   const items = recapItems(X, 'players', SB_RECAP_KEYS), get = k => items.find(x => x.key === k) || null;
   const lead = k => { const x = get(k); return x && { ...x, lead: true, next: recapNext(X, k) }; };
   const rows = [['mvp', 'brick'], ['game', 'dud'], ['above', 'below']].map(([a, b]) => ({ pair: [lead(a), lead(b)] })).filter(r => r.pair.some(Boolean));
   if (get('mine')) rows.push(get('mine'));
-  const pos = items.filter(x => x.key === 'atPos'), phone = X.atPosPhone ? recapItems(X, 'players', ['atPosPhone']) : null;
-  if (pos.length) rows.push({ pos, phone: phone && phone.length ? phone : null });
   return [...rows, ...items.filter(x => x.key === 'hats')];
 }
 function viewSandboxRecap() {

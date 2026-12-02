@@ -17,7 +17,7 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
   recap of last week's top players: no league means no lineups, so every game of a finished Monday-to-Sunday week counts, from the box scores, in the scoring picked; "week" in its words,
   not the league Recap's "period". `sbBuildRecap`: each best beside its worst, all lead cards with the next four (the owner's ask, Dec 2, 2026): Best / Worst week, Best / Worst game
   (the next four games each another player's), Above / Below his average (never the Best / Worst week again, compared by player: its rows are copies); the worst are regulars'
-  (season minutes a game, `SPORT.minutes.regular`); then My team's best (only when the Best week isn't yours), the best at each position, hockey's hat tricks. Drawn and shared with the league Recap's pieces: `recapItems`, `recapNext`,
+  (season minutes a game, `SPORT.minutes.regular`); then My team's best (only when the Best week isn't yours), hockey's hat tricks; no Best at each position (the owner's ask, Dec 2, 2026). Drawn and shared with the league Recap's pieces: `recapItems`, `recapNext`,
   `rowsHtml`, `shareCanvas`; a player on no team has no team line. Weeks from `BOX.finals`, newest first, ‹ › and a select, `ui.sbRecapWeek`), Trades (`#trade`: give My team's players, get anyone found by name; `tradeCard` drawn inside `withState` with My team as
   `state.players`; shared with the site's address, no league link). Kept in `state.sandbox` { sport, nba: {roster, watch, scoring, points}, nhl: {...} } (`sandboxClean`
   in core.js; `sbState()` is this sport's), apart from any league. My team is the team id `SB_ME`: `myTeamId()` and `fxTeamName` know it, so `teamLink` draws "My team" in orange. Add / Follow live also on every
