@@ -342,7 +342,7 @@ async function trendsCanvas(L, end, D, anon) {
     });
   };
   let y = K.top({ kicker: `TRENDS · ${trendDirName(D.up).toUpperCase()}`, title: anon || !L ? '' : L.name,
-    sub: `Last ${TREND_GAMES} games against his usual, through ${fmtMonthDay(end)}` });
+    date: `Last ${TREND_GAMES} compared to usual` });
   for (const p of pairs) {
     const h = Math.max(...p.map(cardH));
     p.forEach((S, i) => card(S, x0 + i * (hw + gap), y, h));
