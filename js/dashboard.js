@@ -234,10 +234,9 @@ function dashDayRows(C, A, B) {
   const byStage = list => list.map((p, i) => ({ p, i, s: stage(p) })).sort((a, b) => a.s[0] - b.s[0] || a.s[1] - b.s[1] || a.i - b.i).map(x => x.p);
   const plays = (list, out = false) => byStage(list.filter(p => p && playsOn(p, d) && sits(p) === out));
   // (Bench, Taxi or IR beside Out too: an Out player without it looked like a starter, the owner's ask, Dec 1, 2026; Bench
-  // beside an injury badge is B on phones, or the name read "C. …")
+  // is B on phones, the owner's ask: beside O the name read "C. …")
   const ir = new Set([...(A ? A.ir : []), ...(B ? B.ir : [])]);
-  const bn = p => (p.status !== 'Healthy' ? '<span class="n-full">Bench</span><span class="n-short">B</span>' : 'Bench');
-  const benchTag = p => `<span class="badge bench">${ir.has(p) ? 'IR' : onTaxi(p) ? 'Taxi' : bn(p)}</span>`;
+  const benchTag = p => `<span class="badge bench">${ir.has(p) ? 'IR' : onTaxi(p) ? 'Taxi' : '<span class="n-full">Bench</span><span class="n-short">B</span>'}</span>`;
   const column = S => {
     if (!S) return [];
     const bench = [...S.bench, ...S.ir, ...S.taxi];

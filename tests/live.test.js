@@ -117,7 +117,7 @@ test("performances: today's games from ESPN's box scores, read in the browser as
         assert.ok(left.some(id => stageOf(id) === 0), 'a game on now in this matchup');
         const inIR = (S, p) => S.il.includes(p.id) && !app.onTaxi(p);
         const benchTagged = S => playing(benchOf(S)).filter(p => !inIR(S, p) && !app.onTaxi(p)).length;
-        assert.equal((m.match(/badge bench">(?:<span class="n-full">)?Bench</g) || []).length, benchTagged(side) + benchTagged(opp), "bench players tagged, beside Out too (the owner's ask, Dec 1, 2026)");
+        assert.equal((m.match(/badge bench"><span class="n-full">Bench</g) || []).length, benchTagged(side) + benchTagged(opp), "bench players tagged, beside Out too (the owner's ask, Dec 1, 2026)");
         // badges on the middle side of the name: after it on my side, before it on the opponent's
         const cells = m.split('<div class="mu-p').slice(1).filter(c => c.includes('badge bench'));
         assert.ok(cells.some(c => c.startsWith(' right')) && cells.some(c => !c.startsWith(' right')), 'tagged players on both sides');
@@ -137,7 +137,7 @@ test("performances: today's games from ESPN's box scores, read in the browser as
           try {
             const cell = app.dashMatchupCard().split('class="mu-p').find(c => c.includes(`data-nba="${it.nba}"`));
             assert.match(cell, /badge bench">IR</);
-            assert.doesNotMatch(cell, /badge bench">Bench</);
+            assert.doesNotMatch(cell, /n-full">Bench</);
           } finally { [it.st, raw.inj] = was; }
         }
         const shown = [...m.matchAll(/data-action="player-detail" data-nba="(\d+)"/g)].map(x => +x[1]);
