@@ -208,8 +208,8 @@ test("performances: today's games from ESPN's box scores, read in the browser as
         assert.ok((app.dashMatchupCard().match(/class="mu-row bench"/g) || []).length >= bench, 'the bench, on request');
         assert.deepEqual(scores(m), halves(wk), 'the period so far');
         assert.equal((m.match(/class="mu-lead"/g) || []).length, wk.me + wk.opp, "each category led this week is marked");
-        assert.match(m, /<span class="mu-gl"[^>]*><span class="pos-good">\d+<\/span>\/<span class="pos-bad">\d+<\/span>\/<span>\d+<\/span><\/span>/, 'played/missed/left');
-        assert.match(m, /<span class="mu-gl"[^>]*><span>\d+<\/span>\/<span class="pos-bad">\d+<\/span>\/<span class="pos-good">\d+<\/span><\/span>/, "the opponent's mirrored");
+        assert.match(m, /<span class="mu-gl"[^>]*><span class="pos-good">\d+<\/span><i class="mu-gl-dot">·<\/i><span class="pos-bad">\d+<\/span><i class="mu-gl-dot">·<\/i><span>\d+<\/span><\/span>/, 'played/missed/left');
+        assert.match(m, /<span class="mu-gl"[^>]*><span>\d+<\/span><i class="mu-gl-dot">·<\/i><span class="pos-bad">\d+<\/span><i class="mu-gl-dot">·<\/i><span class="pos-good">\d+<\/span><\/span>/, "the opponent's mirrored");
       } finally { app.state.fxTeam = wasTeam; app.ui.dashBench = false; app.ui.dashRange = null; }
     });
     // last night's games picked: no more updates, on the Dashboard or in Performances (Players)
