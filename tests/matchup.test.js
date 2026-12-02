@@ -26,10 +26,11 @@ test("Live: a starter's game his team finished without him is a red missed game 
   assert.match(soon, /<span class="muted">0<\/span><span class="pc-out">1<\/span><\/span>/);
   assert.match(soon, /1 to come for starters marked Out/);
   assert.ok(!/pc-out/.test(app.dashPaceChips({ starters: [{ ...out, status: '' }] }, { all: [next] })), 'not Out: in to come');
-  // his own line, This period: played/missed/left, bold green/red/black; an Out player's games to come counted (he may be back)
+  // his own line, This period: played/missed/left, green/red/black; an Out player's games to come counted (he may be back)
   const C = { D: { all: [d, next] }, dates: [d], range: 'week', today: '2026-10-26' };
   const cell = app.dashCell(C, out, false, true);
-  assert.match(cell, /<span class="pos-good">0<\/span>\/<span class="pos-bad">1<\/span>\/<span>1<\/span><\/b>/);
+  assert.match(cell, /<span class="pos-good">0<\/span>\/<span class="pos-bad">1<\/span>\/<span>1<\/span><\/span>/);
+  assert.match(app.dashCell(C, out, true, true), /<span>1<\/span>\/<span class="pos-bad">1<\/span>\/<span class="pos-good">0<\/span><\/span>/, "the opponent's mirrored");
   assert.match(cell, /0 played, 1 missed \(out or didn't play\), 1 left/, 'which is which, in its tip');
 });
 
