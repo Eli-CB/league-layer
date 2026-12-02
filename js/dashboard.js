@@ -126,7 +126,7 @@ function dashSide(tid, dates, range, D) {
   // (48 a game to come, what's left of each game on now)
 function dashPace(S, D) {
   const one = isOneGame(), today = todayIso();
-  const n = { played: 0, now: 0, left: 0, min: 0 };
+  const n = { played: 0, now: 0, left: 0, min: 0, missed: 0 };
   // one-game leagues: starters, not games: with a game in, on now, still to play their first
   if (one) {
     for (const p of S.starters) {
@@ -141,7 +141,8 @@ function dashPace(S, D) {
     if (!playsOn(p, d)) continue;
     const g = d === today ? liveGame(p, d) : null, line = lineOn(p, d);
     if (g && g.state === 'in') { if (line || (p.status !== 'Out' && startChance(p, d))) { n.now++; n.min += gameMinLeft(g); } continue; }
-    if (d < today || gameFinal(p, d) || (g && g.state === 'post')) { if (line) n.played++; continue; }
+    // missed: his team's game is over (its box score in) and he has no line in it: out, or a DNP
+    if (d < today || gameFinal(p, d) || (g && g.state === 'post')) { if (line) n.played++; else if (gameFinal(p, d) || (g && g.state === 'post')) n.missed++; continue; }
     if (p.status !== 'Out') { const c = startChance(p, d); n.left += c; n.min += c * SPORT.game.minutes; } // (a goalie by his chance of starting)
   }
   n.min = Math.round(n.min);
@@ -169,7 +170,7 @@ const ICON_CLOCK = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden=
 function dashPaceChips(S, D) {
   const n = dashPace(S, D), one = isOneGame();
   return `<div class="mu-pace">
-    <span class="mu-pc" title="${one ? `Starters with a game in: ${n.played}, playing their first now: ${n.now}, yet to play: ${n.left}` : `Starter games this period: ${n.played} played, ${n.now} on now, ${n.left} to come`}">${ICON_GAMES}<b>${n.played}</b><span class="${n.now ? 'pos-good' : ''}">${n.now}</span><span class="muted">${n.left}</span></span>
+    <span class="mu-pc" title="${one ? `Starters with a game in: ${n.played}, playing their first now: ${n.now}, yet to play: ${n.left}` : `Starter games this period: ${n.played} played, ${n.now} on now, ${n.left} to come${n.missed ? `, ${n.missed} missed (out or didn't play)` : ''}`}">${ICON_GAMES}<b>${n.played}</b><span class="${n.now ? 'pos-good' : ''}">${n.now}</span><span class="muted">${n.left}</span>${n.missed ? `<span class="pos-bad">${n.missed}</span>` : ''}</span>
     ${one ? '' : `<span class="mu-pc" title="Game minutes left for your starters this period: ${SPORT.game.minutes} a game to come, less what's been played of games on now">${ICON_CLOCK}<b>${n.min}</b></span>`}
   </div>`;
 }

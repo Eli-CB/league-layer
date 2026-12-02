@@ -3,6 +3,22 @@ const { test, assert, sharedApp, readFixture, CATS9, ESPN, useTeam, between, onD
 let app;
 test.before(async () => { app = await sharedApp(); });
 
+test("Live: a starter's game his team finished without him is a red missed game in the games chip, not left out", async () => {
+  await app.loadBoxes();
+  await app.useLeague(CATS9);
+  const box = app.get('BOX'), k = [...box.finals].find(x => x.startsWith('2026-10-24 '));
+  const [d, team] = k.split(' ');
+  const out = { name: 'Out Guy', team, nbaId: 'no-such-id', status: 'Out' };
+  const n = JSON.parse(JSON.stringify(app.dashPace({ starters: [out] }, { all: [d] })));
+  assert.equal(n.missed, 1);
+  assert.equal(n.played, 0);
+  const chip = app.dashPaceChips({ starters: [out] }, { all: [d] });
+  assert.match(chip, /<span class="pos-bad">1<\/span>/);
+  assert.match(chip, /1 missed/);
+  // a game not yet known to be over isn't missed
+  assert.ok(!/pos-bad/.test(app.dashPaceChips({ starters: [out] }, { all: ['2099-01-01'] })));
+});
+
 test("a points league's shooting is one bubble a pair (10/19 FG, not FGM and FGA apart); category leagues' too", async () => {
   const line = { min: 34, pts: 27, reb: 8, tpm: 3, tpa: 7, fgm: 10, fga: 19, ftm: 4, fta: 5, gp1: 1 };
   const text = html => ` ${html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()} `;
