@@ -209,14 +209,16 @@ async function sharePad(tall = 5000) {
   };
   const inner = W - C.pad * 2;
   // the top: what it is (an orange tab) with the league's name small beside it (no big title: the league's members know
-  // which it is, the owner's ask, Nov 30, 2026), when (if said); the y below it
+  // which it is, the owner's ask, Nov 30, 2026) and any date on the right of that row, when (if said); the y below it
   const top = H => {
     let y = C.pad + 8;
     font(22, 700, 2.5);
     const kw = ctx.measureText(H.kicker).width + 40;
     round(C.pad, y, kw, 48, 24, C.accent);
     text(H.kicker, C.pad + 20, y + 13, '#16181d');
-    if (H.title) { font(26, 600); text(fitText(ctx, H.title, inner - kw - 20), C.pad + kw + 20, y + 11, C.soft); }
+    font(26, 500); const dw = H.date ? ctx.measureText(H.date).width + 24 : 0;
+    if (H.date) text(H.date, W - C.pad, y + 11, C.muted, 'right');
+    if (H.title) { font(26, 600); text(fitText(ctx, H.title, inner - kw - 20 - dw), C.pad + kw + 20, y + 11, C.soft); }
     y += 48 + 30;
     if (!H.sub) return y + 14;
     font(30, 500); text(H.sub, C.pad, y, C.muted);
