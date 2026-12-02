@@ -140,6 +140,8 @@ const actions = {
     if (el.dataset.card) showTrendCard();
   },
   // a list's heading: its card, every player in it game by game (recap.js), whose players as that list's
+  // the Trends tab as a picture, or its text and link (trends.js)
+  async 'trends-share'(el) { const S = trendsShare(fxLeague()); if (S) await shareWith(el, S); },
   'trend-cat'(el) {
     ui.trendCard = { key: el.dataset.key, whose: el.dataset.whose || 'all', n: TREND_CARD };
     ui.trendSort = trendSortStart();
@@ -903,6 +905,7 @@ async function openSharedLink() {
   const n = +(q.get('period') || q.get('week'));
   if (n) ui.recapWeek = n;
   if (q.get('view')) ui.recapView = recapView(q.get('view'))[0]; // (a recap's Players or Fantasy teams view)
+  if (q.get('trend')) ui.trendDir = q.get('trend') === 'down' ? 'down' : 'up'; // (Trends shared: Heating up or Cooling off)
   const ids = k => (q.get(k) || '').split(',').filter(Boolean);
   if (q.get('from') && q.get('to')) { ui.tradeLink = { from: q.get('from'), to: q.get('to'), give: ids('give'), get: ids('get'), givePicks: ids('givepicks'), getPicks: ids('getpicks') }; ui.tradeSeen = null; }
   ui.afterPick = location.hash || '#recap';

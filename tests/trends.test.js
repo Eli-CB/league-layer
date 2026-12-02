@@ -44,6 +44,8 @@ test("Trends: last 5 games against the usual one, per category, with the reason 
       assert.ok(list.includes(`data-nba="${hot.id}"`), 'the one heating up, by value');
       assert.ok(!all.includes('data-whose="rostered"') && !all.includes('data-whose="waivers"'), 'no Rostered or Waivers lists');
       assert.ok(section(all, 'Points').includes(`data-nba="${hot.id}"`), 'the categories as in a league');
+      const SB = await onDay('2026-10-26', () => app.trendsShare(null));
+      assert.ok(!SB.canHide && SB.text.startsWith('Trends: Heating up') && SB.text.includes('All players (VAL a game)') && !SB.url.includes('league='), "the sandbox's: the site's address");
       // the sandbox with him on My team: My team's list has him, everyone else's doesn't, and he's marked as yours
       const wasRoster = app.sbState().roster;
       app.sbState().roster = [hot.id];
@@ -68,6 +70,13 @@ test("Trends: last 5 games against the usual one, per category, with the reason 
     // a value's move keeps its "+" on Trends, as every list's change does (the owner's call, Nov 23, 2026), though VAL has none elsewhere
     const moves = [...tab.matchAll(/class="tr-num"[^>]*><b>[^<]*<\/b><div class="small pos-good">([^<]*)</g)].map(m => m[1]);
     assert.ok(moves.length && moves.every(m => /^\+\d\.\d\d$/.test(m)), moves.join());
+    // Share: the picture (names can be hidden), or the text and a link that opens Trends this way
+    assert.ok(tab.includes('data-action="trends-share"'), 'a Share button');
+    const S = app.trendsShare(L);
+    assert.ok(S.canHide && S.url.endsWith(`?league=${L.id}&trend=up#trends`) && S.file.endsWith('-trends-up.png') && S.anonFile === 'trends-up.png');
+    assert.ok(S.text.startsWith(`${L.name} · Trends: Heating up (last 5 games`), S.text);
+    assert.match(S.text, /\n\nPoints\n1\. [^\n]*: 12\.0 vs 6\.0, \+100%/, 'each category, its number now, usual and change');
+    assert.match(S.text, /\n\n(Rostered|Waivers) \(VAL a game\)\n1\. /, 'the value lists, by value a game');
     ui.tab = 'recap';
     app.viewRecap();
     await new Promise(r => setTimeout(r, 20));

@@ -129,48 +129,59 @@ const trendValueStat = () => ({ key: 'value', label: isPoints() ? 'Fantasy point
 // A list's heading: the button that opens its card (trend-cat; a value list also says whose players it's of)
 const trendOpen = (key, label, whose = '') => `<button type="button" class="tr-open" data-action="trend-cat" data-key="${key}"${whose ? ` data-whose="${whose}"` : ''} title="Every player in this list, game by game">${esc(label)}<span class="tr-chev" aria-hidden="true">›</span></button>`;
 
+// Each list's top players, as the tab shows them and the share draws them: cats [{ st, top }] in the stats' order; values
+// [{ st, title, whose, top }]: a league's Rostered and Waivers, the sandbox's My team and Everyone else (All players
+// while My team is empty)
+function trendTops(L, end) {
+  const K = trendKit(L, end), { up, stats, players } = K, G = K.groups, VS = trendValueStat();
+  const cats = stats.map(st => ({ st, top: players.filter(row => K.takes(st, row)).sort((a, b) => (up ? b.stats[st.key].move - a.stats[st.key].move : a.stats[st.key].move - b.stats[st.key].move)).slice(0, TREND_TOP) }))
+    .filter(c => c.top.length);
+  // By what a player's games are worth (categories won, or fantasy points, a game): the rostered players who moved most
+  // either way, and the same for the ones a league can still have (no fantasy team)
+  const byValue = (list, n) => list.filter(row => K.takes(VS, row)).sort((a, b) => (up ? b.gain - a.gain : a.gain - b.gain)).slice(0, n);
+  const values = [['Rostered', 'rostered', L ? byValue(players.filter(G.rostered), TREND_TOP) : []], ['Waivers', 'waivers', L ? byValue(players.filter(G.waivers), TREND_WAIVERS) : []],
+    ['My team', 'mine', L ? [] : byValue(players.filter(G.mine), TREND_TOP)], // (the sandbox: My team's, then everyone else's; one list while My team is empty)
+    [K.owner.size ? 'Everyone else' : 'All players', K.owner.size ? 'others' : 'all', L ? [] : byValue(players.filter(G.others), TREND_TOP)]]
+    .map(([title, whose, top]) => ({ st: VS, title, whose, top })).filter(v => v.top.length);
+  return { K, up, cats, values };
+}
+
+// A list's number (a percentage, or one decimal) and its change: "+35%", a shooting list's "+1.2 makes"; a value list's
+// (trendValueNums) its value a game and the change in it, its "+" kept (the owner's ask, Nov 23, 2026: VAL has none elsewhere)
+const trendFmt = st => (st.pct ? v => fmtPct(v) : v => fmt(v, 1));
+const trendChange = (st, x) => (st.pct ? `${x.move > 0 ? '+' : '−'}${fmt(Math.abs(x.move), 1)} makes`
+  : x.was > 0 ? `${x.move > 0 ? '+' : '−'}${Math.round(Math.abs(x.move) / x.was * 100)}%` : `${x.move > 0 ? '+' : '−'}${fmt(Math.abs(x.move), 1)}`);
+const trendValueNums = row => [fmtValue(row.valueNow), isPoints() ? fmtValue(row.gain) : signed(row.gain, 2)];
+
 // Through a day (end), for a league's teams, or everyone in the sandbox (L null: My team, then everyone else)
 function trendsCard(L, end) {
   if (!BOX || isFootball()) return '';
-  const K = trendKit(L, end), { up, stats, players } = K;
-  const fmtOf = st => (st.pct ? v => fmtPct(v) : v => fmt(v, 1));
-  const change = (st, x) => (st.pct ? `${x.move > 0 ? '+' : '−'}${fmt(Math.abs(x.move), 1)} makes`
-    : x.was > 0 ? `${x.move > 0 ? '+' : '−'}${Math.round(Math.abs(x.move) / x.was * 100)}%` : `${x.move > 0 ? '+' : '−'}${fmt(Math.abs(x.move), 1)}`);
+  const T = trendTops(L, end), { K, up } = T;
+  const fmtOf = trendFmt, change = trendChange;
   // (mine: a list of only My team's players, which needn't say so on each)
   const rowHtml = (row, i, num, note, mine) => `<li class="tr-row"><span class="tr-rank">${i + 1}</span>${headshot({ nbaId: row.id, name: row.raw.name }, 28)}
       <div class="tr-main"><div class="tr-name">${playerBtn(row.id, row.raw.name)} <span class="muted small">${teamBtn(row.raw.team)}</span></div>
       <div class="tr-meta">${[!mine && K.whose(row.raw), note].filter(Boolean).join(' · ')}</div></div>${num}</li>`;
 
-  const lists = stats.map(st => {
+  const lists = T.cats.map(({ st, top }) => {
     const fm = fmtOf(st);
-    const top = players.filter(row => K.takes(st, row)).sort((a, b) => (up ? b.stats[st.key].move - a.stats[st.key].move : a.stats[st.key].move - b.stats[st.key].move)).slice(0, TREND_TOP);
-    if (!top.length) return '';
     const rows = top.map((row, i) => {
       const x = row.stats[st.key];
       const num = `<div class="tr-num"><b>${fm(x.now)}</b> <span class="muted">vs ${fm(x.was)}</span><div class="small ${up ? 'pos-good' : 'pos-bad'}">${change(st, x)}</div></div>`;
       return rowHtml(row, i, num, K.why(row, st));
     }).join('');
     return `<section class="tr-cat"><h3 class="sub">${trendOpen(st.key, st.label)}</h3><ol class="tr-list">${rows}</ol></section>`;
-  }).filter(Boolean);
+  });
 
-  // By what a player's games are worth (categories won, or fantasy points, a game): the rostered players who moved most
-  // either way, and the same for the ones a league can still have (no fantasy team). Value is the column's label, said once.
-  const VAL = isPoints() ? 'FP' : 'VAL', VS = trendValueStat(), G = K.groups;
-  const byValue = (list, n) => list.filter(row => K.takes(VS, row)).sort((a, b) => (up ? b.gain - a.gain : a.gain - b.gain)).slice(0, n);
-  const rostered = L ? byValue(players.filter(G.rostered), TREND_TOP) : [];
-  const waivers = L ? byValue(players.filter(G.waivers), TREND_WAIVERS) : [];
-  // (the sandbox: My team's, then everyone else's; one list while My team is empty)
-  const mineList = L ? [] : byValue(players.filter(G.mine), TREND_TOP);
-  const everyone = L ? [] : byValue(players.filter(G.others), TREND_TOP);
+  // The value lists (trendTops). Value is the column's label, said once.
+  const VAL = isPoints() ? 'FP' : 'VAL', VS = trendValueStat();
   const valueRows = (list, mine) => list.map((row, i) => {
     // his value a game now, and the change under it (from his usual game: the (i) and the hover say so); the change keeps
     // its "+" here, as every Trends list's does (the owner's ask, Nov 23, 2026: VAL has none elsewhere)
-    const num = `<div class="tr-num" title="${esc(`${VAL} a game: ${fmtValue(row.valueNow)} in his last ${TREND_GAMES}, ${fmtValue(row.valueWas)} usually`)}"><b>${fmtValue(row.valueNow)}</b><div class="small ${up ? 'pos-good' : 'pos-bad'}">${isPoints() ? fmtValue(row.gain) : signed(row.gain, 2)}</div></div>`;
+    const num = `<div class="tr-num" title="${esc(`${VAL} a game: ${fmtValue(row.valueNow)} in his last ${TREND_GAMES}, ${fmtValue(row.valueWas)} usually`)}"><b>${trendValueNums(row)[0]}</b><div class="small ${up ? 'pos-good' : 'pos-bad'}">${trendValueNums(row)[1]}</div></div>`;
     return rowHtml(row, i, num, K.why(row, VS), mine);
   }).join('');
-  const valueList = (title, whose, list) => (list.length ? `<section class="tr-cat"><h3 class="sub tr-head">${trendOpen('value', title, whose)}<span class="tr-col">${VAL}</span></h3><ol class="tr-list">${valueRows(list, whose === 'mine')}</ol></section>` : '');
-  const valueLists = [valueList('Rostered', 'rostered', rostered), valueList('Waivers', 'waivers', waivers), valueList('My team', 'mine', mineList),
-    K.owner.size ? valueList('Everyone else', 'others', everyone) : valueList('All players', 'all', everyone)].filter(Boolean);
+  const valueLists = T.values.map(({ title, whose, top }) => `<section class="tr-cat"><h3 class="sub tr-head">${trendOpen('value', title, whose)}<span class="tr-col">${VAL}</span></h3><ol class="tr-list">${valueRows(top, whose === 'mine')}</ol></section>`);
 
   const seg = segBtns('Trending', 'trend-dir', 'dir', [['up', 'Heating up'], ['down', 'Cooling off']], up ? 'up' : 'down');
   const body = lists.length || valueLists.length
@@ -178,7 +189,7 @@ function trendsCard(L, end) {
        <div class="tr-grid">${lists.join('')}</div>`
     : `<p class="muted small" style="margin:0">Not enough games yet: a trend compares a player's last ${TREND_GAMES} games with at least ${TREND_BEFORE} before them.</p>`;
   return `<div class="card trends">
-    <div class="card-head"><h2>Trends ${infoBtn('trends')}</h2>${seg}</div>
+    <div class="card-head"><h2>Trends ${infoBtn('trends')}</h2><span class="tr-head-end">${seg}${lists.length || valueLists.length ? shareBtn('trends-share') : ''}</span></div>
     ${body}
   </div>`;
 }
@@ -275,6 +286,85 @@ function showTrendCard(keep) {
   body.scrollTop = top;
   const w = wrap();
   if (w) w.scrollLeft = left;
+}
+
+// ----- Share: the tab as a picture and as text (shareWith, share.js) -----
+// The direction on screen: each value list's top 5 (a league's Rostered and Waivers, the sandbox's own), then each
+// category's top TREND_SHARE (Minutes first, as the tab), every row his number now and the change. A league's picture can
+// leave out its names (Team names: Hide, as the Recap's Players view), the sandbox's has none to hide.
+const TREND_SHARE = 3;
+// a note or a team's name as plain text (the tab's are HTML: teammateOut's names escaped)
+const unHtml = h => String(h || '').replace(/<[^>]*>/g, '').replace(/&(amp|lt|gt|quot|#39);/g, (m, k) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" })[k]);
+// The lists as sections: { title, unit, whose, rows: [{ row, name, team, owner, now, was, change, note }] }
+function trendSections(L, end) {
+  const T = trendTops(L, end), { K, up } = T;
+  // whose he is, but where the list already says it (Waivers: nobody's; My team: yours)
+  const ownerOf = (row, whose) => { const tid = K.owner.get(row.id); return whose === 'waivers' || whose === 'mine' || !tid ? '' : fxTeamName(tid); };
+  const one = (row, st, whose, now, was, change) => ({ row, name: row.raw.name, team: row.raw.team || '', owner: ownerOf(row, whose), now, was, change, note: unHtml(K.why(row, st, 1)) });
+  const values = T.values.map(({ st, title, whose, top }) => ({ title, whose, unit: isPoints() ? 'FP' : 'VAL', rows: top.map(row => { const [now, change] = trendValueNums(row); return one(row, st, whose, now, '', change); }) }));
+  const cats = T.cats.map(({ st, top }) => ({ title: st.label, whose: 'all', unit: '', rows: top.slice(0, TREND_SHARE).map(row => {
+    const x = row.stats[st.key], fm = trendFmt(st);
+    return one(row, st, 'all', fm(x.now), fm(x.was), trendChange(st, x));
+  }) }));
+  return { up, sections: [...values, ...cats] };
+}
+const trendDirName = up => (up ? 'Heating up' : 'Cooling off');
+function trendsText(L, end, D) {
+  const head = `${L ? `${L.name} · ` : ''}Trends: ${trendDirName(D.up)} (last ${TREND_GAMES} games against his usual, through ${fmtMonthDay(end)})`;
+  const row = (r, i) => `${i + 1}. ${r.name}${r.owner ? ` (${r.owner})` : ''}: ${r.now}${r.was ? ` vs ${r.was}` : ''}, ${r.change}`;
+  return [head, ...D.sections.map(S => [`${S.title}${S.unit ? ` (${S.unit} a game)` : ''}`, ...S.rows.map(row)].join('\n'))].join('\n\n');
+}
+// The picture: the sections two to a row, each a card of its players (his rank, round photo, name with one initial, his
+// NBA team and whose he is or why he moved, his number now and the change, green or red)
+async function trendsCanvas(L, end, D, anon) {
+  const RH = 84, HEAD = 76, gap = 22, cardH = S => HEAD + S.rows.length * RH + 18;
+  const pairs = [];
+  for (let i = 0; i < D.sections.length; i += 2) pairs.push(D.sections.slice(i, i + 2));
+  const K = await sharePad(700 + sum(pairs.map(p => Math.max(...p.map(cardH)) + gap)));
+  const { C, inner, ctx, font, text, round, photo } = K, x0 = C.pad, hw = (inner - gap) / 2;
+  await K.prep(D.sections.flatMap(S => S.rows.map(r => ({ nbaId: r.row.id, name: r.name }))), false);
+  const card = (S, x, y, h) => {
+    round(x, y, hw, h, 28, C.card);
+    font(22, 700, 2); text(fitText(ctx, S.title.toUpperCase(), hw - 120), x + 28, y + 30, C.accent);
+    if (S.unit) { font(20, 600, 1); text(S.unit, x + hw - 28, y + 32, C.muted, 'right'); }
+    S.rows.forEach((r, i) => {
+      const ry = y + HEAD + i * RH, numW = 120, tx = x + 108, tw = x + hw - 28 - numW - 12 - tx;
+      font(22, 700); text(String(i + 1), x + 36, ry + 18, C.muted, 'center');
+      photo({ nbaId: r.row.id, name: r.name }, x + 52, ry + 4, 52);
+      // (a long name smaller before it's cut: "V. Wembanyama")
+      const nm = shortName(r.name);
+      font(26, 700, -0.3); const small = ctx.measureText(nm).width > tw;
+      if (small) font(21, 700, -0.3);
+      text(fitText(ctx, nm, tw), tx, ry + (small ? 7 : 4), C.text);
+      font(19, 500); text(fitText(ctx, [r.team, anon ? '' : r.owner, r.note].filter(Boolean).join(' · '), tw), tx, ry + 38, C.muted);
+      font(28, 700); text(r.now, x + hw - 28, ry + 2, C.text, 'right');
+      font(20, 700); text(r.change, x + hw - 28, ry + 38, D.up ? C.good : C.bad, 'right');
+    });
+  };
+  let y = K.top({ kicker: `TRENDS · ${trendDirName(D.up).toUpperCase()}`, title: anon || !L ? '' : L.name,
+    sub: `Last ${TREND_GAMES} games against his usual, through ${fmtMonthDay(end)}` });
+  for (const p of pairs) {
+    const h = Math.max(...p.map(cardH));
+    p.forEach((S, i) => card(S, x0 + i * (hw + gap), y, h));
+    y += h + gap;
+  }
+  return K.done(y - gap);
+}
+// The Share button's (L null: the sandbox's, with the site's address)
+function trendsShare(L) {
+  const end = trendEnd();
+  if (!end || !BOX || isFootball()) return null;
+  const D = trendSections(L, end);
+  if (!D.sections.length) return null;
+  const dir = D.up ? 'up' : 'down', title = `Trends: ${trendDirName(D.up)}`;
+  const slug = L ? L.name.replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'league' : SPORT.key;
+  const file = `${slug}-trends-${dir}.png`, anonFile = `trends-${dir}.png`;
+  return {
+    title, name: `${L ? L.name : 'League Layer'} · ${title}`, what: 'Trends', link: L ? 'Trends' : 'Find your own on League Layer',
+    text: trendsText(L, end, D), file, anonFile, alt: `${title}${L ? ` in ${L.name}` : ''}, through ${fmtMonthDay(end)}`,
+    url: L ? `${location.origin}${location.pathname}?league=${encodeURIComponent(L.id)}&trend=${dir}#trends` : `${location.origin}${location.pathname}`,
+    draw: anon => trendsCanvas(L, end, D, anon), canHide: !!L, // (a league's: its name and teams' names left out on Hide)
+  };
 }
 
 // The Trends tab: every player's last games through the latest day the saved box scores have. In a league, its teams and

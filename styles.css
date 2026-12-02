@@ -242,6 +242,7 @@ body:has(#view > .boot, #view > .card:only-child > .loading) .site-foot { visibi
 /* side-by-side cards line up: grids space them with gap instead */
 .trade-grid > .card + .card, .awards > .card + .card { margin-top: 0; }
 .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+.tr-head-end { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } /* Trends: Heating up / Cooling off, then Share */
 
 .grid { display: grid; gap: 16px; }
 

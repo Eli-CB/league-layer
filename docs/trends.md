@@ -10,3 +10,7 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
   `trendCardHtml`/`showTrendCard`, in the player card's dialog; `trendKit` is what the tab and the card share): everyone the list takes, 25 at a time, each one's last 5 games
   one by one (green above his usual, red below), Avg / Usual / Season / MIN / Change, sortable (`ui.trendSort`), direction and whose (All / Rostered / Waivers; the
   sandbox's My team / Everyone else) picked in it (`ui.trendCard`). The full-draw test never reaches it (the fixtures' season is too young for a trend): its own test checks names
+- Share (the owner's ask, Dec 2, 2026: `trends-share`, `trendsShare`/`trendsCanvas`/`trendsText` in trends.js, `shareWith` in share.js): the direction on screen as a 1080 px picture,
+  the value lists' top 5 then each category's top 3 (`TREND_SHARE`), two cards to a row, each row his number now and the change (green or red), his NBA team and whose he is
+  or the top reason (`trendSections`, from the same `trendTops` the tab draws). A league's can Hide its names (`canHide`), its link `?league=<id>&trend=up|down#trends`
+  (`openSharedLink` reads `trend`); the sandbox's has the site's address. The (i) says it. Checked headless (Dec 2, 2026), long names drawn smaller before they're cut.
