@@ -279,7 +279,7 @@ function tradeShare(L, T) {
 }
 
 // The picture: each side in a card (what it gets: each player on his team's colors with his positions, games missed and
-// average game; its draft picks), a swap mark between them, then (both sides with players) the comparison, a gauge a row
+// average game; its draft picks), a swap mark between them, then (both sides with players) the comparison, a margin bar a row
 async function tradeCanvas(L, M) {
   const n = M.A.players.length + M.B.players.length, picks = M.A.picks.length + M.B.picks.length, compare = !!(M.A.players.length && M.B.players.length);
   const K = await sharePad(Math.max(4000, 1400 + n * 300 + picks * 160 + M.rows.length * 100)), { C, W, inner, ctx, font, text, round, panel, lay, drawLay, meta } = K;
@@ -340,42 +340,39 @@ async function tradeCanvas(L, M) {
   }
 
   if (compare) {
-    // the comparison, the team names over it, then a gauge a row, three across (no heading and no notes under it: the
-    // owner's ask, Dec 2, 2026)
+    // the comparison (no heading and no notes under it: the owner's ask, Dec 2, 2026): the team names over it, then a row
+    // a stat, each side's number at its edge (the better one orange) and one bar from a mark in the middle toward the
+    // better side, as long as they're apart (1 − the smaller / the bigger; a set length where that can't be said, a number
+    // below zero), none when even (margin bars: the owner's pick over two bars a row and over gauges)
     y += 36;
-    const cols = 3, gap = 20, span = right - x0, tw = (span - gap * (cols - 1)) / cols, th = M.rows.some(r => r.va || r.vb) ? 252 : 224;
-    const nr = Math.ceil(M.rows.length / cols), h = 30 + 54 + nr * th + (nr - 1) * gap + 32;
+    const cx = W / 2, half = cx - (x0 + 150), rowH = r => (r.va || r.vb ? 100 : 80);
+    const h = 30 + 54 + sum(M.rows.map(rowH)) + 16;
     round(C.pad, y, inner, h, 28, C.card);
+    let ty = y + 30;
     font(26, 700);
-    text(fitText(ctx, M.A.name, span / 2 - 24), x0, y + 30, C.text);
-    text(fitText(ctx, M.B.name, span / 2 - 24), right, y + 30, C.text, 'right');
-    // (a number shrunk to fit its half, never cut)
+    text(fitText(ctx, M.A.name, cx - x0 - 24), x0, ty, C.text);
+    text(fitText(ctx, M.B.name, right - cx - 24), right, ty, C.text, 'right');
+    ty += 54;
+    // (a number shrunk to fit beside the bar, never cut)
     const fit = (t, px, weight, max) => { for (font(px, weight); px > 16 && ctx.measureText(t).width > max;) font(--px, weight); };
-    // A gauge: the first side's number on the left, the second's on the right, the better one orange, and a needle leaning
-    // toward it as far as they're apart (1 − the smaller / the bigger; a set lean where that can't be said, a number below zero)
-    const gauge = (r, x, gy) => {
-      round(x, gy, tw, th, 20, C.card2);
-      const R = 84, gcx = x + tw / 2, gcy = gy + 30 + R, up = 1.5 * Math.PI;
-      const mag = r.a != null && r.b != null && r.a >= 0 && r.b >= 0 && Math.max(r.a, r.b) > 0 ? 1 - Math.min(r.a, r.b) / Math.max(r.a, r.b) : 0.3;
-      const ang = up - r.lead * Math.max(0.06, mag) * 0.46 * Math.PI;
-      ctx.lineCap = 'round'; ctx.lineWidth = 16;
-      ctx.strokeStyle = 'rgba(255,255,255,0.07)'; ctx.beginPath(); ctx.arc(gcx, gcy, R, Math.PI, 2 * Math.PI); ctx.stroke();
-      if (r.lead) { ctx.strokeStyle = C.accent; ctx.beginPath(); ctx.arc(gcx, gcy, R, Math.min(up, ang), Math.max(up, ang)); ctx.stroke(); }
-      ctx.fillStyle = C.muted; ctx.fillRect(gcx - 1.5, gcy - R - 22, 3, 10); // (even: straight up)
-      ctx.lineWidth = 6; ctx.strokeStyle = C.text; ctx.beginPath();
-      ctx.moveTo(gcx, gcy); ctx.lineTo(gcx + Math.cos(ang) * (R - 26), gcy + Math.sin(ang) * (R - 26)); ctx.stroke();
-      ctx.fillStyle = C.text; ctx.beginPath(); ctx.arc(gcx, gcy, 10, 0, Math.PI * 2); ctx.fill();
-      font(19, 700, 1.5); text(fitText(ctx, r.label.toUpperCase(), tw - 24), gcx, gcy + 22, C.muted, 'center');
+    for (const r of M.rows) {
+      const rh = rowH(r), by = ty + 46;
+      ctx.fillStyle = C.line; ctx.fillRect(x0, ty, right - x0, 2);
+      font(19, 700, 1.5); text(fitText(ctx, r.label.toUpperCase(), half), cx, ty + 16, C.muted, 'center');
+      round(cx - half, by, half * 2, 12, 6, 'rgba(255,255,255,0.06)');
+      if (r.lead) {
+        const mag = r.a != null && r.b != null && r.a >= 0 && r.b >= 0 && Math.max(r.a, r.b) > 0 ? 1 - Math.min(r.a, r.b) / Math.max(r.a, r.b) : 0.3;
+        const len = Math.max(12, half * Math.max(0.06, mag));
+        round(r.lead > 0 ? cx - len : cx, by, len, 12, 6, C.accent);
+      }
+      ctx.fillStyle = C.muted; ctx.fillRect(cx - 1.5, by - 8, 3, 28);
       [[r.sa, r.va, 1], [r.sb, r.vb, -1]].forEach(([v, vol, side], i) => {
-        const lead = r.lead === side, ex = i ? x + tw - 20 : x + 20, align = i ? 'right' : 'left';
-        fit(v, 30, lead ? 700 : 500, tw / 2 - 26); text(v, ex, gcy + 60, lead ? C.accent : r.lead ? C.muted : C.text, align);
-        if (vol) { fit(vol, 18, 400, tw / 2 - 26); text(vol, ex, gcy + 100, C.muted, align); }
+        const lead = r.lead === side, edge = i ? right : x0, align = i ? 'right' : 'left';
+        fit(v, 32, lead ? 700 : 500, 136); text(v, edge, ty + 24, lead ? C.accent : r.lead ? C.muted : C.text, align);
+        if (vol) { fit(vol, 20, 400, 136); text(vol, edge, ty + 66, C.muted, align); }
       });
-    };
-    M.rows.forEach((r, i) => {
-      const row = Math.floor(i / cols), col = i % cols, inRow = Math.min(cols, M.rows.length - row * cols);
-      gauge(r, x0 + (span - inRow * tw - (inRow - 1) * gap) / 2 + col * (tw + gap), y + 84 + row * (th + gap));
-    });
+      ty += rh;
+    }
     y += h;
   }
   return K.done(y);
