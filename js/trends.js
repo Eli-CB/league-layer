@@ -4,8 +4,9 @@
 
 // ----- Trends: who's playing above or below his usual line -----
 // On a tab of their own (viewTrends; under the Recap until Nov 2026, the owner's ask). Each player's last TREND_GAMES games
-// through the latest day of saved box scores, against his median game before
-// them (at least TREND_BEFORE of those). One list per counting category the league has (fantasy points in a points
+// through the latest day of saved box scores, against his average game before
+// them (at least TREND_BEFORE of those; the average, not the median, Dec 2026: blocks, steals and threes
+// come in whole numbers, and a big man with no block in most games had a usual of 0). One list per counting category the league has (fantasy points in a points
 // league), its shooting percentages with real volume, then minutes and shot attempts, the role changes that come first.
 // A list ranks by the change per game, not the percentage (1 to 2.6 threes is +160% but a small change); the
 // percentage is shown. Owners are today's rosters: who has him now. Football: a week is one game, too few to trend.
@@ -45,7 +46,7 @@ function trendPlayers(end) {
     const recent = played.slice(-TREND_GAMES), before = played.slice(0, -TREND_GAMES);
     if (Date.parse(end) - Date.parse(recent[recent.length - 1][0]) > 7 * 864e5) continue; // hasn't played lately: not a trend
     const R = recent.map(g => g[1]), B = before.map(g => g[1]);
-    const row = { raw, id, recent, played, minNow: mean(R.map(s => s.min || 0)), minBefore: median(B.map(s => s.min || 0)), stats: {} };
+    const row = { raw, id, recent, played, minNow: mean(R.map(s => s.min || 0)), minBefore: mean(B.map(s => s.min || 0)), stats: {} };
     for (const st of stats) {
       if (st.pct) {
         const att = xs => sum(xs.map(s => lineStat(s, st.pct.att))), made = xs => sum(xs.map(s => lineStat(s, st.pct.made)));
@@ -53,16 +54,16 @@ function trendPlayers(end) {
         if (aN / R.length < st.minAtt || aB / B.length < st.minAtt / 2) continue;
         const now = made(R) / aN, was = made(B) / aB;
         // the makes a game above (or below) his usual rate; his attempts a game now and before (the card's)
-        row.stats[st.key] = { now, was, move: (now - was) * aN / R.length, attNow: aN / R.length, attWas: median(B.map(s => lineStat(s, st.pct.att))) };
+        row.stats[st.key] = { now, was, move: (now - was) * aN / R.length, attNow: aN / R.length, attWas: mean(B.map(s => lineStat(s, st.pct.att))) };
       } else {
-        const now = mean(R.map(st.get)), was = median(B.map(st.get));
+        const now = mean(R.map(st.get)), was = mean(B.map(st.get));
         row.stats[st.key] = { now, was, move: now - was };
       }
     }
     // his whole line now and before, for what it's worth (the waiver list)
     const line = xs => Object.fromEntries(keys.map(k => [k, mean(xs.map(s => s[k] || 0))]));
     row.valueNow = lineValue(line(R));
-    row.valueWas = lineValue(Object.fromEntries(keys.map(k => [k, median(B.map(s => s[k] || 0))])));
+    row.valueWas = lineValue(Object.fromEntries(keys.map(k => [k, mean(B.map(s => s[k] || 0))])));
     row.gain = row.valueNow - row.valueWas;
     out.push(row);
   }
@@ -197,7 +198,7 @@ function trendsCard(L, end) {
 // ----- A list's card: everyone trending that way, game by game -----
 // A list's heading on the Trends tab opens it ('trend-cat'), in the player card's popup: every player the list takes,
 // not just its top 5, TREND_CARD at a time. Each one's last TREND_GAMES games one by one (above his usual game green,
-// below red), their average, his usual (the median game before them), his season, his minutes, and the change, by which
+// below red), their average, his usual (his average game before them), his season, his minutes, and the change, by which
 // they're ranked; a column's heading sorts by it instead (ui.trendSort). The direction and whose players (All, a
 // league's Rostered or Waivers, the sandbox's My team or Everyone else) are picked in the card (ui.trendCard).
 const TREND_CARD = 25;
@@ -258,7 +259,7 @@ function trendCardHtml() {
   };
   const th = (key, label, tip, cls = 'sc') => sortTh('trend-sort', key, label, so, { cls, tip, down: so.dir < 0 });
   const head = `<tr><th class="pf-name">Player</th><th class="sc" colspan="${TREND_GAMES}" title="His last ${TREND_GAMES} games, oldest first: green above his usual game, red below">Last ${TREND_GAMES} games</th>
-    ${th('now', 'Avg', `Those ${TREND_GAMES} games' average`)}${th('was', 'Usual', 'His median game before those')}${th('season', 'Season', 'Every game he has played this season')}
+    ${th('now', 'Avg', `Those ${TREND_GAMES} games' average`)}${th('was', 'Usual', 'His average game before those')}${th('season', 'Season', 'Every game he has played this season')}
     ${st.pct ? th('attNow', ATT, `${ATT} a game: usual → last ${TREND_GAMES}`) : ''}${st.key === 'min' ? '' : th('min', MIN, `Minutes a game: usual → last ${TREND_GAMES}`)}${th('move', 'Change', st.pct ? 'Makes a game above (or below) his usual rate' : 'The average less his usual game', 'num pf-v')}</tr>`;
 
   const bar = `<div class="tr-card-bar">${segBtns('Trending', 'trend-dir', 'dir', [['up', 'Heating up'], ['down', 'Cooling off']], up ? 'up' : 'down', ' data-card="1"')}
