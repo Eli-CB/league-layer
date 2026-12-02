@@ -149,6 +149,20 @@ test('the sandbox: a team of any players, marked on Players and Trends, up to 12
   const S = a.sbTradeShare();
   assert.ok(S.text.includes('League Layer · Trade proposal') && S.text.includes(`My team gets: ${p4.name}`) && S.text.includes(`Other team gets: ${p2.name}`), S.text);
   assert.ok(!S.url.includes('league='), 'no league link');
+  // giving anyone, found by name: no adding him to My team first, and never on both sides
+  const p5 = a.sortDesc(a.nbaPlayers().filter(p => p.gp && !a.sbOwns(p.nbaId) && p.nbaId !== p4.nbaId), p => p.val)[0];
+  ui.sbQ.give = p5.name.slice(0, 6);
+  assert.ok(a.viewSandboxTrade().includes(`data-action="sb-give" data-id="${p5.nbaId}"`), 'anyone to give, found by name');
+  a.actions['sb-give']({ dataset: { id: String(p5.nbaId) } });
+  a.actions['sb-get']({ dataset: { id: String(p5.nbaId) } });
+  a.actions['sb-give']({ dataset: { id: String(p4.nbaId) } });
+  assert.ok(ui.sbGive.has(p5.nbaId) && !ui.sbGive.has(p4.nbaId) && !a.sbOwns(p5.nbaId), 'given, not added to My team');
+  assert.deepEqual([...ui.sbGet], [p4.nbaId]);
+  const t2 = a.viewSandboxTrade();
+  assert.ok(t2.includes(`data-change="sb-give" value="${p5.nbaId}" checked`) && /For your team/.test(t2));
+  assert.match(a.sbTradeShare().text, new RegExp(`Other team gets: [^\\n]*${p5.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
+  ui.sbGive.delete(p5.nbaId);
+  assert.ok(!a.viewSandboxTrade().includes(`value="${p5.nbaId}"`), 'unticked: out of the deal');
   // taking a player off My team takes him out of the deal too
   a.actions['sb-drop']({ dataset: { id: String(p2.nbaId) } });
   assert.ok(!ui.sbGive.has(p2.nbaId) && !a.sbState().roster.includes(p2.nbaId));

@@ -363,10 +363,17 @@ const actions = {
     sbState().roster = []; ui.sbGive.clear();
     commit('My team is empty');
   },
+  // a trade's player to give, found by name: one of My team's is ticked, anyone else joins the deal as if on it
+  'sb-give'(el) {
+    const id = +el.dataset.id;
+    if (!ui.sbGet.includes(id) && (sbOwns(id) || sbGiveOthers().length < SB_GET_MAX)) ui.sbGive.add(id);
+    ui.sbQ.give = '';
+    render();
+  },
   // a trade's incoming player, found by name
   'sb-get'(el) {
     const id = +el.dataset.id;
-    if (!ui.sbGet.includes(id) && !sbOwns(id) && ui.sbGet.length < SB_GET_MAX) ui.sbGet = [...ui.sbGet, id];
+    if (!ui.sbGet.includes(id) && !sbOwns(id) && !ui.sbGive.has(id) && ui.sbGet.length < SB_GET_MAX) ui.sbGet = [...ui.sbGet, id];
     ui.sbQ.get = '';
     render();
   },

@@ -137,10 +137,11 @@ function sbToggle(list, id, on) {
 
 // ----- A search for any player -----
 // A box, and under it the best matches by value, each a button. key: which search (ui.sbQ[key]): 'team' adds to My team,
-// 'watch' to the Live tab, 'get' to a trade's incoming side; skip: the ids it leaves out. Enter takes the first match.
+// 'watch' to the Live tab, 'give' and 'get' to a trade's sides; skip: the ids it leaves out. Enter takes the first match.
 const SB_SEARCH = {
   team: { hint: 'Add any player to your team', action: 'sb-add', verb: 'Add' },
   watch: { hint: 'Follow a player live', action: 'sb-watch', verb: 'Watch' },
+  give: { hint: 'Find any player to give', action: 'sb-give', verb: 'Give' },
   get: { hint: 'Find any player to get', action: 'sb-get', verb: 'Get' },
 };
 function sbHits(key, skip) {
@@ -155,7 +156,7 @@ function sbSearch(key, skip) {
     <span class="sb-hit-add">+ ${S.verb}</span></button></li>`;
   // nothing new to add: say so, or who it found that's already in (on My team, followed, in the deal)
   const nq = normName(q), had = !hits.length && nq.length >= 2 ? nbaPlayers().filter(p => skip.has(p.nbaId) && normName(p.name).includes(nq)).slice(0, 2) : [];
-  const where = key === 'watch' ? 'followed' : key === 'get' ? 'in this deal or on My team' : 'on My team';
+  const where = key === 'watch' ? 'followed' : key === 'get' ? 'in this deal or on My team' : key === 'give' ? 'in this deal' : 'on My team';
   const none = had.length ? `${had.map(p => esc(p.name)).join(' and ')} ${had.length > 1 ? 'are' : 'is'} already ${where}.` : `No ${SPORT.name} player matches “${esc(q.trim())}”.`;
   const list = hits.length ? `<ul class="sb-hits">${hits.map(hit).join('')}</ul>` : q.trim().length >= 2 ? `<p class="muted small sb-none">${none}</p>` : '';
   return `<form class="sb-find" data-form="sb-find" data-key="${key}" role="search"><input id="sbQ-${key}" class="sb-q" type="search" placeholder="${S.hint}" aria-label="${S.hint}" value="${esc(q)}" data-input="sb-q" data-key="${key}" autocomplete="off" spellcheck="false"></form>${list}`;
@@ -373,30 +374,35 @@ function sbRecapShare(mon) {
 }
 
 // ----- Trades: your team's players for anyone -----
-// You give: My team's players to tick. You get: any player, found by name. Then the proposal as a league's (tradeCard), its
-// "For your team" from My team's per-game totals, drawn with My team standing in as your roster (withState).
+// You give: My team's players to tick, or anyone found by name (the owner's ask, Dec 2, 2026: no adding him to My team first).
+// You get: any player, found by name. Then the proposal as a league's (tradeCard), its "For your team" from My team's per-game
+// totals, drawn with My team standing in as your roster (withState), anyone given from off it counted as on it.
 const SB_SHARE_LEAGUE = { name: 'League Layer', id: '' }; // (a picture and text with no league in them)
+// given from off My team, found by name (ui.sbGive holds these and My team's ticked players)
+const sbGiveOthers = () => sbPlayers([...ui.sbGive].filter(id => !sbOwns(id)));
 function sbDeal() {
-  const give = sbRoster().filter(p => ui.sbGive.has(p.nbaId)), get = sbPlayers(ui.sbGet.filter(id => !sbOwns(id)));
+  const give = [...sbRoster().filter(p => ui.sbGive.has(p.nbaId)), ...sbGiveOthers()], get = sbPlayers(ui.sbGet.filter(id => !sbOwns(id) && !ui.sbGive.has(id)));
   return { give, get, T: { from: SB_ME, to: SB_THEM, give: give.map(p => String(p.nbaId)), get: get.map(p => String(p.nbaId)), givePicks: [], getPicks: [] } };
 }
-const sbStandIn = fn => withState({ players: sbRoster(), il: [], benchSize: SANDBOX_MAX }, fn); // (no roster limit's warning)
+const sbStandIn = fn => withState({ players: [...sbRoster(), ...sbGiveOthers()], il: [], benchSize: 99 }, fn); // (no roster limit's warning)
 function viewSandboxTrade() {
   if (!NBA) return loadingCard('Loading player data…');
   const roster = sbRoster();
-  for (const id of ui.sbGive) if (!sbOwns(id)) ui.sbGive.delete(id);
-  ui.sbGet = ui.sbGet.filter(id => !sbOwns(id) && sbById().has(id));
+  for (const id of ui.sbGive) if (!sbById().has(id)) ui.sbGive.delete(id);
+  ui.sbGet = ui.sbGet.filter(id => !sbOwns(id) && !ui.sbGive.has(id) && sbById().has(id));
   const { give, get, T } = sbDeal();
   const item = (p, on, change) => `<li><label><input type="checkbox" data-change="${change}" value="${p.nbaId}"${on ? ' checked' : ''}>
       <span class="grow">${playerCell(p)}</span>${p.status !== 'Healthy' ? statusBadge(p) : ''}<span class="val">${fmtValue(value(p))}</span></label></li>`;
-  const giveList = roster.length ? `<ul class="pick-list">${sortDesc(roster, value).map(p => item(p, ui.sbGive.has(p.nbaId), 'sb-give')).join('')}</ul>`
-    : '<p class="muted small">My team is empty: add players on <a href="#team">My team</a>, then pick who to send.</p>';
+  // anyone found by name first (unticking takes him out), then My team's players to tick
+  const others = sbGiveOthers(), giveRows = [...others.map(p => item(p, true, 'sb-give')), ...sortDesc(roster, value).map(p => item(p, ui.sbGive.has(p.nbaId), 'sb-give'))];
+  const giveList = giveRows.length ? `<ul class="pick-list">${giveRows.join('')}</ul>` : '';
+  const findGive = others.length >= SB_GET_MAX ? '' : sbSearch('give', new Set([...ui.sbGive, ...ui.sbGet]));
   const getList = get.length ? `<ul class="pick-list sb-get-list">${get.map(p => item(p, true, 'sb-get')).join('')}</ul>` : '';
-  const find = get.length >= SB_GET_MAX ? '' : sbSearch('get', new Set([...sbState().roster, ...ui.sbGet]));
+  const find = get.length >= SB_GET_MAX ? '' : sbSearch('get', new Set([...sbState().roster, ...ui.sbGive, ...ui.sbGet]));
   const card = give.length || get.length ? sbStandIn(() => tradeCard(T, tradeForYou(give, get)))
     : `<div class="card"><div class="empty"><strong>Pick who you'd give and who you'd get</strong>See how the deal changes My team's per-game numbers, and share it.</div></div>`;
   return `<div class="trade-grid">
-    <div class="card"><div class="card-head"><h2>You give</h2><span class="muted small">${give.length} selected</span></div>${giveList}</div>
+    <div class="card"><div class="card-head"><h2>You give</h2><span class="muted small">${give.length} selected</span></div>${findGive}${giveList}</div>
     <div class="card"><div class="card-head"><h2>You get</h2><span class="muted small">${get.length} selected</span></div>${find}${getList}</div>
   </div>
   ${card}`;
