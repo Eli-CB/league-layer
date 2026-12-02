@@ -167,13 +167,12 @@ const INFO = {
     <p>During a game the dot by the clock is solid while he's on the floor and light while he's on the bench or between periods. <b>VAL</b> (value) is what the game has added so far to winning a week's categories, against not playing (see Players).</p>
     <p>Until today's first tip-off it shows the last game day; Today then shows each game's tip-off. Players on a game now come first, then finished games, then games still to come, then players with no game (and their next one).</p>
     <p><b>Week</b>: Monday to Sunday so far. Each player's games played and still to come (a game on now with its clock), his stats from those games added up, and their value; players on a game now first, then by that value.</p>`],
-  sbRecap: ['Recap', `
-    <p>A finished week's top players across the whole sport, Monday to Sunday, counted from the box scores and valued in the scoring picked (categories won, or fantasy points). Every game counts: there's no league, so no lineups. The latest week first; the arrows step back through earlier ones.</p>
-    <ul><li><b>Best week:</b> the most value from a player's games that week, with his per-game line. Hover the next four for theirs.</li>
-    <li><b>Best game:</b> the best single game, then the next four, each another player's.</li>
-    <li><b>Above his average:</b> furthest over his season's value a game (2 or more games that week, 3 or more this season).</li>
+  sbRecap: ['Recap', () => `
+    <p>A finished week's top and bottom players across the whole sport, Monday to Sunday, counted from the box scores and valued in the scoring picked (categories won, or fantasy points). Every game counts: there's no league, so no lineups. Each best is beside its worst, with the next four after each (hover one). The latest week first; the arrows step back through earlier ones.</p>
+    <ul><li><b>Best week:</b> the most value from a player's games that week, with his per-game line. <b>Worst week:</b> the least a game, over 2 or more games, among regulars (${SPORT.minutes.regular}+ ${SPORT.minutes.words} a game this season).</li>
+    <li><b>Best game</b> and <b>Worst game</b> (a regular's), the next four each another player's.</li>
+    <li><b>Above</b> and <b>Below his average:</b> furthest over or under his season's value a game (2 or more games that week, 3 or more this season), never the Best or Worst week again.</li>
     <li><b>My team's best:</b> the best week by one of yours, when the Best week isn't already.</li>
-    <li><b>Below his average:</b> furthest under his season's value a game (the same games), in My team's best's place when there isn't one.</li>
     <li><b>Best at each position:</b> the best week at each position he's eligible for, no one twice.</li></ul>
     <p>Share sends it as a picture, or the text with a link to the site.</p>`],
   storage: ['Saved on this device', `

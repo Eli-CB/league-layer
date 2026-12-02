@@ -272,9 +272,9 @@ function viewSandboxWatch() {
 // ----- Recap: a finished week's top players across the sport -----
 // No league, so no lineups: every player's games that week count (Monday to Sunday, as Live's Week), from the saved box
 // scores, valued in the scoring picked. The league Recap's player awards kept to the top (the owner's ask, Dec 2026: a
-// generic recap of last week's top players): Best week (the most value from his games, the next four after him) beside
-// Best game (the next four games after it, each another player's), Above his average beside My team's best (when the
-// Best week isn't already one of yours; else Below his average), the best at each position (no one twice, not the Best week), hockey's hat
+// generic recap of last week's top players): each best beside its worst, the next four after
+// each: Best / Worst week, Best / Worst game (each game another player's), Above / Below his average; My team's best
+// (when the Best week isn't already one of yours), the best at each position (no one twice, not the Best week), hockey's hat
 // tricks. Drawn and shared with the league Recap's cards and picture (recap.js, share.js). The latest week first.
 const sbRecaps = new Map(); // "sport|monday|scoring|My team" -> the week's recap, or null with no games
 keep('box players sport', () => sbRecaps.clear());
@@ -306,14 +306,28 @@ function sbBuildRecap(mon) {
   }
   if (!weeks.length) return null;
   const best = (list, f) => list.reduce((a, b) => (!a || f(b) > f(a) ? b : a), null);
-  const top = sortDesc(weeks, x => x.v), mvp = top[0], games = sortDesc(single, x => x.v), game = games[0];
-  const gameNext = [];
-  for (const x of games) if (gameNext.length < 4 && x.p.nbaId !== game.p.nbaId && !gameNext.some(y => y.p.nbaId === x.p.nbaId)) gameNext.push(x);
+  // each award's first and the next four after it (games: each another player's)
+  const firstFive = (list, f, distinct) => {
+    const out = [];
+    for (const x of sortDesc(list, f)) if (out.length < 5 && !(distinct && out.some(y => y.p.nbaId === x.p.nbaId))) out.push(x);
+    return [out[0] || null, out.slice(1)];
+  };
+  // The worst: regulars only (his season's minutes a game, SPORT.minutes.regular: a bench player's two-minute night isn't
+  // a bad week), a week's per game over 2+ games, as the league Recap's Worst period
+  const season = x => { const raw = nbaById.get(x.p.nbaId); return raw ? nbaStats(raw, 'cur') : null; };
+  const regular = x => { const s = season(x); return !!s && s.gp >= 3 && (s.min || 0) >= SPORT.minutes.regular; };
+  const [mvp, mvpNext] = firstFive(weeks, x => x.v), [game, gameNext] = firstFive(single, x => x.v, true);
+  const [brick, brickNext] = firstFive(weeks.filter(x => x.line.gp1 >= 2 && regular(x)), x => -x.v / x.line.gp1);
+  const [dud, dudNext] = firstFive(single.filter(regular), x => -x.v, true);
   // furthest over and under his season's value a game (2+ games that week, 3+ this season), as the league Recap's
-  const usual = x => { const raw = nbaById.get(x.p.nbaId), s = raw && nbaStats(raw, 'cur'); return s && s.gp >= 3 ? lineValue(statLine(s)) : null; };
-  const vs = weeks.filter(x => x !== mvp && x.line.gp1 >= 2).map(x => ({ x, u: usual(x) })).filter(o => o.u != null)
+  const usual = x => { const s = season(x); return s && s.gp >= 3 ? lineValue(statLine(s)) : null; };
+  const vs = weeks.filter(x => x.line.gp1 >= 2).map(x => ({ x, u: usual(x) })).filter(o => o.u != null)
     .map(o => ({ ...o.x, usual: o.u, diff: o.x.v / o.x.line.gp1 - o.u }));
-  const above = best(vs.filter(x => x.diff > 0), x => x.diff), mine = mvp.tid ? null : best(weeks.filter(x => x.tid), x => x.v);
+  // (never the Best week or the Worst week again: by player, vs's are copies)
+  const not = w => x => !w || x.p.nbaId !== w.p.nbaId;
+  const [above, aboveNext] = firstFive(vs.filter(x => x.diff > 0).filter(not(mvp)), x => x.diff);
+  const [below, belowNext] = firstFive(vs.filter(x => x.diff < 0).filter(not(brick)), x => -x.diff);
+  const mine = mvp.tid ? null : best(weeks.filter(x => x.tid), x => x.v);
   const posBest = list => {
     const taken = new Set([mvp]);
     return (list || []).map(([label, pos]) => {
@@ -323,21 +337,20 @@ function sbBuildRecap(mon) {
     }).filter(Boolean);
   };
   return {
-    week: mon, mvp, mvpNext: top.slice(1, 5), game, gameNext, above, mine,
-    // with no My team's best (no team, or the Best week is yours), Below his average takes its place (the owner's ask, Dec 2, 2026)
-    below: mine ? null : best(vs.filter(x => x.diff < 0), x => -x.diff),
+    week: mon, mvp, mvpNext, game, gameNext, brick, brickNext, dud, dudNext, above, aboveNext, below, belowNext, mine,
     atPos: posBest(SPORT.recapPos), atPosPhone: SPORT.recapPosPhone ? posBest(SPORT.recapPosPhone) : null,
     hats: isHockey() ? single.filter(x => !(x.line.sa || x.line.gs) && lineStat(x.line, 'g') >= 3) : [],
   };
 }
-// Its rows, as the league Recap lays them out (rowsHtml, shareCanvas): Best week and Best game, then Above his average
-// beside My team's best or Below his average (even: the right side isn't a worst; Below is), the positions' card, any hat tricks
-const SB_RECAP_KEYS = ['mvp', 'game', 'above', 'mine', 'below', 'atPos', 'hats'];
+// Its rows, as the league Recap lays them out (rowsHtml, shareCanvas): each best beside its worst, every one a lead card
+// with the next four (the owner's ask, Dec 2, 2026): Best / Worst week, Best / Worst game, Above / Below his average; then
+// My team's best, the positions' card, any hat tricks
+const SB_RECAP_KEYS = ['mvp', 'brick', 'game', 'dud', 'above', 'below', 'mine', 'atPos', 'hats'];
 function sbRecapRows(X) {
   const items = recapItems(X, 'players', SB_RECAP_KEYS), get = k => items.find(x => x.key === k) || null;
   const lead = k => { const x = get(k); return x && { ...x, lead: true, next: recapNext(X, k) }; };
-  const rows = [[lead('mvp'), lead('game')], [get('above'), get('mine') || get('below')]].map(pair => ({ pair, even: !(pair[1] && pair[1].key === 'below') }))
-    .filter(r => r.pair.some(Boolean));
+  const rows = [['mvp', 'brick'], ['game', 'dud'], ['above', 'below']].map(([a, b]) => ({ pair: [lead(a), lead(b)] })).filter(r => r.pair.some(Boolean));
+  if (get('mine')) rows.push(get('mine'));
   const pos = items.filter(x => x.key === 'atPos'), phone = X.atPosPhone ? recapItems(X, 'players', ['atPosPhone']) : null;
   if (pos.length) rows.push({ pos, phone: phone && phone.length ? phone : null });
   return [...rows, ...items.filter(x => x.key === 'hats')];

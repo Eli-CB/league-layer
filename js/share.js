@@ -355,7 +355,8 @@ async function shareCanvas(H) {
   // Combined's lead card (the page's standoutLead): his big photo on his team's colors across the top (panel: ESPN's
   // cutout, else his round photo), the award, name and team, his stat line, then the next four's small photos stacked
   const ph = 230, nd = 60;
-  const leadLay = it => lay(it.tiles ? statUnits(cardTiles(it.tiles, it.per)) : wordUnits([[it.stats || '', '']]), hw - pad * 2, 24, 16);
+  const leadLay = it => { const lead = it.short ? [{ v: it.short[0], k: it.short[1], hot: true }] : []; // (above or below his average: how far first)
+    return lay(it.tiles ? statUnits([...lead, ...cardTiles(it.tiles, it.per)]) : [...statUnits(lead), ...wordUnits([[it.stats || '', '']])], hw - pad * 2, 24, 16); };
   const leadH = (it, lines) => pad + ph + 22 + 30 + 44 + 40 + lines.length * 34 + ((it.next || []).length ? nd + 20 : 0) + 18;
   const lead = (it, x, y, h, worst, lines) => {
     round(x, y, hw, h, 28, C.card);

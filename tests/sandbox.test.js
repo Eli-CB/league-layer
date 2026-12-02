@@ -416,9 +416,16 @@ test("the sandbox's Recap: a finished week's top players across the sport, My te
   let html = a.viewSandboxRecap();
   assert.match(html, /<h2>Recap<\/h2>[\s\S]*data-key="sbRecap"[\s\S]*<option value="2026-10-19" selected>Oct 19 – Oct 25<\/option>[\s\S]*data-action="sb-recap-share" data-week="2026-10-19"/);
   assert.match(html, /rx-lead[\s\S]*Best week[\s\S]*2nd–5th[\s\S]*rx-lead[\s\S]*Best game[\s\S]*Best at each position/, 'Best week beside Best game, each with the next four, then the positions');
-  assert.ok(!/Worst|Bench regret|Results/.test(html), 'top players only: no worst, no fantasy teams');
+  assert.ok(!/Bench regret|Results/.test(html), 'no fantasy teams');
   assert.ok(!html.includes("My team's best"), 'no My team yet');
-  assert.match(html, /Above his average[\s\S]*?<\/article><article class="rx-card rx-half"[\s\S]*?Below his average/, 'Below his average beside Above, in its place');
+  // each best beside its worst, all six lead cards with the next four
+  const pairs = html.split('<div class="rx-pair">').slice(1);
+  assert.deepEqual([...pairs.map(p => [...p.matchAll(/rx-award">([^<]+)</g)].slice(0, 2).map(m => m[1]).join(' / '))], ['Best week / Worst week', 'Best game / Worst game', 'Above his average / Below his average']);
+  const W = a.sbRecap('2026-10-19');
+  assert.ok(W.above.p.nbaId !== W.mvp.p.nbaId && (!W.brick || !W.below || W.below.p.nbaId !== W.brick.p.nbaId), 'no one both the best (or worst) week and above (or below) his average');
+  assert.ok(pairs.every(p => (p.match(/rx-lead/g) || []).length === 2 && (p.match(/2nd–5th/g) || []).length === 2), 'the next four on each');
+  assert.match(html, /data-tip="2nd: [^"]+: [+−][\d.]+ VAL a game over his usual, \d G"/, 'above his average: how far, a game');
+  assert.match(html, /rx-lead[\s\S]*?Above his average[\s\S]*?<b>\+[\d.]+<\/b> VAL/, 'its card leads with how far');
   const X = a.sbRecap('2026-10-19'), maxey = X.mvp.p.nbaId;
   assert.equal(X.mvp.line.gp1, 4, 'his games that week, each once');
   assert.ok(X.mvp.v >= Math.max(...X.mvpNext.map(x => x.v)) && new Set([X.game, ...X.gameNext].map(x => x.p.nbaId)).size === 5, 'the next four games are four other players');
@@ -429,11 +436,9 @@ test("the sandbox's Recap: a finished week's top players across the sport, My te
   a.actions['sb-add']({ dataset: { id: String(other.nbaId) } });
   html = a.viewSandboxRecap();
   assert.match(html, new RegExp(`My team's best[\\s\\S]*?data-nba="${other.nbaId}"[\\s\\S]*?<span class="team-mine">My team</span>`));
-  assert.ok(!html.includes('Below his average') && !a.sbRecapShare('2026-10-19').text.includes('Below his average'), 'My team\'s best in its place');
   // the Best week yours: he says My team, and no second card for him
   a.actions['sb-add']({ dataset: { id: String(maxey) } });
   html = a.viewSandboxRecap();
-  assert.ok(html.includes('Below his average'), 'Below his average again');
   assert.ok(!html.includes("My team's best") && new RegExp(`Best week[\\s\\S]*?data-nba="${maxey}"[\\s\\S]*?team-mine`).test(html));
   // the share: the text with no empty team "()", and the site's address
   const S = a.sbRecapShare('2026-10-19');

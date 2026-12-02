@@ -272,7 +272,7 @@ function recapItems(X, view = 'all', keys = null) {
     mine: () => X.mine && stand("My team's best", X.mine, true),
     defense: () => X.defense && stand('Defense of the period', X.defense, false),
     game: () => X.game && stand('Best game', X.game, false),
-    brick: () => X.brick && stand('Worst period', X.brick, true),
+    brick: () => X.brick && stand(X.week ? 'Worst week' : 'Worst period', X.brick, true),
     dud: () => X.dud && stand('Worst game', X.dud, false),
     above: () => X.above && versus('Above his average', X.above),
     below: () => X.below && versus('Below his average', X.below),
@@ -354,12 +354,16 @@ const recapRows = (X, view) => (view === 'players' ? recapPlayerRows(X) : view =
   const pairs = [[lead('mvp'), lead('brick')], [get('game'), get('dud')]].map(pair => ({ pair })).filter(r => r.pair.some(Boolean));
   return [...pairs, ...items.filter(x => !paired.includes(x.key))];
 })(recapItems(X, 'all')));
-// The four after the Best period or the Worst period (or the sandbox's Best game, X.gameNext): [{ p, tid, tip }], the tip
-// "2nd: N. Jokić, his team: 1.8 VAL, 4 G" (a player on no team: his name alone; a game: its value)
+// The four after the Best period or the Worst period (the sandbox's every pair too: X[k + 'Next']): [{ p, tid, tip }], the
+// tip "2nd: N. Jokić, his team: 1.8 VAL, 4 G" (a player on no team: his name alone; a game: its value; above or below his
+// average: how far, a game)
 function recapNext(X, k) {
-  const unit = isPoints() ? 'FP' : 'VAL', game = k === 'game';
-  return ((k === 'mvp' ? X.mvpNext : game ? X.gameNext : X.brickNext) || []).map((x, i) => ({ p: x.p, tid: x.tid,
-    tip: `${ordinal(i + 2)}: ${x.p.name}${fxTeamName(x.tid) ? `, ${fxTeamName(x.tid)}` : ''}: ${k === 'brick' ? `${fmtValue(x.v / x.line.gp1)} ${unit} a game` : `${isPoints() ? fmtFp(x.v) : fmtValue(x.v, game ? 2 : 1)} ${unit}`}${game ? '' : `, ${x.line.gp1} G`}` }));
+  const unit = isPoints() ? 'FP' : 'VAL', game = k === 'game' || k === 'dud';
+  const num = x => (k === 'brick' ? `${fmtValue(x.v / x.line.gp1)} ${unit} a game`
+    : k === 'above' || k === 'below' ? `${x.diff > 0 ? '+' : '−'}${fmtValue(Math.abs(x.diff))} ${unit} a game ${x.diff > 0 ? 'over' : 'under'} his usual`
+    : `${isPoints() ? fmtFp(x.v) : fmtValue(x.v, game ? 2 : 1)} ${unit}`);
+  return (X[`${k}Next`] || []).map((x, i) => ({ p: x.p, tid: x.tid,
+    tip: `${ordinal(i + 2)}: ${x.p.name}${fxTeamName(x.tid) ? `, ${fxTeamName(x.tid)}` : ''}: ${num(x)}${game ? '' : `, ${x.line.gp1} G`}` }));
 }
 function recapPlayerRows(X) {
   const items = recapItems(X, 'players'), get = k => items.find(x => x.key === k) || null;
@@ -429,7 +433,8 @@ function standoutHalf(x) {
 // number on hovering it (a tap opens his card)
 function standoutLead(x) {
   const raw = nbaById.get(x.p.nbaId), photo = raw ? playerPhoto(raw, 'rx-ph') : headshot(x.p, 64);
-  const stats = x.tiles ? tileSpans(lineSpans(x)) : `<span class="rx-words">${esc(x.stats)}</span>`;
+  const lead = x.short ? [[x.short[0], x.short[1], isBelowZero(x.short[0]) ? 'pos-bad' : '', x.aside]] : []; // (above or below his average: how far)
+  const stats = x.tiles ? tileSpans([...lead, ...lineSpans(x)]) : `<span class="rx-words">${esc(x.stats)}</span>`;
   const next = (x.next || []).length ? `<div class="rx-next"><span class="rx-next-k">${ordinal(2)}–${ordinal(x.next.length + 1)}</span><span class="rx-next-faces" style="--face:${hsPx(36, 28)}px">${
     // (2nd on top of 3rd and so on, the owner's ask: each a layer above the next; less overlap when the row has room, rx-next-faces)
     x.next.map((n, i) => `<span data-tip="${esc(esc(n.tip))}" style="z-index:${x.next.length - i}">${headshot(n.p, hsPx(36, 28))}</span>`).join('')}</span></div>` : '';
