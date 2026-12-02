@@ -359,11 +359,29 @@ function teamWeeksHtml(tid) {
     <p class="muted small tc-allplay">Against every team each week: <b>${halves(beat)}-${halves(faced - beat)}</b> (${Math.round(mine.pct * 100)}%)${luckTxt}${streak}</p></div>`;
 }
 
-// How it was built: its players by how they got there (cardHow, the player card's line: keepers, the draft, pickups, trades),
+// How it was built: its players by how they got there (cardHow, the player card's line: keepers, the draft, pickups, trades;
+// then who it dropped, teamDropped),
 // a row a way in: the player card's badge (HOW_BADGE) and how many, their photos overlapped, best first, then their names (the
 // owner's ask, Nov 27, 2026); then the pickup and the draft pick that have done the most for it this season (Awards' counting:
 // a pickup's starts, a pick's games until he was dropped; players since gone too)
-const TC_HOW = [['keep', 'Keeper'], ['draft', 'Drafted'], ['pickup', 'Pickup'], ['trade', 'Trade']];
+const TC_HOW = [['keep', 'Keeper'], ['draft', 'Drafted'], ['pickup', 'Pickup'], ['trade', 'Trade'], ['drop', 'Dropped']];
+// Who it dropped this season: a player it started at least once (in its lineup a week; one only ever on its bench isn't
+// counted: the owner's ask, Dec 2, 2026), no longer on it, whose last stint there ended on nobody's roster (another
+// team's: traded away). weeks: this season's weekly rosters; now each player's team on today's rosters. [{ fid, when }]
+function teamDropped(L, weeks, tid) {
+  if (!weeks || !weeks.length) return [];
+  const now = new Map(Object.entries(L.rosters || {}).flatMap(([t, r]) => r.map(x => [x.fid, t])));
+  const started = new Set(weeks.flatMap(w => [...w.owner].filter(([, o]) => o.tid === tid && o.on).map(([f]) => f)));
+  const out = [];
+  for (const f of started) {
+    if (now.get(f) === tid) continue;
+    let k = weeks.length - 1;
+    while ((weeks[k].owner.get(f) || {}).tid !== tid) k--;
+    const next = k + 1 < weeks.length ? (weeks[k + 1].owner.get(f) || {}).tid : now.get(f);
+    if (!next) out.push({ fid: f, when: k + 1 < weeks.length ? rosterWeekLabel(L, weeks[k + 1]) : 'this week' });
+  }
+  return out;
+}
 const TC_FACES = 6; // photos a row, then "+2"
 // a row (the landing page's preview draws its own with it): g its group, faces each player's photo (HTML), names theirs, as drawn
 function tcHowRow(g, faces, names) {
@@ -376,7 +394,7 @@ function teamBuildHtml(tid) {
   const L = fxLeague(), C = hasLineupHistory(L) ? curAwards[L.id] : null;
   const head = '<h3 class="sub" style="margin-top:0">How it was built</h3>';
   if (hasLineupHistory(L) && (!C || C.loading)) { teamCardWait(L, tid); return `<div data-tc-wait>${head}<p class="muted small" style="margin:0">Loading this season’s lineups…</p></div>`; }
-  const groups = { keep: [], draft: [], pickup: [], trade: [] };
+  const groups = { keep: [], draft: [], pickup: [], trade: [], drop: [] };
   for (const x of (L.rosters || {})[tid] || []) {
     const raw = x.nba && nbaById.get(x.nba);
     if (!raw) continue;
@@ -384,13 +402,18 @@ function teamBuildHtml(tid) {
     const g = /^Keeper/.test(how) ? 'keep' : /^(Drafted|On the team since)/.test(how) ? 'draft' : /^Traded/.test(how) ? 'trade' : /^(Pickup|Added after)/.test(how) ? 'pickup' : null;
     if (g) groups[g].push({ raw, from: out.from });
   }
+  if (C && C.weeks) for (const d of teamDropped(L, C.weeks, tid)) {
+    const raw = nbaById.get(C.fidNba(d.fid));
+    if (raw) groups.drop.push({ raw, when: d.when });
+  }
   const worth = x => { const t = seasonTotal(x.raw); return t.gp ? t.v : -1e9; };
   const name = ({ raw }) => playerBtn(raw.id, raw.name, esc(nameShown(raw.name, raw.id, 'last')));
   const rows = TC_HOW.filter(([g]) => groups[g].length).map(([g]) => {
     const list = sortDesc(groups[g], worth);
     const names = list.map((x, i) => {
       const c = i < list.length - 1 ? ',' : ''; // (kept with the name before it: a comma never starts a line)
-      return g === 'trade' && x.from ? `${name(x)} <span class="muted small">from <span class="tc-nw">${teamLink(x.from)}${c}</span></span>` : `<span class="tc-nw">${name(x)}${c}</span>`;
+      return g === 'trade' && x.from ? `${name(x)} <span class="muted small">from <span class="tc-nw">${teamLink(x.from)}${c}</span></span>`
+        : g === 'drop' ? `${name(x)} <span class="muted small tc-nw">${esc(x.when)}${c}</span>` : `<span class="tc-nw">${name(x)}${c}</span>`;
     }).join(' ');
     return tcHowRow(g, list.map(x => headshot({ nbaId: x.raw.id, name: x.raw.name }, 28)), names);
   });

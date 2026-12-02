@@ -322,14 +322,38 @@ test("a fantasy team's card: its season week by week against everyone, then how 
     const n = +r.match(/class="tc-how-k"><span class="badge \w+">\w+<\/span> <b>(\d+)<\/b>/)[1];
     const faces = (r.split('<span class="tc-faces">')[1].split('<span class="tc-how-v">')[0].match(/class="hs\b/g) || []).length;
     assert.equal(faces, Math.min(n, app.TC_FACES), 'a photo each, up to the stack');
-    named += n;
+    if (!r.includes('>Dropped</span>')) named += n; // (players no longer on it)
   }
+  if (rows.some(r => r.includes('>Dropped</span>'))) assert.ok(rows[rows.length - 1].includes('>Dropped</span>'), 'Dropped last');
   assert.ok(named > 0 && named <= L.rosters[tid].length, `${named} of ${L.rosters[tid].length}`);
   const x = L.rosters[tid].find(y => y.nba && app.nbaById.get(y.nba));
   const line = app.cardHow(L, app.nbaById.get(x.nba), tid, x.fid);
   const group = /^Keeper/.test(line) ? 'Keeper' : /^(Drafted|On the team since)/.test(line) ? 'Drafted' : /^Traded/.test(line) ? 'Trade' : 'Pickup';
   const row = rows.find(r => r.includes(`>${group}</span> <b>`));
   assert.ok(row && row.split('<span class="tc-how-v">')[1].includes(`data-nba="${x.nba}"`), `${line}: under ${group}`);
+});
+
+test("a fantasy team's card: Dropped is who it started once and let go to nobody's roster", async () => {
+  const L = await app.useLeague(CATS9);
+  const [a, b] = L.standings.map(x => x.id);
+  // weekly rosters: [team, started] a player a week
+  const wk = (n, list) => ({ n, start: `2026-10-${String(20 + n * 7 - 7).padStart(2, '0')}T00:00:00`, owner: new Map(Object.entries(list).map(([f, [tid, on]]) => [f, { tid, on }])) });
+  const weeks = [
+    wk(1, { cut: [a, 1], bench: [a, 0], sent: [a, 1], back: [a, 1], late: [a, 1] }),
+    wk(2, { bench: [a, 0], sent: [b, 1], back: [a, 1], late: [a, 1] }), // cut dropped, sent traded away
+    wk(3, { late: [a, 1], back: [b, 1] }), // bench dropped, back dropped then picked up by another team
+  ];
+  const was = L.rosters;
+  // today: late gone too, to nobody
+  L.rosters = { [a]: [], [b]: [{ fid: 'sent' }, { fid: 'back' }] };
+  try {
+    const out = app.teamDropped(L, weeks, a);
+    assert.equal(out.map(x => x.fid).sort().join(), 'cut,late', 'started and let go; not one only ever on its bench, nor one traded away');
+    assert.equal(out.find(x => x.fid === 'late').when, 'this week', 'dropped since the latest rosters');
+    // (back went to b the week after a had him: a trade as the weekly rosters see it)
+    L.rosters = { [a]: [{ fid: 'cut' }], [b]: [] };
+    assert.ok(!app.teamDropped(L, weeks, a).some(x => x.fid === 'cut'), 'back on it now: not dropped');
+  } finally { L.rosters = was; }
 });
 
 test("a team's card has its record: its finals, then today's game once it's over (not a preseason one)", async () => {

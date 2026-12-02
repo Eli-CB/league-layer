@@ -506,7 +506,7 @@ function catProfile(raw) {
 }
 
 // The card's line for it: the Roster tab's badge (same colors; Drafted blue, as grey is a free agent's), then the rest in grey
-const HOW_BADGE = [[/^Keeper$/, 'Keeper', 'accent'], [/^Drafted · /, 'Drafted', 'info'], [/^Pickup · /, 'Pickup', 'good'], [/^Added /, 'Added', 'good'], [/^Traded /, 'Trade', 'warn']];
+const HOW_BADGE = [[/^Keeper$/, 'Keeper', 'accent'], [/^Drafted · /, 'Drafted', 'info'], [/^Pickup · /, 'Pickup', 'good'], [/^Added /, 'Added', 'good'], [/^Traded /, 'Trade', 'warn'], [/^Dropped /, 'Dropped', 'bad']];
 // from: the team a trade brought him from, its name a link to its card (the owner's ask, Nov 27, 2026)
 function howBadge(how, from) {
   if (!how) return '';
@@ -515,6 +515,13 @@ function howBadge(how, from) {
   let rest = how.replace(b[0], '') && esc(how.replace(b[0], ''));
   if (from && rest) rest = rest.replace(`from ${esc(fxTeamName(from))}`, () => `from ${teamLink(from)}`);
   return `<span class="pc-how muted"><span class="badge ${b[2]}">${b[1]}</span>${rest ? ' ' + rest : ''}</span>`;
+}
+// a weekly rosters' period as said on the cards: a weekly lineup period's matchup week; a daily one's day
+function rosterWeekLabel(L, w) {
+  const d = w.start.slice(0, 10), weekly = w.end && Date.parse(w.end.slice(0, 10)) - Date.parse(d) >= 4 * 864e5;
+  const mid = addDays(d, 3); // a Fantrax week's lineups start the evening before its first matchup day
+  const p = weekly && (L.periods || []).find(x => x.start <= mid && mid <= x.end);
+  return p ? `week ${p.n}` : fmtDay(d);
 }
 // How a rostered player came to his fantasy team: kept, drafted (round and pick), a waiver add or a trade, and when.
 // Weekly rosters (Fantrax, Sleeper) follow him back to the week he joined; elsewhere the draft is all there is.
@@ -528,13 +535,7 @@ function cardHow(L, raw, tid, fid, out = {}) {
   if (!P) loadRosterWeeks(L).catch(() => null).then(() => { if ($('#detailDialog').open && cardOpen === raw.id) showPlayerDetail(raw.id); });
   const weeks = P && P.done;
   if (!weeks) return fromDraft || '';
-  // a weekly lineup period's matchup week; a daily one's day
-  const when = w => {
-    const d = w.start.slice(0, 10), weekly = w.end && Date.parse(w.end.slice(0, 10)) - Date.parse(d) >= 4 * 864e5;
-    const mid = addDays(d, 3); // a Fantrax week's lineups start the evening before its first matchup day
-    const p = weekly && (L.periods || []).find(x => x.start <= mid && mid <= x.end);
-    return p ? `week ${p.n}` : fmtDay(d);
-  };
+  const when = w => rosterWeekLabel(L, w);
   const on = w => (w.owner.get(fid) || {}).tid === tid;
   const last = weeks[weeks.length - 1];
   if (!on(last)) { // joined since the latest rosters
