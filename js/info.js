@@ -172,6 +172,7 @@ const INFO = {
     <li><b>Best game:</b> the best single game, then the next four, each another player's.</li>
     <li><b>Above his average:</b> furthest over his season's value a game (2 or more games that week, 3 or more this season).</li>
     <li><b>My team's best:</b> the best week by one of yours, when the Best week isn't already.</li>
+    <li><b>Below his average:</b> furthest under his season's value a game (the same games), in My team's best's place when there isn't one.</li>
     <li><b>Best at each position:</b> the best week at each position he's eligible for, no one twice.</li></ul>
     <p>Share sends it as a picture, or the text with a link to the site.</p>`],
   storage: ['Saved on this device', `
