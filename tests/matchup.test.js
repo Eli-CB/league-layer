@@ -13,10 +13,19 @@ test("Live: a starter's game his team finished without him is a red missed game 
   assert.equal(n.missed, 1);
   assert.equal(n.played, 0);
   const chip = app.dashPaceChips({ starters: [out] }, { all: [d] });
-  assert.match(chip, /<span class="pos-bad">1<\/span>/);
+  assert.match(chip, /<b>0<\/b><span class="pos-bad">1<\/span>/, 'missed sits beside played');
   assert.match(chip, /1 missed/);
   // a game not yet known to be over isn't missed
   assert.ok(!/pos-bad/.test(app.dashPaceChips({ starters: [out] }, { all: ['2099-01-01'] })));
+  // games to come for a starter marked Out: their own faded red number at the end, not in to come
+  const sched = app.get('teamDates').get(team), next = [...sched].sort().find(x => x > '2026-10-26');
+  const ahead = app.dashPace({ starters: [out] }, { all: [next] });
+  assert.equal(ahead.outLeft, 1);
+  assert.equal(ahead.left, 0);
+  const soon = app.dashPaceChips({ starters: [out] }, { all: [next] });
+  assert.match(soon, /<span class="muted">0<\/span><span class="pc-out">1<\/span><\/span>/);
+  assert.match(soon, /1 to come for starters marked Out/);
+  assert.ok(!/pc-out/.test(app.dashPaceChips({ starters: [{ ...out, status: '' }] }, { all: [next] })), 'not Out: in to come');
 });
 
 test("a points league's shooting is one bubble a pair (10/19 FG, not FGM and FGA apart); category leagues' too", async () => {

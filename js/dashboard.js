@@ -126,14 +126,15 @@ function dashSide(tid, dates, range, D) {
   // (48 a game to come, what's left of each game on now)
 function dashPace(S, D) {
   const one = isOneGame(), today = todayIso();
-  const n = { played: 0, now: 0, left: 0, min: 0, missed: 0 };
+  // outLeft: games to come for starters marked Out, kept out of left (they may well miss them)
+  const n = { played: 0, now: 0, left: 0, min: 0, missed: 0, outLeft: 0 };
   // one-game leagues: starters, not games: with a game in, on now, still to play their first
   if (one) {
     for (const p of S.starters) {
       if (!p) continue;
       if (D.all.some(d => d <= today && lineOn(p, d) && !(d === today && liveOn(p, d)))) n.played++;
       else if (liveOn(p, today) && lineOn(p, today)) n.now++;
-      else if (p.status !== 'Out' && D.all.some(d => d >= today && playsOn(p, d) && !gameFinal(p, d))) n.left++;
+      else if (D.all.some(d => d >= today && playsOn(p, d) && !gameFinal(p, d))) n[p.status === 'Out' ? 'outLeft' : 'left']++;
     }
     return n;
   }
@@ -144,6 +145,7 @@ function dashPace(S, D) {
     // missed: his team's game is over (its box score in) and he has no line in it: out, or a DNP
     if (d < today || gameFinal(p, d) || (g && g.state === 'post')) { if (line) n.played++; else if (gameFinal(p, d) || (g && g.state === 'post')) n.missed++; continue; }
     if (p.status !== 'Out') { const c = startChance(p, d); n.left += c; n.min += c * SPORT.game.minutes; } // (a goalie by his chance of starting)
+    else n.outLeft++;
   }
   n.min = Math.round(n.min);
   n.left = Math.round(n.left);
@@ -169,8 +171,13 @@ const ICON_CLOCK = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden=
 
 function dashPaceChips(S, D) {
   const n = dashPace(S, D), one = isOneGame();
+  // played, then missed (red) beside it; on now (green), to come (grey), then Out's to come (faded red). The opponent's
+  // chips read the other way, mirrored (styles.css: .mu-team.right .mu-pc)
+  const out = n.outLeft ? (one ? `, marked Out with a game to come: ${n.outLeft}` : `, ${n.outLeft} to come for starters marked Out`) : '';
+  const tip = one ? `Starters with a game in: ${n.played}, playing their first now: ${n.now}, yet to play: ${n.left}${out}`
+    : `Starter games this period: ${n.played} played${n.missed ? `, ${n.missed} missed (out or didn't play)` : ''}, ${n.now} on now, ${n.left} to come${out}`;
   return `<div class="mu-pace">
-    <span class="mu-pc" title="${one ? `Starters with a game in: ${n.played}, playing their first now: ${n.now}, yet to play: ${n.left}` : `Starter games this period: ${n.played} played, ${n.now} on now, ${n.left} to come${n.missed ? `, ${n.missed} missed (out or didn't play)` : ''}`}">${ICON_GAMES}<b>${n.played}</b><span class="${n.now ? 'pos-good' : ''}">${n.now}</span><span class="muted">${n.left}</span>${n.missed ? `<span class="pos-bad">${n.missed}</span>` : ''}</span>
+    <span class="mu-pc" title="${tip}">${ICON_GAMES}<b>${n.played}</b>${n.missed ? `<span class="pos-bad">${n.missed}</span>` : ''}<span class="${n.now ? 'pos-good' : ''}">${n.now}</span><span class="muted">${n.left}</span>${n.outLeft ? `<span class="pc-out">${n.outLeft}</span>` : ''}</span>
     ${one ? '' : `<span class="mu-pc" title="Game minutes left for your starters this period: ${SPORT.game.minutes} a game to come, less what's been played of games on now">${ICON_CLOCK}<b>${n.min}</b></span>`}
   </div>`;
 }

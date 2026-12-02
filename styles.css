@@ -271,6 +271,8 @@ body:has(.mu-card.full) .container { padding-top: max(12px, env(safe-area-inset-
 .mu-team.right .mu-pace { flex-direction: row-reverse; }
 .mu-pc { display: inline-flex; align-items: center; gap: 5px; font-size: .74rem; padding: 1px 7px; border-radius: 999px; background: var(--surface-2); color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .mu-pc svg { color: var(--muted); }
+.mu-team.right .mu-pc { flex-direction: row-reverse; } /* the opponent's numbers mirror yours */
+.mu-pc .pc-out { color: var(--bad); opacity: .5; } /* games to come for starters marked Out */
 .mu-score { font-size: 2.2rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .mu-when { margin: -4px 0 10px; }
 .mu-cats-wrap { overflow-x: auto; margin: 0 0 12px; }
