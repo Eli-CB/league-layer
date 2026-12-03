@@ -309,12 +309,14 @@ window.addEventListener('hashchange', () => { if (ui.dashFull) dashFull(false, f
 // The When toggle of the Matchup tab and the sandbox's Live: Today, Tomorrow (the Matchup tab's, once tonight's games are
 // over: D.next), the last game day before it, the week. D: { today (when it has games), started, day, next } (dashDays,
 // perfDays); hasToday: Today on the toggle; week: [its label, its days]; picked: the
-// pick kept (ui.dashRange, ui.watchRange). Until one is picked: today once its games have started, else the last game
+// pick kept (ui.dashRange, kept for good; ui.watchRange, for the day). Until one is picked: today once its games have started, else the last game
 // day, else fallback -> { range, toggle }
 function dayToggle({ D, hasToday, week: [label, days], picked, fallback, action }) {
   const opts = [hasToday && ['today', 'Today'], D.next && ['tomorrow', 'Tomorrow', fmtDay(D.next)], D.day && ['day', D.day === addDays(todayIso(), -1) ? 'Yesterday' : fmtDay(D.day)],
     ['week', label, `${fmtDay(days[0])} – ${fmtDay(days[days.length - 1])}`]].filter(Boolean);
-  const range = opts.some(([k]) => k === picked) ? picked : D.today && (D.started || !D.day) ? 'today' : D.day ? 'day' : fallback;
+  // (a kept Tomorrow, the next day: Today; until tonight's games are over: Today too)
+  const on = k => opts.some(o => o[0] === k), want = picked === 'tomorrow' && !on('tomorrow') ? 'today' : picked;
+  const range = on(want) ? want : D.today && (D.started || !D.day) ? 'today' : D.day ? 'day' : fallback;
   return { range, toggle: segBtns('Show games from', action, 'range', opts, range) };
 }
 

@@ -503,7 +503,7 @@ const actions = {
   },
   'dash-range'(el) {
     ui.dashRange = el.dataset.range;
-    savePick('dash', { v: ui.dashRange, at: todayIso() });
+    savePick('dash', { v: ui.dashRange });
     render();
   },
   'dash-bench'() {

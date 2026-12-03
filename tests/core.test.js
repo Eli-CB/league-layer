@@ -28,7 +28,7 @@ test('short names never collide', () => {
   assert.equal(app.lastName('Dejounte Murray'), 'D. Murray');
 });
 
-test("a pick on Matchup's or Players' When menu and Plan Ahead's week hold over a refresh, until a new day or matchup week brings the defaults back", async () => {
+test("a pick on Live's or Players' When menu and Plan Ahead's week hold over a refresh, until a new day (Players) or matchup week brings the defaults back; Live's for good", async () => {
   const L = await app.useLeague(CATS9);
   useTeam(L.standings[0].id);
   const ui = app.get('ui');
@@ -54,10 +54,12 @@ test("a pick on Matchup's or Players' When menu and Plan Ahead's week hold over 
     bu.tab = 'week';
     b.planAheadWeek();
     assert.equal(bu.weekShift, 0, 'Plan Ahead: this period, not next');
-    // the next day: Matchup and Players back to their defaults; the same matchup week keeps Plan Ahead's
+    // the next day: Players back to its default, Live keeps its pick; the same matchup week keeps Plan Ahead's
     b.setClock('2026-10-28T01:00:00Z');
     b.render(); clearTimeout(b.get('live').timer);
-    assert.deepEqual([bu.dashRange, bu.perfRange, bu.perfPer], [null, null, false], 'a new day: the defaults');
+    assert.deepEqual([bu.dashRange, bu.perfRange, bu.perfPer], ['today', null, false], 'a new day: Players its default, Live still Today');
+    // a kept Tomorrow, while it isn't on the toggle: Today
+    assert.equal(b.dayToggle({ D: { today: '2026-10-27', started: false, day: '2026-10-26', next: null }, hasToday: true, week: ['This period', ['2026-10-26', '2026-10-27']], picked: 'tomorrow', fallback: 'week', action: 'dash-range' }).range, 'today', 'Tomorrow kept, not on the toggle: Today');
     assert.equal(bu.weekShift, 0, 'still this matchup week');
     // and a pick that day holds for that day
     b.actions['dash-range']({ dataset: { range: 'week' } });

@@ -357,10 +357,10 @@ function planAheadWeek() {
   // (the same shift is another week once the week turns, at its first game, maybe with the page open: its real opponent)
   if (ui.weekShift !== next || (state.opp.week && state.opp.week !== weekStartAt(next))) goWeek(next);
 }
-// The Matchup and Players tabs' When picks hold for the day they were made in (core.js, picks): a new day, their default again
+// The Players tab's and the sandbox Live's When picks hold for the day they were made in (core.js, picks): a new day, their
+// default again. The Live tab's holds for good (the owner's ask, Dec 3, 2026)
 function dropOldPicks() {
   const today = todayIso();
-  if (picks.dash && picks.dash.at !== today) { ui.dashRange = null; savePick('dash'); }
   if (picks.perf && picks.perf.at !== today) { Object.assign(ui, { perfRange: null, perfPer: false }); savePick('perf'); }
   if (picks.watch && picks.watch.at !== today) { ui.watchRange = null; savePick('watch'); } // (the sandbox's Live: its default, once, for the new day's games)
 }

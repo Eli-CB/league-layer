@@ -145,11 +145,12 @@ const NAME_STYLES = {
   nick: ['Nick', 'Nicknames (SGA, KAT, LBJ...), full names for the rest'],
 };
 ui.names = (k => (Object.hasOwn(NAME_STYLES, k) ? k : 'full'))(store.get(NAMES_KEY));
-// What was last picked on the Matchup and Players tabs' When menus (Today, Yesterday, This period...) and Plan Ahead's
-// week holds over a refresh until what the tab opens on by itself is new (the owner's ask, Nov 2026): Matchup and Players
-// at a new day (Yesterday is another night, This period may be another period), Plan Ahead at a new matchup week or in
-// another league. Each pick is kept on the device with that day or week (`at`); one from an earlier day or week is
-// dropped, there and then (`dropOldPicks`, render.js; `planAheadWeek`), and the tab opens on its default again.
+// What was last picked on the Live and Players tabs' When menus (Today, Yesterday, This period...) and Plan Ahead's
+// week holds over a refresh. The Live tab's holds for good (the owner's ask, Dec 3, 2026: it went back to its default each
+// new day); Players' until a new day (Yesterday is another night, This period may be another period), Plan Ahead's until
+// a new matchup week or another league (the owner's ask, Nov 2026). Those are kept on the device with that day or week
+// (`at`); one from an earlier day or week is dropped, there and then (`dropOldPicks`, render.js; `planAheadWeek`), and
+// the tab opens on its default again.
 // (k: 'dash' { v: ui.dashRange }, 'perf' { v: ui.perfRange, per: ui.perfPer }, 'week' { v: ui.weekShift }, 'watch' { v: ui.watchRange }, the sandbox's Live; no pick = forget it)
 const picks = (p => (typeof p === 'object' ? p : {}))(store.json(PICKS_KEY, {}));
 function savePick(k, pick) {
