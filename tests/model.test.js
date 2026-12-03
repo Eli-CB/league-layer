@@ -56,9 +56,9 @@ test("basketball's stats are always listed MIN, FG, FT, 3PM, PTS, REB, AST, STL,
   assert.equal(a.get('SPORT').tableCols.map(x => x[1]).join(), 'MIN,FG%,FT%,3PM,PTS,REB,AST,STL,BLK,TO');
   const editor = a.get('SB_POINT_STATS').nba[0][1];
   assert.deepEqual([...editor], [...a.inCatOrder(editor)]);
-  // Trends' lists: minutes, the categories with shooting in its place, shot attempts
+  // Trends' lists: minutes, the categories with shooting in its place (turnovers too), shot attempts
   await a.loadBoxes();
-  assert.equal(a.trendStats().map(x => x.label).join(), 'Minutes,FG%,FT%,Threes,Points,Rebounds,Assists,Steals,Blocks,Shot attempts');
+  assert.equal(a.trendStats().map(x => x.label).join(), 'Minutes,FG%,FT%,Threes,Points,Rebounds,Assists,Steals,Blocks,Turnovers,Shot attempts');
   // the landing page's samples
   const land = a.viewLanding();
   assert.ok(land.includes('<th>Game</th><th>FG</th><th>3PM</th><th>PTS</th><th>REB</th><th>VAL</th>'), "the card's games");

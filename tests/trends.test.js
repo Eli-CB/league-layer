@@ -173,3 +173,37 @@ test("a Trends list's name opens it in full: everyone in it, game by game, 25 at
     assert.ok(rows().every(r => /<span class="pos-good">\+\d+\.\d<\/span>/.test(r)));
   } finally { app.set('BOX', saved); ui.trendDir = 'up'; ui.trendCard = null; doc.querySelector = realQuery; }
 });
+
+test('Trends: turnovers, where fewer is better: Heating up is fewer of them, Cooling off more', async () => {
+  const L = await app.useLeague(CATS9);
+  await app.loadBoxes();
+  const saved = app.get('BOX'), ui = app.get('ui'), was = ui.trendDir;
+  const [careful, sloppy] = app.NBA.players.filter(r => r.team && !r.pos.includes('G')).slice(0, 2);
+  const line = to => ({ min: 30, pts: 15, reb: 5, ast: 4, stl: 1, blk: 1, tpm: 1, to, fgm: 6, fga: 12, ftm: 2, fta: 3 });
+  const days = Array.from({ length: 15 }, (_, i) => app.addDays('2026-10-11', i));
+  const games = (f, team) => days.map((d, i) => [d, f(i), 0, team]);
+  app.set('BOX', { ...saved, cols: app.SPORT.boxCols, finals: new Set(['2026-10-25 AAA']), byPlayer: new Map([
+    [careful.id, games(i => line(i < 10 ? 4 : 1), 'AAA')], // 4 a game, then 1
+    [sloppy.id, games(i => line(i < 10 ? 1 : 4), 'BBB')], // 1 a game, then 4
+  ]) });
+  const head = '>Turnovers<span class="tr-chev" aria-hidden="true">›</span></button></h3>';
+  const toList = h => h.split('<section class="tr-cat').find(x => x.includes(head)) || '';
+  try {
+    ui.trendDir = 'up';
+    const up = toList(await onDay('2026-10-26', () => app.trendsCard(L, '2026-10-25')));
+    assert.ok(up.includes(`data-nba="${careful.id}"`) && !up.includes(`data-nba="${sloppy.id}"`), 'heating up: fewer turnovers');
+    assert.ok(up.includes('<b>1.0</b> <span class="muted">vs 4.0</span>') && /pos-good">−75%/.test(up), 'his numbers, the drop in green');
+    ui.trendDir = 'down';
+    const down = toList(await onDay('2026-10-26', () => app.trendsCard(L, '2026-10-25')));
+    assert.ok(down.includes(`data-nba="${sloppy.id}"`) && !down.includes(`data-nba="${careful.id}"`), 'cooling off: more turnovers');
+    assert.ok(/pos-bad">\+300%/.test(down), 'the rise in red');
+    // its card: fewer is green, game by game and in Change
+    ui.trendDir = 'up';
+    ui.trendCard = { key: 'to', whose: 'all', n: 25 };
+    ui.trendSort = { key: 'move', dir: -1 };
+    const C = await onDay('2026-10-26', () => app.trendCardHtml());
+    assert.ok(C.html.includes(`data-nba="${careful.id}"`) && !C.html.includes(`data-nba="${sloppy.id}"`));
+    assert.match(C.html, /<span class="tr-gv hi">1<\/span>/, 'a game under his usual, green');
+    assert.match(C.html, /<span class="pos-good">[−-]3\.0<\/span>/, 'the change, green');
+  } finally { app.set('BOX', saved); ui.trendDir = was; ui.trendCard = null; }
+});

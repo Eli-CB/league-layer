@@ -9,25 +9,26 @@
 // come in whole numbers, and a big man with no block in most games had a usual of 0). One list per counting category the league has (fantasy points in a points
 // league), its shooting percentages with real volume, then minutes and shot attempts, the role changes that come first.
 // A list ranks by the change per game, not the percentage (1 to 2.6 threes is +160% but a small change); the
-// percentage is shown. Owners are today's rosters: who has him now. Football: a week is one game, too few to trend.
+// percentage is shown. A fewer-is-better category (turnovers) trends the other way: Heating up is fewer of them (good: the
+// change counted his team's way). Owners are today's rosters: who has him now. Football: a week is one game, too few to trend.
 const TREND_GAMES = 5, TREND_BEFORE = 5, TREND_TOP = 5, TREND_WAIVERS = 5;
-const TREND_NAMES = { pts: 'Points', reb: 'Rebounds', ast: 'Assists', stl: 'Steals', blk: 'Blocks', tpm: 'Threes', oreb: 'Offensive rebounds',
+const TREND_NAMES = { to: 'Turnovers', pts: 'Points', reb: 'Rebounds', ast: 'Assists', stl: 'Steals', blk: 'Blocks', tpm: 'Threes', oreb: 'Offensive rebounds',
   dreb: 'Defensive rebounds', g: 'Goals', a: 'Assists', sog: 'Shots on goal', hit: 'Hits', pim: 'Penalty minutes', ppp: 'Power-play points',
   ppg: 'Power-play goals', ppa: 'Power-play assists', pm: 'Plus/minus', fow: 'Faceoffs won', shp: 'Short-handed points' };
 const median = xs => { const s = [...xs].sort((a, b) => a - b), n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : 0; };
 const mean = xs => (xs.length ? sum(xs) / xs.length : 0);
 const trendMinutes = () => SPORT.minutes.regular; // a regular's minutes (hockey: ice time) a game
 
-// The lists: [{ key, label, get(line) }] (pct: a shooting category, with the attempts it needs a game; role: minutes, shots)
+// The lists: [{ key, label, get(line), neg }] (neg: fewer is better; pct: a shooting category, with the attempts it needs a game; role: minutes, shots)
 function trendStats() {
   const cols = new Set(BOX.cols || []), has = k => cols.has(k) || !!DERIVED[k];
   const out = [];
   if (isPoints()) out.push({ key: 'fp', label: 'Fantasy points', get: s => lineFp(s) });
   else for (const c of scoreCats()) {
-    if (c.fp || c.neg || ['dd', 'td', 'gp1'].includes(c.key)) continue; // (turnovers: more isn't heating up; a double-double is yes or no)
+    if (c.fp || ['dd', 'td', 'gp1'].includes(c.key)) continue; // (a double-double is yes or no)
     if (c.pct && !c.rate) { if (!isHockey() && has(c.made) && has(c.att)) out.push({ key: c.key, label: c.label, pct: c, minAtt: c.att === 'fta' ? 3 : 8 }); continue; }
     if (c.rate || !has(c.key)) continue;
-    out.push({ key: c.key, label: TREND_NAMES[c.key] || c.label, get: s => lineStat(s, c.key) });
+    out.push({ key: c.key, label: TREND_NAMES[c.key] || c.label, get: s => lineStat(s, c.key), neg: !!c.neg });
   }
   // (minutes first, then the categories in the league's order, shooting in its place, and shot attempts)
   if (has('min')) out.unshift({ key: 'min', label: SPORT.minutes.label, get: s => s.min || 0, role: true });
@@ -54,10 +55,11 @@ function trendPlayers(end) {
         if (aN / R.length < st.minAtt || aB / B.length < st.minAtt / 2) continue;
         const now = made(R) / aN, was = made(B) / aB;
         // the makes a game above (or below) his usual rate; his attempts a game now and before (the card's)
-        row.stats[st.key] = { now, was, move: (now - was) * aN / R.length, attNow: aN / R.length, attWas: mean(B.map(s => lineStat(s, st.pct.att))) };
+        const move = (now - was) * aN / R.length;
+        row.stats[st.key] = { now, was, move, good: move, attNow: aN / R.length, attWas: mean(B.map(s => lineStat(s, st.pct.att))) };
       } else {
         const now = mean(R.map(st.get)), was = mean(B.map(st.get));
-        row.stats[st.key] = { now, was, move: now - was };
+        row.stats[st.key] = { now, was, move: now - was, good: st.neg ? was - now : now - was }; // (good: the change his team wants)
       }
     }
     // his whole line now and before, for what it's worth (the waiver list)
@@ -106,14 +108,14 @@ function trendKit(L, end) {
   const takes = (st, row) => {
     if (st.value) return (up ? row.gain > 0 : row.gain < 0) && regular(row);
     const x = row.stats[st.key];
-    if (!x || !(up ? x.move > 0 : x.move < 0) || !regular(row)) return false;
+    if (!x || !(up ? x.good > 0 : x.good < 0) || !regular(row)) return false;
     return st.pct || x.was <= 0 || Math.abs(x.move) / x.was >= 0.15;
   };
   // why, where the box scores can say: a regular teammate out (heating up), then his minutes moving (a category's
   // list), or the n stats that moved most his way (by value), listed in the stats' own order
   const minutesNote = row => (Math.abs(row.minNow - row.minBefore) >= 4 ? `minutes ${Math.round(row.minBefore)} → ${Math.round(row.minNow)}` : '');
   const moved = (row, n) => {
-    const most = new Set(stats.filter(st => !st.pct && !st.role && row.stats[st.key] && (up ? row.stats[st.key].move > 0 : row.stats[st.key].move < 0) && row.stats[st.key].was > 0)
+    const most = new Set(stats.filter(st => !st.pct && !st.role && row.stats[st.key] && (up ? row.stats[st.key].good > 0 : row.stats[st.key].good < 0) && row.stats[st.key].was > 0)
       .sort((a, b) => Math.abs(row.stats[b.key].move / row.stats[b.key].was) - Math.abs(row.stats[a.key].move / row.stats[a.key].was)).slice(0, n));
     return stats.filter(st => most.has(st)).map(st => `${esc(STAT_LABEL[st.key] || st.label)} ${fmt(row.stats[st.key].now, 1)} vs ${fmt(row.stats[st.key].was, 1)}`);
   };
@@ -135,7 +137,7 @@ const trendOpen = (key, label, whose = '') => `<button type="button" class="tr-o
 // while My team is empty)
 function trendTops(L, end) {
   const K = trendKit(L, end), { up, stats, players } = K, G = K.groups, VS = trendValueStat();
-  const cats = stats.map(st => ({ st, top: players.filter(row => K.takes(st, row)).sort((a, b) => (up ? b.stats[st.key].move - a.stats[st.key].move : a.stats[st.key].move - b.stats[st.key].move)).slice(0, TREND_TOP) }))
+  const cats = stats.map(st => ({ st, top: players.filter(row => K.takes(st, row)).sort((a, b) => (up ? b.stats[st.key].good - a.stats[st.key].good : a.stats[st.key].good - b.stats[st.key].good)).slice(0, TREND_TOP) }))
     .filter(c => c.top.length);
   // By what a player's games are worth (categories won, or fantasy points, a game): the rostered players who moved most
   // either way, and the same for the ones a league can still have (no fantasy team)
@@ -223,22 +225,22 @@ function trendCardHtml() {
     return mean(G.map(get));
   };
   const list = K.players.filter(row => K.groups[whose](row) && K.takes(st, row))
-    .map(row => ({ row, x: st.value ? { now: row.valueNow, was: row.valueWas, move: row.gain } : row.stats[st.key], season: seasonOf(row) }));
+    .map(row => ({ row, x: st.value ? { now: row.valueNow, was: row.valueWas, move: row.gain, good: row.gain } : row.stats[st.key], season: seasonOf(row) }));
   // ranked by the change, the way it's going (the tab's order: the number by each name), then by the column picked
-  const ranked = list.sort((a, b) => (up ? b.x.move - a.x.move : a.x.move - b.x.move));
+  const ranked = list.sort((a, b) => (up ? b.x.good - a.x.good : a.x.good - b.x.good));
   const rank = new Map(ranked.map((r, i) => [r, i + 1]));
   const so = ui.trendSort;
-  const sortVal = r => (so.key === 'season' ? r.season : so.key === 'min' ? r.row.minNow : so.key === 'pct' ? (r.x.was > 0 ? r.x.move / r.x.was : null) : r.x[so.key] ?? null);
+  const sortVal = r => (so.key === 'season' ? r.season : so.key === 'min' ? r.row.minNow : so.key === 'pct' ? (r.x.was > 0 ? r.x.move / r.x.was : null) : so.key === 'move' ? r.x.good : r.x[so.key] ?? null); // (Change: the way his team wants first)
   const rows = sortRows(ranked, sortVal, so.dir); // (ties in rank order)
 
   const fm = st.value ? v => fmtValue(v) : st.pct ? v => fmtPct(v) : v => fmt(v, 1);
   const one = v => (st.value ? fmtValue(v) : st.key === 'min' ? String(Math.round(v)) : Number.isInteger(v) ? String(v) : fmt(v, 1));
-  // one of his last games: its number, green above his usual game and red below; its date, opponent and minutes on hover
+  // one of his last games: its number, green above his usual game and red below (turnovers: green below); its date, opponent and minutes on hover
   const gameCell = (x, g) => {
     const s = g[1], sc = BOX.scores && BOX.scores.get(`${g[0]} ${g[3]}`);
     let txt, v;
     if (st.pct) { const m = lineStat(s, st.pct.made), a = lineStat(s, st.pct.att); txt = `${m}/${a}`; v = a ? m / a : null; } else { v = get(s); txt = one(v); }
-    const cls = v == null || Math.abs(v - x.was) < 1e-9 ? '' : v > x.was ? ' hi' : ' lo';
+    const cls = v == null || Math.abs(v - x.was) < 1e-9 ? '' : (v > x.was) !== !!st.neg ? ' hi' : ' lo';
     const tip = [fmtDay(g[0]), sc ? (sc.home === g[3] ? `vs ${sc.away}` : `@ ${sc.home}`) : '', `${Math.round(s.min || 0)} ${SPORT.minutes.words}`].filter(Boolean).join(' · ');
     return `<td class="sc tr-g" title="${esc(tip)}"><span class="tr-gv${cls}">${txt}</span></td>`;
   };
@@ -255,10 +257,10 @@ function trendCardHtml() {
       ${row.recent.map(g => gameCell(x, g)).join('')}
       <td class="sc"><b>${fm(x.now)}</b></td><td class="sc">${fm(x.was)}</td><td class="sc">${fm(r.season)}</td>
       ${st.pct ? `<td class="sc">${arrow(x.attWas, x.attNow, 1)}</td>` : ''}${st.key === 'min' ? '' : `<td class="sc">${arrow(row.minBefore, row.minNow, 0)}</td>`}
-      <td class="num pf-v"><span class="${x.move > 0 ? 'pos-good' : x.move < 0 ? 'pos-bad' : ''}">${move}</span>${sub ? `<div class="tr-sub">${sub}</div>` : ''}</td></tr>`;
+      <td class="num pf-v"><span class="${x.good > 0 ? 'pos-good' : x.good < 0 ? 'pos-bad' : ''}">${move}</span>${sub ? `<div class="tr-sub">${sub}</div>` : ''}</td></tr>`;
   };
   const th = (key, label, tip, cls = 'sc') => sortTh('trend-sort', key, label, so, { cls, tip, down: so.dir < 0 });
-  const head = `<tr><th class="pf-name">Player</th><th class="sc" colspan="${TREND_GAMES}" title="His last ${TREND_GAMES} games, oldest first: green above his usual game, red below">Last ${TREND_GAMES} games</th>
+  const head = `<tr><th class="pf-name">Player</th><th class="sc" colspan="${TREND_GAMES}" title="His last ${TREND_GAMES} games, oldest first: ${st.neg ? 'green below his usual game (fewer is better), red above' : 'green above his usual game, red below'}">Last ${TREND_GAMES} games</th>
     ${th('now', 'Avg', `Those ${TREND_GAMES} games' average`)}${th('was', 'Usual', 'His average game before those')}${th('season', 'Season', 'Every game he has played this season')}
     ${st.pct ? th('attNow', ATT, `${ATT} a game: usual → last ${TREND_GAMES}`) : ''}${st.key === 'min' ? '' : th('min', MIN, `Minutes a game: usual → last ${TREND_GAMES}`)}${th('move', 'Change', st.pct ? 'Makes a game above (or below) his usual rate' : 'The average less his usual game', 'num pf-v')}</tr>`;
 
