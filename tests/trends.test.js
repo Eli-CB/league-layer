@@ -207,3 +207,25 @@ test('Trends: turnovers, where fewer is better: Heating up is fewer of them, Coo
     assert.match(C.html, /<span class="pos-good">[−-]3\.0<\/span>/, 'the change, green');
   } finally { app.set('BOX', saved); ui.trendDir = was; ui.trendCard = null; }
 });
+
+test("the sandbox's Trends share: All players' top 3, as tall as the card beside it (the tab keeps its 5)", async () => {
+  await app.useLeague(CATS9);
+  await app.loadBoxes();
+  const saved = app.get('BOX'), ui = app.get('ui'), st = app.get('state'), wasBrowse = st.browse, wasDir = ui.trendDir, wasRoster = app.sbState().roster;
+  const five = app.NBA.players.filter(r => r.team && !r.pos.includes('G')).slice(0, 5);
+  const line = (min, pts) => ({ min, pts, reb: 4, ast: 2, stl: 1, blk: 0, tpm: 1, to: 1, fgm: 5, fga: 10, ftm: 2, fta: 3 });
+  const days = Array.from({ length: 15 }, (_, i) => app.addDays('2026-10-11', i));
+  app.set('BOX', { ...saved, cols: app.SPORT.boxCols, finals: new Set(['2026-10-25 AAA']),
+    byPlayer: new Map(five.map((r, k) => [r.id, days.map((d, i) => [d, i < 10 ? line(20, 6) : line(28, 12 + k), 0, 'AAA'])])) });
+  st.browse = true;
+  ui.trendDir = 'up';
+  app.sbState().roster = [];
+  try {
+    const tab = await onDay('2026-10-26', () => app.trendsCard(null, '2026-10-25'));
+    const list = tab.split('<section class="tr-cat"').find(x => x.includes('data-whose="all"')) || '';
+    assert.equal((list.match(/class="tr-row"/g) || []).length, 5, "the tab's list: 5");
+    const S = await onDay('2026-10-26', () => app.trendsShare(null));
+    const all = S.text.split('\n\n').find(x => x.startsWith('All players'));
+    assert.equal(all.split('\n').length - 1, 3, all);
+  } finally { app.set('BOX', saved); st.browse = wasBrowse; ui.trendDir = wasDir; app.sbState().roster = wasRoster; }
+});

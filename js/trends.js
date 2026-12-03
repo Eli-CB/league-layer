@@ -304,7 +304,8 @@ function trendSections(L, end) {
   // whose he is, but where the list already says it (Waivers: nobody's; My team: yours)
   const ownerOf = (row, whose) => { const tid = K.owner.get(row.id); return whose === 'waivers' || whose === 'mine' || !tid ? '' : fxTeamName(tid); };
   const one = (row, st, whose, now, was, change) => ({ row, name: row.raw.name, team: row.raw.team || '', owner: ownerOf(row, whose), now, was, change, note: unHtml(K.why(row, st, 1)) });
-  const values = T.values.map(({ st, title, whose, top }) => ({ title, whose, unit: isPoints() ? 'FP' : 'VAL', rows: top.map(row => { const [now, change] = trendValueNums(row); return one(row, st, whose, now, '', change); }) }));
+  // (the sandbox's one All players list: its top TREND_SHARE, as tall as the Minutes card beside it, the owner's ask, Dec 2, 2026)
+  const values = T.values.map(({ st, title, whose, top }) => ({ title, whose, unit: isPoints() ? 'FP' : 'VAL', rows: top.slice(0, whose === 'all' ? TREND_SHARE : top.length).map(row => { const [now, change] = trendValueNums(row); return one(row, st, whose, now, '', change); }) }));
   const cats = T.cats.map(({ st, top }) => ({ title: st.label, whose: 'all', unit: '', rows: top.slice(0, TREND_SHARE).map(row => {
     const x = row.stats[st.key], fm = trendFmt(st);
     return one(row, st, 'all', fm(x.now), fm(x.was), trendChange(st, x));
