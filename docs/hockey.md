@@ -4,6 +4,7 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
 
 - A category that isn't a player's kind (a skater's saves, a goalie's goals) is skipped through `notHisCat(c, goalie)` (sports.js), and minutes'
   name (Ice time, TOI) and the regular / starter / core thresholds come from `SPORT.minutes`: never an `isHockey()` of their own.
+- Where skaters and goalies share a view, the other kind's stats are left out or blank (`notHisCat`): the Players table's cells (blank, as on Trades), Matchups' swap chips (unless the swap moved them), Pickup ideas' "helps" (a points league lists the stats adding half a point or more, never win chances: only the total decides). Games are `gamesTag` (sports.js: "4 gm", in a label in capitals "4 games"; hockey's G is goals and goalies), never a bare "G". The (i) texts branch through `infoHockey` (info.js), a game's start word is `SPORT.game.start` (tip-off, puck drop, kickoff). All checked on Bar Down, Dec 4, 2026 (tests: the last one in tests/hockey.test.js).
 - NHL (Fantrax leagues only; every tab and past seasons, as basketball; the sandbox and the demo are NBA only). Goalies: a team's game isn't each
   goalie's. `startChance(p, d)` (nba.js) is 1 for skaters; a goalie's comes from `startChain(team)`, game by game from the team's last
   (`teams[t].lg`): his share of recent starts (`raw.st`, `goalie_shares` in the job; roster goalies only, anyone Out shares nothing), cut

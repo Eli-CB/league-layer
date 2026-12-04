@@ -127,7 +127,7 @@ const dealVol = (made, att) => `${fmt(made, 1)}/${fmt(att, 1)}`;
 // One player's average game in the league's categories (a goalie's in the goalie ones), minutes first; a percentage with
 // its makes and attempts, as the Recap's lines show them ("7.2/14.5 FG (.496)")
 function dealLine(p) {
-  const goalie = isGoalie(p), parts = p.min ? [`${fmt(p.min, 1)} MIN`] : [];
+  const goalie = isGoalie(p), parts = p.min ? [`${fmt(p.min, 1)} ${SPORT.minutes.short}`] : [];
   for (const c of dealCats()) {
     if (notHisCat(c, goalie)) continue;
     if (c.shot) { parts.push(`${dealVol(statVal(p, c.made), statVal(p, c.att))} ${c.label}`); continue; }
@@ -217,7 +217,9 @@ function tradeCard(T, Y) {
   // a side's value: added up, its value over a waiver player for each roster spot under it (what's compared)
   const valueCell = (S, col, shown) => `<td class="num tp-v${mark(M.rows[0], col)}" title="${esc(`${valueLabel()} ${S.players.length > 1 ? 'added up' : 'per game'}; ${fmtValue(S.value)} over a waiver player for each roster spot, which is what's compared`)}"><b>${shown}</b>${vol(`${fmtValue(S.value)} over waiver`)}</td>`;
   const who = p => `<td class="tp-pl"><div class="bplayer">${headshot(p, hsPx(36, 32))}<div class="bmain"><div class="bname">${playerBtn(p.nbaId, p.name)}${p.inj ? ` ${injBadge(p.inj)}` : ''}</div>
-      <div class="pmeta">${p.team ? teamBtn(p.team) : 'FA'} · ${posTags(p.pos)}</div></div></div></td>`;
+      <div class="pmeta">${p.team ? teamBtn(p.team) : 'FA'} · ${posTags(p.pos)}${startsNote(p)}</div></div></div></td>`;
+  // a goalie's share of his team's starts, which the value over waiver and the totals count him by (gameWorth), not his per-game line
+  const startsNote = p => (isGoalie(p) ? ` · <span title="${esc("His share of his team's recent starts: the deal's value counts his games at that rate")}">starts ${Math.round(((nbaById.get(p.nbaId) || {}).st || 0) * 100)}%</span>` : '');
   const games = p => { const n = gamesMissed(p); return `<td class="num">${seasonGp(p)}</td><td class="num${n ? '' : ' muted'}">${n == null ? '' : n}</td>`; };
   // a player; one alone on his side is its total too (S, col): its marks and its value over waiver on his row
   const playerRow = (p, S, col) => (S ? `<tr class="tp-one">${who(p)}${games(p)}${poCell(fmtGames(S.po), mark(rowOf.get('po'), col))}<td class="num">${fmt(p.min || 0, 1)}</td>
@@ -255,7 +257,7 @@ function tradeCard(T, Y) {
     ${seen ? `<p class="muted small tp-note">A trade a league mate shared, between ${teamLink(M.A.tid)} and ${teamLink(M.B.tid)}.</p>` : ''}
     ${Y && Y.rosterAfter > rosterLimit() ? `<p class="alert warn small tp-warn">This puts you at ${Y.rosterAfter}/${rosterLimit()}: you'd need to drop ${Y.rosterAfter - rosterLimit()}.</p>` : ''}
     <div class="tp-wrap"><table class="tp-table">
-      <thead><tr><th class="tp-pl"></th><th class="num" title="Games played this season">GP</th><th class="num" title="Games his team has played this season without him${isHockey() ? ' (none for a goalie: a healthy backup sits most games)' : ''}">Missed</th>${P ? `<th class="num tp-po" title="${esc(poTip)}">Playoff G</th>` : ''}<th class="num">MIN</th>${cats.map(c => `<th class="num">${c.label}</th>`).join('')}<th class="num tp-v">${valueLabel()}</th></tr></thead>
+      <thead><tr><th class="tp-pl"></th><th class="num" title="Games played this season">GP</th><th class="num" title="Games his team has played this season without him${isHockey() ? ' (none for a goalie: a healthy backup sits most games)' : ''}">Missed</th>${P ? `<th class="num tp-po" title="${esc(poTip)}">Playoff ${isHockey() ? 'gm' : 'G'}</th>` : ''}<th class="num" title="${SPORT.minutes.label} a game">${SPORT.minutes.short}</th>${cats.map(c => `<th class="num">${c.label}</th>`).join('')}<th class="num tp-v">${valueLabel()}</th></tr></thead>
       <tbody>${sides.map(sideRows).join('')}${youRow}</tbody>
     </table></div>
   </div>`;

@@ -257,7 +257,7 @@ function recapItems(X, view = 'all', keys = null) {
   const name = (p, bold) => playerBtn(p.nbaId, p.name, bold ? `<b>${esc(nameShown(p.name, p.nbaId))}</b>` : undefined);
   const unit = isPoints() ? 'FP' : 'VAL';
   const stand = (label, x, perGame, aside) => {
-    const parts = fullLine(x.line, perGame), head = perGame ? `${x.line.gp1} G, per game: ` : '';
+    const parts = fullLine(x.line, perGame), head = perGame ? `${gamesTag(x.line.gp1)}, per game: ` : '';
     return it(label, '', `${who(x.p, x.tid)}: ${head}${parts.join(', ')}${aside ? ` (${aside})` : ''}`, { p: x.p, tid: x.tid, stats: `${head}${parts.join(' · ')}`,
       tiles: lineTiles(x.line, perGame), per: perGame ? x.line.gp1 : 0, score: [isPoints() && !perGame ? fmtFp(x.v) : fmtValue(x.v, perGame ? 1 : 2), unit], aside });
   };
@@ -363,7 +363,7 @@ function recapNext(X, k) {
     : k === 'above' || k === 'below' ? `${x.diff > 0 ? '+' : '−'}${fmtValue(Math.abs(x.diff))} ${unit} a game ${x.diff > 0 ? 'over' : 'under'} his usual`
     : `${isPoints() ? fmtFp(x.v) : fmtValue(x.v, game ? 2 : 1)} ${unit}`);
   return (X[`${k}Next`] || []).map((x, i) => ({ p: x.p, tid: x.tid,
-    tip: `${ordinal(i + 2)}: ${x.p.name}${fxTeamName(x.tid) ? `, ${fxTeamName(x.tid)}` : ''}: ${num(x)}${game ? '' : `, ${x.line.gp1} G`}` }));
+    tip: `${ordinal(i + 2)}: ${x.p.name}${fxTeamName(x.tid) ? `, ${fxTeamName(x.tid)}` : ''}: ${num(x)}${game ? '' : `, ${gamesTag(x.line.gp1)}`}` }));
 }
 function recapPlayerRows(X) {
   const items = recapItems(X, 'players'), get = k => items.find(x => x.key === k) || null;
@@ -395,7 +395,7 @@ function recapText(L, X, view = 'all') {
 const tileSpans = list => list.map(([v, k, cls, tip]) => `<span${tip ? ` data-tip="${esc(esc(tip))}"` : ''}><b${cls ? ` class="${cls}"` : ''}>${esc(v)}</b> ${esc(k)}</span>`).join('');
 const lineSpans = x => cardTiles(x.tiles, x.per).map(t => [t.v, `${t.k}${t.made ? ` ${t.made}` : ''}`, '']);
 const standoutFaces = faces => `<div class="rx-faces">${faces.map(f => headshot(f, hsPx(44, 36))).join('')}</div>`;
-function standoutCard(x, label = `<div class="rx-label"><span class="rx-award">${x.label}</span>${x.tiles && x.per ? ` <span class="rx-per">· ${x.per} G, per game</span>` : ''}</div>`) {
+function standoutCard(x, label = `<div class="rx-label"><span class="rx-award">${x.label}</span>${x.tiles && x.per ? ` <span class="rx-per">· ${gamesTag(x.per, false, true)}, per game</span>` : ''}</div>`) {
   if (!x.p) {
     const faces = (x.faces || []).filter(f => f && f.nbaId != null).slice(0, 3);
     const flags = (x.flags || []).filter(r => r.length), logos = (x.logos || []).filter(t => IMG && IMG.logos[t]).slice(0, 3); // (only logos the site has)
@@ -424,7 +424,7 @@ function standoutHalf(x) {
   const stats = x.tiles ? tileSpans([...lead, ...lineSpans(x)]) : `${tileSpans(lead)}<span class="rx-words">${esc(x.stats)}</span>`;
   // (as the lead card, with the small photo: his team after his name, the stats under them, all from the top: the owner's ask)
   return `<article class="rx-card rx-half"><div class="rx-body"><div class="rx-hrow">${headshot(x.p, hsPx(44, 36))}<div class="rx-ltxt">`
-    + `<div class="rx-label"><span class="rx-award">${x.label}</span>${x.tiles && x.per ? ` <span class="rx-per">· ${x.per} G</span>` : ''}</div>`
+    + `<div class="rx-label"><span class="rx-award">${x.label}</span>${x.tiles && x.per ? ` <span class="rx-per">· ${gamesTag(x.per, false, true)}</span>` : ''}</div>`
     + `<div class="rx-name">${cardName(x)}<span class="rx-team">${teamLink(x.tid)}</span></div><div class="rx-stats">${stats}</div></div></div></div></article>`;
 }
 // Combined's lead card (the owner's ask, Nov 28, 2026): the player card's big photo (playerPhoto: him before his team's
@@ -440,7 +440,7 @@ function standoutLead(x) {
     x.next.map((n, i) => `<span data-tip="${esc(esc(n.tip))}" style="z-index:${x.next.length - i}">${headshot(n.p, hsPx(36, 28))}</span>`).join('')}</span></div>` : '';
   // (on a desktop the small photos sit right of the award, so the words fit the big photo's height; on a phone, last)
   return `<article class="rx-card rx-half rx-lead"><div class="rx-body">${photo}<div class="rx-ltxt"><div class="rx-ltop">`
-    + `<div class="rx-label"><span class="rx-award">${x.label}</span>${x.tiles && x.per ? ` <span class="rx-per">· ${x.per} G</span>` : ''}</div>${next}</div>`
+    + `<div class="rx-label"><span class="rx-award">${x.label}</span>${x.tiles && x.per ? ` <span class="rx-per">· ${gamesTag(x.per, false, true)}</span>` : ''}</div>${next}</div>`
     + `<div class="rx-name">${cardName(x)}<span class="rx-team">${teamLink(x.tid)}</span></div><div class="rx-stats">${stats}</div></div></div></article>`;
 }
 // The best at each position, in one card, a column each in one row: his photo, the position in its color (posTags), his

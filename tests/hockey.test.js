@@ -85,7 +85,8 @@ test('hockey: every tab shows real numbers, the player card speaks hockey', asyn
   // the player card speaks hockey, a goalie his own language
   const raw = a.get('NBA').players;
   const goalie = raw.find(p => p.pos.includes('G') && p.cur), skater = raw.find(p => p.pos.includes('C') && p.cur);
-  assert.equal(a.cardStats(goalie).map(c => c[0]).join(), 'GS,MIN,W,L,OTL,SO,GA,SV%,GAA');
+  // (ice time is TOI; SOL because the test league scores shootout losses: every stat a league scores has a column)
+  assert.equal(a.cardStats(goalie).map(c => c[0]).join(), 'GS,TOI,W,L,OTL,SOL,SO,GA,SV%,GAA');
   // his card's second tile: the starts he's likely to get, not his team's games (the test page keeps what's drawn into the card)
   const doc = a.document, realQuery = doc.querySelector, card = realQuery();
   doc.querySelector = sel => (sel === '#detailBody' ? card : realQuery(sel));
@@ -102,7 +103,7 @@ test('hockey: every tab shows real numbers, the player card speaks hockey', asyn
     assert.match(String(card.innerHTML), /Games left this week/, "a skater's: games left");
     assert.doesNotMatch(String(card.innerHTML), /Starts left this week/);
   } finally { doc.querySelector = realQuery; }
-  assert.equal(a.cardStats(skater).map(c => c[0]).slice(0, 4).join(), 'MIN,G,A,PTS');
+  assert.equal(a.cardStats(skater).map(c => c[0]).slice(0, 4).join(), 'TOI,G,A,PTS');
   assert.match(a.gameStats(goalie, { sv: 30, sa: 32, ga: 2, w: 1 })[0][0], /30 saves on 32/);
   assert.equal(a.gameStats(goalie, { sv: 30, sa: 32, ga: 2, w: 1 })[1][0], 'Win');
   assert.equal(a.gameStats(skater, { g: 1, a: 2, sog: 4, hit: 1, blk: 0, pm: 2, pim: 0 })[1][0], '+2');
@@ -385,4 +386,43 @@ test("a hockey team's record keeps its overtime and shootout losses apart (W-L-O
   a.set('BOX', { ...box, scores: new Map([...game(dates[0], tri, 'BOS', 3, 2, 'OT'), ...game(dates[1], tri, 'BOS', 2, 3, 'OT'), ...game(dates[2], 'NYR', tri, 4, 3, 'SO'), ...game(dates[3], 'NYR', tri, 5, 1, 'REG')]) });
   a.get('live').games = [{ d: dates[4], home: tri, away: 'TOR', hs: 1, as: 2, state: 'post', period: 4 }];
   assert.equal(a.teamRecord(tri), '1-1-3', 'an overtime win is a win; two late losses, and tonight\'s in overtime');
+});
+
+test('hockey: a skater and a goalie each show only what can be theirs, in hockey words', async () => {
+  const a = await hockeyApp();
+  await a.loadBoxes();
+  const players = a.get('NBA').players, byId = a.get('nbaById');
+  const goalie = players.find(p => p.pos.includes('G') && p.cur), [s1, s2] = players.filter(p => p.pos.includes('C') && p.cur);
+  // Trends' "with X out": a backup goalie sits most games, so a goalie is never the teammate missing
+  const regs = a.teamRegulars('2099-12-31');
+  assert.ok(regs.size, 'teams have regulars');
+  for (const list of regs.values()) for (const m of list) assert.ok(!a.isGoalie(byId.get(m.id)), `${m.name} is a goalie`);
+  // a swap's category chips: two skaters' swap has no W or SO, a goalie's has them
+  const rows = a.lineCats().map(c => ({ c, d: 0, good: false, pA: 0.5, pB: 0.5 })), labels = html => [...html.matchAll(/<b>([^<]+)<\/b>/g)].map(m => m[1]);
+  const skaters = labels(a.catChips({ inP: a.playerFromRaw(s1), outP: a.playerFromRaw(s2), rows }));
+  assert.ok(skaters.includes('G') && !skaters.includes('W') && !skaters.includes('SO'), skaters.join());
+  assert.ok(labels(a.catChips({ inP: a.playerFromRaw(goalie), outP: a.playerFromRaw(s1), rows })).includes('W'));
+  // pickup ideas: a skater never "helps" a goalie's category
+  const ctx = a.weekContext(), goalieLabels = new Set(a.lineCats().filter(c => a.get('SPORT').goalieCats.includes(c.key)).map(c => c.label));
+  for (const li of a.pickupsCard(ctx).split('<li').slice(1)) {
+    const helps = (li.match(/helps ([^<]*)/) || [, ''])[1].split(', ').filter(Boolean);
+    if (!/pt-G\b/.test(li)) assert.ok(!helps.some(l => goalieLabels.has(l)), helps.join());
+  }
+  // the Players table leaves a skater's wins and a goalie's goals blank, as Trades does; ice time is TOI
+  const table = a.viewPlayers();
+  assert.match(table, /<td class="sc"><\/td>/);
+  assert.match(table, />TOI</);
+  // games are "gm" (hockey's G is goals and goalies), spelled out in a label in capitals
+  assert.equal(a.gamesTag(4), '4 gm');
+  assert.equal(a.gamesTag(4, true), '4gm');
+  assert.equal(a.gamesTag(1, false, true), '1 game');
+  assert.equal(app.gamesTag(4), '4 G', "basketball's stays G");
+  // forwards take colors too; the (i) texts speak hockey
+  for (const pos of ['C', 'LW', 'RW', 'W']) assert.match(a.slotBadge(pos), /pc-[a-z]+-\d/, pos);
+  const INFO = a.get('INFO');
+  assert.doesNotMatch(INFO.win[1](), /FG%|Turnovers/);
+  assert.doesNotMatch(INFO.dots[1](), /foul/);
+  assert.doesNotMatch(INFO.trends[1](), /Shot attempts|free throws|24\+/);
+  assert.doesNotMatch(INFO.watch[1](), /tip-off|floor/);
+  assert.match(app.get('INFO').dots[1](), /foul trouble/, "basketball's keeps its yellow dot");
 });

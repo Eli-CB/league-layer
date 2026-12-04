@@ -63,7 +63,7 @@ const SPORTS = {
     countKeys: ['pts', 'reb', 'ast', 'stl', 'blk', 'tpm', 'to', 'fgm', 'fga', 'ftm', 'fta', 'oreb', 'dreb', 'tpa', 'pf', 'pm', 'dd', 'td', 'min', 'gp1'],
     boxCols: ['min', 'pts', 'reb', 'ast', 'stl', 'blk', 'tpm', 'to', 'fgm', 'fga', 'ftm', 'fta', 'oreb', 'dreb', 'tpa', 'pf', 'pm'],
     espn: 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/',
-    game: { minutes: 48, periods: 4, tag: 'Q' }, // a game's length and what its periods are called on a live clock
+    game: { minutes: 48, periods: 4, tag: 'Q', start: 'tip-off' }, // a game's length, what its periods are called on a live clock, and its start
     // a player's minutes a game: their name, and how many make a regular (Trends), a starter whose absence is felt (a team's
     // card: with and without him) and one of a team's core (Trends)
     minutes: { label: 'Minutes', short: 'MIN', words: 'min', regular: 15, starter: 20, core: 24 },
@@ -99,8 +99,9 @@ const SPORTS = {
     steadyMinutes: true, // ice time doesn't swing with blowouts and fouls: no "short minutes" notes
     positions: ['C', 'LW', 'RW', 'D', 'G'],
     slotTypes: ['C', 'LW', 'RW', 'W', 'F', 'D', 'G', 'FLX'],
-    // each lineup spot's color, as Fantrax shows hockey's (F green, D purple, G brown; Res its plain blue); C, LW, RW and W stay plain until seen
-    slotColors: { F: 'emerald-1', D: 'purple-2', G: 'amber-2', BN: 'blue' },
+    // each lineup spot's color: F, D, G and Res as Fantrax shows hockey's (F green, D purple, G brown, Res its plain blue); C, LW,
+    // RW, W and Flx our own picks in F's green family (Dec 4, 2026: plain forwards beside colored D and G read as unfinished)
+    slotColors: { C: 'lime-2', LW: 'teal-2', RW: 'cyan-2', W: 'teal-1', F: 'emerald-1', D: 'purple-2', G: 'amber-2', FLX: 'sky-2', BN: 'blue' },
     elig: { C: ['C'], LW: ['LW'], RW: ['RW'], W: ['LW', 'RW'], F: ['C', 'LW', 'RW'], D: ['D'], G: ['G'], FLX: ['C', 'LW', 'RW', 'D'] },
     defaultSlots: ['C', 'C', 'W', 'W', 'W', 'W', 'D', 'D', 'D', 'D', 'G', 'G'],
     broadPos: { W: ['LW', 'RW'], F: ['C', 'LW', 'RW'] },
@@ -117,7 +118,7 @@ const SPORTS = {
     // in the order tables show them; a goalie's own goals and assists count but aren't given a column
     statLabel: { g: 'G', a: 'A', pts: 'PTS', pm: '+/−', pim: 'PIM', sog: 'SOG', hit: 'HIT', blk: 'BLK', ppg: 'PPG', ppa: 'PPA', ppp: 'PPP',
       shg: 'SHG', sha: 'SHA', shp: 'SHP', gwg: 'GWG', fow: 'FOW', fol: 'FOL', gs: 'GS', w: 'W', l: 'L', otl: 'OTL', sol: 'SOL', so: 'SO',
-      ga: 'GA', sv: 'SV', sa: 'SA', min: 'MIN', gp1: 'GP' },
+      ga: 'GA', sv: 'SV', sa: 'SA', min: 'TOI', gp1: 'GP' },
     derived: { ppp: { ppg: 1, ppa: 1 }, shp: { shg: 1, sha: 1 } },
     // rate: a rate per hour, not a share of attempts (goals against average); neg: lower is better
     pctCats: { foPct: ['FO%', 'fow', 'fot'], svPct: ['SV%', 'sv', 'sa'], gaa: ['GAA', 'ga', 'gt', { neg: true, rate: true }] },
@@ -130,10 +131,10 @@ const SPORTS = {
     boxCols: null, // the box score file names its own
     espn: 'https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/',
     espnTeams: { LA: 'LAK', NJ: 'NJD', SJ: 'SJS', TB: 'TBL' }, // ESPN's codes that aren't the NHL's
-    game: { minutes: 60, periods: 3, tag: 'P' },
+    game: { minutes: 60, periods: 3, tag: 'P', start: 'puck drop' },
     minutes: { label: 'Ice time', short: 'TOI', words: 'min of ice time', regular: 10, starter: 15, core: 18 },
     soonTabs: [],
-    tableCols: [['min', 'MIN'], ['g', 'G'], ['a', 'A'], ['sog', 'SOG'], ['hit', 'HIT'], ['blk', 'BLK'], ['w', 'W'], ['so', 'SO'], ['svPct', 'SV%', 'sv', 'sa']],
+    tableCols: [['min', 'TOI'], ['g', 'G'], ['a', 'A'], ['sog', 'SOG'], ['hit', 'HIT'], ['blk', 'BLK'], ['w', 'W'], ['so', 'SO'], ['svPct', 'SV%', 'sv', 'sa']],
     goalieCats: ['gs', 'w', 'l', 'otl', 'sol', 'so', 'ga', 'gaa', 'sv', 'sa', 'svPct'],
     // added to an (i) popup
     infoMore: {
@@ -211,7 +212,7 @@ const SPORTS = {
     tableCols: [],
     espn: 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/',
     espnTeams: { WSH: 'WAS' },
-    game: { minutes: 60, periods: 4, tag: 'Q' },
+    game: { minutes: 60, periods: 4, tag: 'Q', start: 'kickoff' },
     weekShift: 1,
     soonTabs: ['draft', 'trade', 'trends'], // (Trends: a week is one game, too few to trend)
     // How far a starter's week lands from his projection. A real league's 80 team-weeks missed by 7.8 (QB), 7.6 (RB), 7.8 (WR),
@@ -272,6 +273,8 @@ function setSport(key) {
 setSport('nba');
 const isHockey = () => SPORT.key === 'nhl';
 const isFootball = () => SPORT.key === 'nfl';
+// a count of games, short: "4 G"; hockey "4 gm", as its G is goals (and goalies). tight: no space, "4G" (Matchups' lineups); words: hockey's "4 games" (a label in capitals: GM reads as a manager)
+const gamesTag = (n, tight, words) => (isHockey() && words ? `${n} game${n === 1 ? '' : 's'}` : `${n}${tight ? '' : ' '}${isHockey() ? 'gm' : 'G'}`);
 // a hockey player who plays goal
 const isGoalie = p => isHockey() && !!p && (p.pos || []).includes('G');
 // a category that isn't a player's kind: a skater has no saves, a goalie no goals (goalieCats: hockey's alone)

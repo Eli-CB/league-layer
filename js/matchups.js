@@ -142,7 +142,9 @@ function whySentence(ex, ctx) {
 
 function catChips(ex) {
   if (SPORT.oneNumber) return ''; // points are all that counts, and the swap's line says so
-  return `<div class="cat-chips">${ex.rows.map(r => {
+  // hockey: a category neither player can touch (two skaters' W or SO, two goalies' goals) isn't shown, unless the swap moved it anyway
+  const who = [ex.inP, ex.outP].filter(Boolean), off = r => who.length && who.every(p => notHisCat(r.c, isGoalie(p))) && Math.abs(r.d) < 1e-6;
+  return `<div class="cat-chips">${ex.rows.filter(r => !off(r)).map(r => {
     // in points leagues only total points decide the week, so only FP shows a win chance
     const moved = Math.abs(r.pB - r.pA) >= 0.01 && (!isPoints() || r.c.fp);
     const cls = Math.abs(r.c.shot ? r.pts : r.d) < 1e-6 ? '' : r.good ? 'good' : 'bad';
@@ -151,7 +153,7 @@ function catChips(ex) {
 }
 
 function swapBlock(ex, ctx, kind) {
-  const g = p => `<span class="muted small">${posTags(p.pos)} · ${SPORT.oneNumber ? `${fmt(footballPts(p, ctx.dates), 1)} proj` : `${weekGames(p, ctx.dates)} G`}</span>`;
+  const g = p => `<span class="muted small">${posTags(p.pos)} · ${SPORT.oneNumber ? `${fmt(footballPts(p, ctx.dates), 1)} proj` : gamesTag(weekGames(p, ctx.dates))}</span>`;
   const net = ctx.hasOpp
     ? `<span class="swap-net ${ex.score >= 0 ? 'pos-good' : 'pos-bad'}">${isPoints() || matchupScoring() === 'most' ? `${signed(ex.dWin * 100, 1)}% win · ${goalDelta(ex.dExp)}` : `${signed(ex.dExp, 2)} cats · ${signed(ex.dWin * 100, 1)}% win`}</span>`
     : `<span class="swap-net ${ex.dGames >= 0 ? 'pos-good' : 'pos-bad'}">${SPORT.oneNumber ? goalDelta(ex.dExp) : `${signed(ex.dGames, 0)} games`}</span>`;
@@ -272,7 +274,7 @@ function boardCell(p, ctx, side, starter) {
   const tags = rowTags(p, ctx, side, starter);
   if (SPORT.oneNumber) return `<td class="bcell${starter ? '' : ' bench'}"><div class="bplayer">${headshot(p, hsPx(36, 22))}<div class="bmain"><div class="bname">${playerName(p)}${p.status !== 'Healthy' ? ' ' + statusBadge(p) : ''}${tags ? ' ' + tags : ''}</div>${footballMeta(p, ctx)}</div></div></td>`;
   return `<td class="bcell${starter ? '' : ' bench'}"><div class="bplayer">${headshot(p, hsPx(36, 22))}<div class="bmain"><div class="bname">${playerName(p)}${p.status !== 'Healthy' ? ' ' + statusBadge(p) : ''}${tags ? ' ' + tags : ''}</div>
-    <div class="bmeta"><span class="bmeta-info">${posTags(p.pos)}</span>${dayDots(p, ctx, starter)}<b class="bmeta-g" data-tip="${esc(gamesLeftTip(p, ctx.dates))}">${weekGames(p, ctx.dates)}G</b></div></div></div></td>`;
+    <div class="bmeta"><span class="bmeta-info">${posTags(p.pos)}</span>${dayDots(p, ctx, starter)}<b class="bmeta-g" data-tip="${esc(gamesLeftTip(p, ctx.dates))}">${gamesTag(weekGames(p, ctx.dates), true)}</b></div></div></div></td>`;
 }
 
 // ----- Per game / Week total: two sortable stat tables side by side -----
@@ -586,8 +588,16 @@ function pickupsCard(ctx) { // (ctx: the week as the page has just worked it out
       <div class="card-head"><h2>Pickup ideas</h2><span class="muted small">vs ${esc(state.opp.name || 'your opponent')} · ${fxLeague() ? 'free agents and waivers in your league' : 'if available in your league'}</span></div>
       ${ideas.length ? `<ul class="alerts">${ideas.map(x => {
         // (a points league's shooting pair as one, "FG": lineCats)
-        const lift = c => (c.shot ? shotChance(c, x.proj, ctx.them) - shotChance(c, ctx.best, ctx.them) : x.cats.find(y => y.key === c.key).p - ctx.catsBest.find(y => y.key === c.key).p);
-        const better = SPORT.oneNumber ? [] : lineCats().filter(c => lift(c) > 0.03).map(c => c.label);
+        // a category league: the categories whose win chance he lifts; a points league (only the total decides): the stats
+        // that add half a point or more to the week. Never a stat that isn't his kind (a skater's shutouts), which only
+        // moves when his coming in reshuffles who else starts.
+        const sc = isPoints() && leaguePoints();
+        const helps = c => {
+          if (c.fp || notHisCat(c, isGoalie(x.p))) return false;
+          if (sc) return !c.shot && (catValue(x.proj, c) - catValue(ctx.best, c)) * (sc[c.key] || 0) >= 0.5;
+          return (c.shot ? shotChance(c, x.proj, ctx.them) - shotChance(c, ctx.best, ctx.them) : x.cats.find(y => y.key === c.key).p - ctx.catsBest.find(y => y.key === c.key).p) > 0.03;
+        };
+        const better = SPORT.oneNumber ? [] : lineCats().filter(helps).map(c => c.label);
         return `<li class="alert">${headshot(x.p, 32)}<span class="grow">${playerBtn(x.p.nbaId, x.p.name)} <span class="muted small">${teamBtn(x.p.team)} · ${posTags(x.p.pos)} · ${isFootball() ? `${fmt(footballPts(x.p, ctx.dates), 1)} proj` : `${x.games} games`}</span><br>
           <span class="small">For ${esc(x.drop.name)}: <b class="pos-good">${goalDelta(x.gain)}</b>, ${Math.round(x.win * 100)}% to win${better.length ? ` · helps ${better.join(', ')}` : ''}</span></span></li>`;
       }).join('')}</ul>` : '<p class="muted small" style="margin:0">No free agent clearly improves this matchup.</p>'}
@@ -837,7 +847,7 @@ function pastWeekCard(start, top = '', nav = top) {
       .filter(y => (up ? y.d > 0 : y.d < 0)).sort((p, q) => Math.abs(q.d) - Math.abs(p.d)).slice(0, 2)
       .map(({ c }) => `${esc(c.label)} ${num(x.line, c, 1 / g, 'avg')} (${num(x.avg, c, 1, 'avg')})`).join(' · ');
   };
-  const ouRow = (x, v, sub) => `<li class="pw-ou-row">${headshot(x.p, 28)}<span class="grow"><span class="bname">${playerName(x.p)} <span class="muted small">${x.line.gp1 || 0} G</span></span>${sub ? `<span class="small muted">${sub}</span>` : ''}</span><b class="${cls(v)}">${sig(v)}</b></li>`;
+  const ouRow = (x, v, sub) => `<li class="pw-ou-row">${headshot(x.p, 28)}<span class="grow"><span class="bname">${playerName(x.p)} <span class="muted small">${gamesTag(x.line.gp1 || 0)}</span></span>${sub ? `<span class="small muted">${sub}</span>` : ''}</span><b class="${cls(v)}">${sig(v)}</b></li>`;
   const ouTeam = S => {
     const list = S.starters.filter(x => x.avg);
     const ups = sortDesc(list.filter(x => played(x) > 0.005), played).slice(0, 3);

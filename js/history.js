@@ -742,7 +742,7 @@ function awardRows(list, val, meta) {
 function waiverDetail(T, txt) {
   const ps = [...(T.waiverList || [])].sort((a, b) => b.v - a.v);
   if (!ps.length) return '<p class="muted">No pickups started yet.</p>';
-  const meta = p => `${p.games} G · ${p.weeks} wk${p.weeks === 1 ? '' : 's'}`;
+  const meta = p => `${gamesTag(p.games)} · ${p.weeks} wk${p.weeks === 1 ? '' : 's'}`;
   const up = ps.filter(p => p.v > 0), down = ps.filter(p => p.v <= 0).reverse();
   return `<p class="aw-break-total"><b>${esc(txt)}</b> from ${ps.length} pickup${ps.length === 1 ? '' : 's'} who started</p>
     ${up.length ? `<h3 class="sub">Helped</h3>${awardRows(up.slice(0, 10), awardAmount, meta)}` : ''}
@@ -769,7 +769,7 @@ function benchDetail(T, txt) {
   const ps = [...(T.benchList || [])].sort((a, b) => b.v - a.v).slice(0, 10);
   if (!ps.length) return '<p class="muted">No bench games yet.</p>';
   return `<p class="aw-break-total"><b>${esc(txt)}</b> from games played on the bench</p>
-    ${awardRows(ps, awardAmount,p => `${p.games} G · ${p.weeks} wk${p.weeks === 1 ? '' : 's'} benched`)}
+    ${awardRows(ps, awardAmount,p => `${gamesTag(p.games)} · ${p.weeks} wk${p.weeks === 1 ? '' : 's'} benched`)}
     <p class="muted small">Every game a player played in a week he wasn't in the starting lineup (games · weeks benched).</p>`;
 }
 function fanDetail(T) {
@@ -805,7 +805,7 @@ function managerDetail(T, txt) {
 function draftDetail(T, txt) {
   const ps = [...(T.draftList || [])].sort((a, b) => b.v - a.v);
   if (!ps.length) return '<p class="muted">No picks to grade.</p>';
-  const meta = p => `Rd ${p.round}, #${p.pick} · ${p.games} G${p.dropped ? ` · dropped wk ${p.dropped}` : ''}`;
+  const meta = p => `Rd ${p.round}, #${p.pick} · ${gamesTag(p.games)}${p.dropped ? ` · dropped wk ${p.dropped}` : ''}`;
   // the top half (10 at most) and the least of the rest (5 at most): every game adds, so few picks are below 0
   const best = ps.slice(0, Math.min(10, Math.ceil(ps.length / 2))), worst = ps.slice(best.length).reverse().slice(0, 5);
   return `<p class="aw-break-total"><b>${esc(txt)}</b> from ${ps.length} pick${ps.length === 1 ? '' : 's'}</p>
@@ -822,7 +822,7 @@ function streetDetail(T, txt) {
     <p class="muted small">Weeks he was in the starting lineup without playing a game while his ${SPORT.name} team did (out of his weeks starting).</p>`;
   }
   return `<p class="aw-break-total"><b>${esc(txt)}</b> missed by ${T.missedN} starter${T.missedN === 1 ? '' : 's'}. ${T.missedN > 10 ? 'The 10 who missed most:' : ''}</p>
-    ${awardRows(ps, p => `${p.games} G`, p => `out ${p.games} of ${p.sched} · ${p.weeks} wk${p.weeks === 1 ? '' : 's'}`)}
+    ${awardRows(ps, p => gamesTag(p.games), p => `out ${p.games} of ${p.sched} · ${p.weeks} wk${p.weeks === 1 ? '' : 's'}`)}
     <p class="muted small">Games his ${SPORT.name} team played without him in weeks he was in the starting lineup (out of his team's games those weeks · weeks he missed any).</p>`;
 }
 function uncDetail(T, txt) {

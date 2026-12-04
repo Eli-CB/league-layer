@@ -185,7 +185,7 @@ function sbTeamTable(list) {
   // the team a game: every player's average game added up (a percentage from the makes and attempts)
   const played = list.filter(p => p.gp), t = totals(played);
   const tot = c => (c.pct ? `<td class="sc" title="${c.label}: ${fmt(t[c.made], 1)}/${fmt(t[c.att], 1)} a game">${t[c.att] ? fmtPct(t[c.made] / t[c.att]) : '—'}</td>` : `<td class="sc">${fmt(lineStat(t, c.key), 1)}</td>`);
-  return `<div class="perf-wrap"><table class="perf-table sb-table"><thead><tr><th class="pf-name">Player</th><th class="sc" title="Games played">GP</th><th class="sc" title="Minutes a game">MIN</th>${cats.map(c => `<th class="sc">${c.label}</th>`).join('')}<th class="num pf-v" title="${esc(valueTip())}">${valueLabel()}</th></tr></thead>
+  return `<div class="perf-wrap"><table class="perf-table sb-table"><thead><tr><th class="pf-name">Player</th><th class="sc" title="Games played">GP</th><th class="sc" title="${SPORT.minutes.label} a game">${SPORT.minutes.short}</th>${cats.map(c => `<th class="sc">${c.label}</th>`).join('')}<th class="num pf-v" title="${esc(valueTip())}">${valueLabel()}</th></tr></thead>
     <tbody>${list.map(row).join('')}</tbody>
     ${played.length > 1 ? `<tfoot><tr class="sb-tot"><td class="pf-name"><b>My team</b> <span class="muted small">a game</span></td><td class="sc"></td><td class="sc">${fmt(t.min, 1)}</td>${cats.map(tot).join('')}<td class="num pf-v"><b>${fmtValue(sum(played.map(value)))}</b></td></tr></tfoot>` : ''}
   </table></div>`;
@@ -246,7 +246,7 @@ function viewSandboxWatch() {
     const left = all.filter(x => playsOn(p, x) && !lineOn(p, x) && (x > today || (x === today && !gameFinal(p, x) && !(liveGame(p, x) && liveGame(p, x).state === 'post')))).length;
     const toCome = isGoalie(p) ? `about ${fmt(expectedGames(p, all.filter(x => x >= today && !gameFinal(p, x))), 1)}` : left;
     const on = liveOn(p, today);
-    const game = linkTeams(`${lines.length} G${left && p.status !== 'Out' ? ` · ${toCome} left` : ''}${on ? ` · ${liveStatus(p, today)}` : ''}`);
+    const game = linkTeams(`${gamesTag(lines.length)}${left && p.status !== 'Out' ? ` · ${toCome} left` : ''}${on ? ` · ${liveStatus(p, today)}` : ''}`);
     return { game, line, dim: !lines.length && !left, order: [on ? 0 : 1, line ? -lineValue(line) : Infinity] };
   };
   const info = new Map(sbPlayers(W).map(p => [p, week ? weekOf(p) : dayOf(p)]));

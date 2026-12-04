@@ -322,7 +322,7 @@ function gearMenu() {
       <div class="lm-sec">Appearance</div>
       ${toggle('toggle-theme', GEAR_MOON, 'Dark mode', '', dark)}
       ${toggle('toggle-scores', GEAR_EYE_OFF, 'Hide game scores', 'no spoilers on the Live tab', ui.hideScores)}
-      ${toggle('toggle-clock', GEAR_CLOCK, '24-hour time', `tip-offs as ${fmtTime('2026-11-02T19:30:00')}`, ui.clock24)}
+      ${toggle('toggle-clock', GEAR_CLOCK, '24-hour time', `game times as ${fmtTime('2026-11-02T19:30:00')}`, ui.clock24)}
       ${NICKNAMES[SPORT.key] ? `<div class="gear-row gear-pick">${GEAR_NAME}<span class="gear-text">Names</span>${segBtns('Player names', 'set-names', 'names', Object.entries(NAME_STYLES).map(([k, [l, tip]]) => [k, l, tip]), ui.names)}</div>` : ''}
       <div class="lm-sec">Help</div>
       ${row('data-action="feedback"', ICON_MAIL, 'Send feedback', 'a problem, an idea, a wrong number')}

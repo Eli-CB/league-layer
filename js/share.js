@@ -275,7 +275,7 @@ async function shareCanvas(H) {
   // the award in orange; a week's games after it, gray ("PLAYER OF THE PERIOD · 4 G, PER GAME")
   const labelText = (it, x, y, max) => {
     font(22, 700, 2); const t = fitText(ctx, it.label.toUpperCase(), max); text(t, x, y, C.accent);
-    const per = it.p && it.tiles && it.per ? ` · ${it.per} G, PER GAME` : '', lw = ctx.measureText(t).width;
+    const per = it.p && it.tiles && it.per ? ` · ${gamesTag(it.per, false, true).toUpperCase()}, PER GAME` : '', lw = ctx.measureText(t).width;
     if (per && lw + ctx.measureText(per).width <= max) text(per, x + lw, y, C.muted);
   };
 
@@ -348,7 +348,7 @@ async function shareCanvas(H) {
     const tx = x + pad + hd + 20, tw = x + hw - pad - tx, dy = H.anon ? 14 : 0; // (no team line: the award and name centered on the photo)
     font(20, 700, 2); const lab = fitText(ctx, it.label.toUpperCase(), tw), lw = ctx.measureText(lab).width;
     text(lab, tx, y + 30 + dy, worst ? C.muted : C.accent);
-    const per = it.tiles && it.per ? ` · ${it.per} G` : '';
+    const per = it.tiles && it.per ? ` · ${gamesTag(it.per, false, true)}` : '';
     if (per && lw + ctx.measureText(per).width <= tw) text(per, tx + lw, y + 30 + dy, C.muted);
     font(32, 700, -0.5); text(fitText(ctx, shortName(it.p.name), tw), tx, y + 58 + dy, C.text);
     font(22, 600); text(fitText(ctx, teamOf(it.tid), tw), tx, y + 98, C.soft);
@@ -367,7 +367,7 @@ async function shareCanvas(H) {
     const tw = hw - pad * 2;
     font(20, 700, 2); const lab = fitText(ctx, it.label.toUpperCase(), tw), lw = ctx.measureText(lab).width;
     text(lab, x + pad, ty, worst ? C.muted : C.accent);
-    const per = it.tiles && it.per ? ` · ${it.per} G` : '';
+    const per = it.tiles && it.per ? ` · ${gamesTag(it.per, false, true)}` : '';
     if (per && lw + ctx.measureText(per).width <= tw) text(per, x + pad + lw, ty, C.muted);
     ty += 30; font(34, 700, -0.5); text(fitText(ctx, shortName(it.p.name), tw), x + pad, ty, C.text);
     ty += 44; font(22, 600); text(fitText(ctx, teamOf(it.tid), tw), x + pad, ty, C.soft);

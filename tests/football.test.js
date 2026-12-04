@@ -243,7 +243,7 @@ test('football tabs: the board, swaps, Roster, Players and adds speak in project
   ui.weekShift = 0;
   assert.ok(ideas.length);
   for (const x of ideas) assert.equal(x.p.pos[0], x.drop.pos[0]);
-  assert.ok(a.get('INFO').win[1].includes('per-game'), "basketball's text is still basketball's");
+  assert.ok(a.get('INFO').win[1]().includes('per-game'), "basketball's text is still basketball's");
   assert.match(a.get('SPORT').infoOver.win[1], /Projected score/);
 });
 

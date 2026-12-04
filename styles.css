@@ -905,6 +905,10 @@ td.player { min-width: 170px; }
 .pc-emerald-1 { --pc: #059467; --pc-dark: #34d399; }
 .pc-amber-2 { --pc: #735111; --pc-dark: #fcd34d; }
 .pc-teal-2 { --pc: #0f7b72; --pc-dark: #5eead4; }
+.pc-teal-1 { --pc: #0d9488; --pc-dark: #2dd4bf; }
+.pc-lime-2 { --pc: #4d7c0f; --pc-dark: #bef264; }
+.pc-cyan-2 { --pc: #0e7490; --pc-dark: #67e8f9; }
+.pc-sky-2 { --pc: #0369a1; --pc-dark: #7dd3fc; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .slot-label.pc, :root:not([data-theme="light"]) .pt.pc { color: var(--pc-dark); } }
 :root[data-theme="dark"] .slot-label.pc, :root[data-theme="dark"] .pt.pc { color: var(--pc-dark); }
 /* color is kept for what it means (good, bad, a warning, you): positions under names are plain */

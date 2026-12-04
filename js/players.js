@@ -370,7 +370,7 @@ function perfTable(rows, picked, shown, W, { opp, who, teamOf, photo }) {
     if (W.range !== 'today') return '';
     // today before tip-off: when the first game starts
     const first = live.games.filter(g => g.d === day && g.state === 'pre').sort((a, b) => a.start - b.start)[0];
-    return `<p class="muted small" style="margin:0">${live.at || live.error ? `No games have started yet.${first ? ` First tip-off ${fmtTime(first.start)}.` : ''}` : "Loading today's games…"}</p>`;
+    return `<p class="muted small" style="margin:0">${live.at || live.error ? `No games have started yet.${first ? ` First ${SPORT.game.start} ${fmtTime(first.start)}.` : ''}` : "Loading today's games…"}</p>`;
   }
   if (!shown.length) return '<p class="muted small" style="margin:0">No players match these filters.</p>';
   const pts = leaguePoints(), cats = lineCats().filter(c => !c.fp); // (a points league's shooting pair is one "10/19 FG")
@@ -383,6 +383,7 @@ function perfTable(rows, picked, shown, W, { opp, who, teamOf, photo }) {
   // the last column, VAL (value: fmtValue, no "+") or fantasy points
   const val = r => (pts ? (each ? fmt(r.v, 1) : fmtFp(r.v)) : fmtValue(r.v));
   const cell = (r, c) => {
+    if (notHisCat(c, isGoalie(r.raw))) return '<td class="sc"></td>'; // (hockey: a skater's wins, a goalie's goals: blank, as on Trades)
     const b = badges.get(`${r.raw.id}|${c.key}`);
     const emo = b ? `<span class="pf-emo" aria-hidden="true">${b[0]}</span>` : '', tip = b ? ` · ${b[1]}` : '';
     if (c.shot) return `<td class="sc" title="${c.label}: ${signed(shotFp(r.tot, c), 1)} FP${r.per ? ' a game' : ''}${tip}">${emo}${shotVol(lineStat(r.tot, c.made), lineStat(r.tot, c.att), r.per ? 1 : 0)}</td>`;
@@ -396,7 +397,7 @@ function perfTable(rows, picked, shown, W, { opp, who, teamOf, photo }) {
   // a game on today: its clock (a finished one says nothing: its line is there, nothing's moving)
   const clock = r => { const st = liveStatus(r.raw, day); return st && st !== 'Final' ? st : ''; };
   return `<div class="perf-wrap${shown.length > 5 ? ' scroll' : ''}"><table class="perf-table pl-table">
-      <thead><tr>${th('name', 'Player', 'pf-name')}${has.gp ? th('gp', 'GP', 'sc pf-gp', 'Games played') : ''}${has.min ? th('min', 'MIN', 'sc pf-min', each ? 'Minutes a game' : 'Minutes played') : ''}${cats.map(c => th(c.key, c.label, 'sc')).join('')}${th('v', proj ? 'Proj' : pts ? 'FP' : 'VAL', 'num pf-v', pts ? '' : 'Value')}</tr></thead>
+      <thead><tr>${th('name', 'Player', 'pf-name')}${has.gp ? th('gp', 'GP', 'sc pf-gp', 'Games played') : ''}${has.min ? th('min', SPORT.minutes.short, 'sc pf-min', each ? `${SPORT.minutes.label} a game` : `${SPORT.minutes.label} played`) : ''}${cats.map(c => th(c.key, c.label, 'sc')).join('')}${th('v', proj ? 'Proj' : pts ? 'FP' : 'VAL', 'num pf-v', pts ? '' : 'Value')}</tr></thead>
       <tbody>${shown.map(r => `<tr class="${teamOf(r) === 'me' ? 'pf-me' : teamOf(r) === 'opp' ? 'pf-opp' : ''}">
         <td class="pf-name"${teamOf(r) === 'me' ? ' title="Your team"' : teamOf(r) === 'opp' ? ` title="Opponent: ${esc(opp.name)}"` : ''}><div class="bplayer"><span class="perf-rank">${rank.get(r)}</span>${photo(r.raw, 34)}<div class="bmain">
           <div class="bname">${playerBtn(r.raw.id, r.raw.name)}${rookieBadge(r.raw, 'by-name')}${injBadge(r.raw.inj, 'by-name')}</div>
@@ -593,16 +594,24 @@ function cardStats(raw) {
   if (isFootball()) return (SPORT.card[raw.pos[0]] || SPORT.card.other).map(([label, k]) => [label, s => fmt(s[k] || 0), o => o[k] || 0]);
   const n = k => [k.toUpperCase(), s => fmt(s[k]), o => o[k]];
   const two = (label, k) => [label, s => fmt(s[k], 2), o => o[k]];
+  const MIN = [SPORT.minutes.short, s => fmt(s.min, 1), o => Math.round(o.min)]; // (hockey: TOI)
+  // hockey: the columns every card has, then any other stat the league scores (a goalie's shootout losses, a skater's
+  // faceoffs or game-winners), so a game's points always show where they came from
+  const statOf = (o, k) => (DERIVED[k] ? Object.entries(DERIVED[k]).reduce((t, [x, m]) => t + m * (o[x] || 0), 0) : o[k] || 0);
+  const plus = (cols, goalie, shown) => [...cols, ...scoreCats().filter(c => !c.fp && !c.pct && !shown.includes(c.key) && !notHisCat(c, goalie)
+    && !['gg', 'ag', 'gpim', 'gp1'].includes(c.key)).map(c => [c.label, s => fmt(statOf(s, c.key), 2), o => statOf(o, c.key)])];
   if (isGoalie(raw)) {
-    return [['GS', s => fmt(s.gs, 2), o => o.gs], ['MIN', s => fmt(s.min, 1), o => Math.round(o.min)], two('W', 'w'), two('L', 'l'), two('OTL', 'otl'), two('SO', 'so'), ['GA', s => fmt(s.ga, 2), o => o.ga],
-      ['SV%', s => fmtPct(s.sa ? s.sv / s.sa : 0), o => `${o.sv}/${o.sa}`, 'SV'], ['GAA', s => fmt(s.gt ? s.ga / s.gt : 0, 2), o => fmt(o.gt ? o.ga / o.gt : 0, 2)]];
+    const sol = scoreCats().some(c => c.key === 'sol') ? [two('SOL', 'sol')] : [];
+    return plus([['GS', s => fmt(s.gs, 2), o => o.gs], MIN, two('W', 'w'), two('L', 'l'), two('OTL', 'otl'), ...sol, two('SO', 'so'), ['GA', s => fmt(s.ga, 2), o => o.ga],
+      ['SV%', s => fmtPct(s.sa ? s.sv / s.sa : 0), o => `${o.sv}/${o.sa}`, 'SV'], ['GAA', s => fmt(s.gt ? s.ga / s.gt : 0, 2), o => fmt(o.gt ? o.ga / o.gt : 0, 2)]],
+    true, ['gs', 'w', 'l', 'otl', 'sol', 'so', 'ga', 'sv', 'sa']);
   }
   if (isHockey()) {
-    return [['MIN', s => fmt(s.min, 1), o => Math.round(o.min)], two('G', 'g'), two('A', 'a'), two('PTS', 'pts'), ['+/−', s => fmt(s.pm, 2), o => o.pm], two('SOG', 'sog'), two('HIT', 'hit'), two('BLK', 'blk'),
-      two('PIM', 'pim'), ['PPP', s => fmt(s.ppg + s.ppa, 2), o => (o.ppg || 0) + (o.ppa || 0)]];
+    return plus([MIN, two('G', 'g'), two('A', 'a'), two('PTS', 'pts'), ['+/−', s => fmt(s.pm, 2), o => o.pm], two('SOG', 'sog'), two('HIT', 'hit'), two('BLK', 'blk'),
+      two('PIM', 'pim'), ['PPP', s => fmt(s.ppg + s.ppa, 2), o => (o.ppg || 0) + (o.ppa || 0)]], false, ['g', 'a', 'pts', 'pm', 'sog', 'hit', 'blk', 'pim', 'ppp']);
   }
   // (in catOrder's order, the owner's rule, Nov 23, 2026; PF, the owner's ask that day: the daily file's few games before the box scores load have none)
-  return [['MIN', s => fmt(s.min, 1), o => Math.round(o.min)], ['FG%', s => fmtPct(s.fga ? s.fgm / s.fga : 0), o => `${o.fgm}/${o.fga}`, 'FG'], ['FT%', s => fmtPct(s.fta ? s.ftm / s.fta : 0), o => `${o.ftm}/${o.fta}`, 'FT'],
+  return [MIN, ['FG%', s => fmtPct(s.fga ? s.fgm / s.fga : 0), o => `${o.fgm}/${o.fga}`, 'FG'], ['FT%', s => fmtPct(s.fta ? s.ftm / s.fta : 0), o => `${o.ftm}/${o.fta}`, 'FT'],
     ['3PM', s => fmt(s.tpm), o => o.tpm], n('pts'), n('reb'), n('ast'), n('stl'), n('blk'), n('to'), ['PF', s => fmt(s.pf), o => (o.pf == null ? '—' : o.pf)]];
 }
 // A game's numbers as words: [the main ones, the ones in gray] (basketball: the nine categories in their order, then PF)
@@ -806,6 +815,10 @@ function showPlayerDetail(nbaId) {
         ${isFootball() ? '' : (() => {
           // the next matchup period's games (its team's schedule), for planning next week's lineup
           const next = weekShifts().filter(x => x > 0)[0], dates = next ? matchDates(weekStartAt(next)) : [];
+          if (isGoalie(raw)) { // his likely starts, as Matchups counts him, out of his team's games
+            const p = playerFromRaw(raw), n = dates.length ? gamesIn(p, dates) : 0;
+            return `<div class="proj" data-tip="${esc("From his share of his team's recent starts, and who played the night before")}"><div class="k">Starts next period</div><div class="v">${dates.length ? (n ? `about ${fmt(expectedGames(p, dates), 1)}` : '0') : '—'}</div><div class="pc-rank">${dates.length ? `of ${n} game${n === 1 ? '' : 's'}` : ''}</div></div>`;
+          }
           return `<div class="proj"><div class="k">Games next period</div><div class="v">${dates.length ? gamesIn(playerFromRaw(raw), dates) : '—'}</div></div>`;
         })()}
         ${isFootball() ? '' : (() => {
@@ -818,7 +831,7 @@ function showPlayerDetail(nbaId) {
           const R = valueRanks(), per = R.per.get(raw.id), tot = R.tot.get(raw.id);
           const rank = (n, of, tip) => `<div class="pc-rank" data-tip="${esc(tip)}">${n ? `#${n} of ${of}` : season ? `ranked with ${R.minGp}+ G` : ''}</div>`;
           return `<div class="proj pc-val" data-tip="${valTip}"><div class="k">${VAL} per game</div><div class="v${season && season.per < 0 && !isPoints() ? ' pos-bad' : ''}">${season ? fmtValue(season.per) : '—'}</div>${rank(per, R.perN, `Among the ${R.perN} ${SPORT.name} players with ${R.minGp}+ games this season, keepers and free agents included (the Draft tab ranks only the league's draft picks)`)}</div>
-        <div class="proj pc-val" data-tip="${valTip}"><div class="k">${VAL} this season</div><div class="v">${season ? `${fmtValue(season.per * season.gp, 1)} <span class="muted small">in ${season.gp} G</span>` : '—'}</div>${tot ? rank(tot, R.totN, `Among the ${R.totN} ${SPORT.name} players who've played this season, by ${isPoints() ? 'fantasy points' : 'value'} added up`) : ''}</div>`;
+        <div class="proj pc-val" data-tip="${valTip}"><div class="k">${VAL} this season</div><div class="v">${season ? `${fmtValue(season.per * season.gp, 1)} <span class="muted small">in ${gamesTag(season.gp)}</span>` : '—'}</div>${tot ? rank(tot, R.totN, `Among the ${R.totN} ${SPORT.name} players who've played this season, by ${isPoints() ? 'fantasy points' : 'value'} added up`) : ''}</div>`;
         })()}
       </div>
     </div>

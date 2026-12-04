@@ -72,7 +72,7 @@ function trendPlayers(end) {
   return { stats, players: out };
 }
 
-// A regular teammate (24+ minutes a game) who missed most of these games: "with Edwards out"
+// A regular teammate (SPORT.minutes.core+ a game; hockey: a skater) who missed most of these games: "with Edwards out"
 function teammateOut(row, regulars) {
   const team = row.recent[row.recent.length - 1][3], dates = row.recent.filter(g => g[3] === team).map(g => g[0]);
   if (dates.length < 3) return '';
@@ -89,7 +89,7 @@ function teamRegulars(end) {
     const min = median(g.map(x => x[1].min || 0));
     if (min < SPORT.minutes.core) continue;
     const team = g.reduce((a, b) => (a[0] > b[0] ? a : b))[3], raw = nbaById.get(id);
-    if (!raw) continue;
+    if (!raw || isGoalie(raw)) continue; // (a backup goalie sits most games: never "out")
     if (!out.has(team)) out.set(team, []);
     out.get(team).push({ id, name: raw.name, min, days: new Set(games.map(x => x[0])) }); // (a game anywhere: traded isn't "out")
   }
@@ -113,7 +113,7 @@ function trendKit(L, end) {
   };
   // why, where the box scores can say: a regular teammate out (heating up), then his minutes moving (a category's
   // list), or the n stats that moved most his way (by value), listed in the stats' own order
-  const minutesNote = row => (Math.abs(row.minNow - row.minBefore) >= 4 ? `minutes ${Math.round(row.minBefore)} → ${Math.round(row.minNow)}` : '');
+  const minutesNote = row => (Math.abs(row.minNow - row.minBefore) >= 4 ? `${SPORT.minutes.label.toLowerCase()} ${Math.round(row.minBefore)} → ${Math.round(row.minNow)}` : '');
   const moved = (row, n) => {
     const most = new Set(stats.filter(st => !st.pct && !st.role && row.stats[st.key] && (up ? row.stats[st.key].good > 0 : row.stats[st.key].good < 0) && row.stats[st.key].was > 0)
       .sort((a, b) => Math.abs(row.stats[b.key].move / row.stats[b.key].was) - Math.abs(row.stats[a.key].move / row.stats[a.key].was)).slice(0, n));
