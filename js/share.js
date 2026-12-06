@@ -111,8 +111,8 @@ const isBelowZero = v => /^[-−]/.test(String(v));
 // colors, and its tools (K): fonts, text, rounded cards, styled lines (lay, drawLay), a player's round photo (photo) or
 // him on his team's colors (panel; prep loads the logos and those cutouts first), his team and positions (meta), the top (a kicker, a
 // title, a line under it), then done(y): the site's name at the bottom and the canvas cut to what was drawn
-async function sharePad(tall = 5000) {
-  const C = RC_IMG, W = C.w;
+async function sharePad(tall = 5000, wide = RC_IMG.w) {
+  const C = RC_IMG, W = wide; // (1080 wide, but the Top games picture's row: as wide as its columns)
   // (the site's own font: the page has it, a picture waits for it, Latin Extended too: Jokić)
   const fonts = typeof document !== 'undefined' && document.fonts ? Promise.all([400, 500, 600, 700].map(w => document.fonts.load(`${w} 40px Inter`, 'Ać'))).catch(() => {}) : null;
   const [sheet] = await Promise.all([loadSheet(), fonts]);
@@ -434,6 +434,77 @@ async function shareCanvas(H) {
   }
 
   return K.done(y - 22);
+}
+
+// The Top games picture (the Recap's Top games view): the period's best games side by side, a column each as the tab draws
+// them (topGamesHtml, recap.js; after the stat graphic the owner picked, Dec 6, 2026): the place and date, his round
+// photo, his name, his fantasy team (not when anon), the opponent and his NBA team's logo; his team's colors streaming
+// down as far as his game reached (gameReach), and his numbers stacked at the bottom. As wide as its columns (1080 at
+// least). H: { kicker, title, items (recapItems' top), anon }
+async function topGamesCanvas(H) {
+  const items = H.items, n = Math.max(1, items.length), cw = 220, gap = 16;
+  const nums = items.map(gameNums), rows = Math.max(1, ...nums.map(x => x.length));
+  const headH = 372, zone = 300, rowH = 74, lead0 = 86, colH = headH + zone + 26 + lead0 + (rows - 1) * rowH + 10;
+  const wide = Math.max(RC_IMG.w, RC_IMG.pad * 2 + n * cw + (n - 1) * gap);
+  const K = await sharePad(220 + colH + 200, wide);
+  const { C, W, ctx, font, text, clip, photo } = K;
+  const clubs = new Map();
+  await Promise.all([K.prep(items.map(it => it.p), false),
+    ...[...new Set(items.map(it => it.x.team).filter(Boolean))].map(t => logoImg(t).then(im => { if (im) clubs.set(t, im); }))]);
+  // a color mixed toward white (k 0-1)
+  const light = (hex, k) => { const v = parseInt(hex.slice(1), 16), m = c => Math.round(c + (255 - c) * k); return `rgb(${m(v >> 16)},${m((v >> 8) & 255)},${m(v & 255)})`; };
+  const best = items.length ? items[0].x.v : 0;
+  const x00 = (W - (n * cw + (n - 1) * gap)) / 2;
+  const y0 = K.top(H);
+  items.forEach((it, i) => {
+    const x = x00 + i * (cw + gap), y = y0, cx = x + cw / 2;
+    const tc = TEAM_COLORS[it.x.team] || [], c1 = teamTint(it.x.team), c2 = tc.find(c => c !== c1 && /^#[0-9a-f]{6}$/i.test(c)) || c1;
+    const reach = headH + zone * gameReach(it.x.v, best);
+    clip(x, y, cw, colH, 22);
+    ctx.fillStyle = hexA(c2, 1, 0.82); ctx.fillRect(x, y, cw, colH);
+    // his team's colors, light at the top, streaming down to the dark (as far as his game reached)
+    const g = ctx.createLinearGradient(0, y, 0, y + reach);
+    g.addColorStop(0, light(c1, 0.5)); g.addColorStop(0.42, c1); g.addColorStop(0.78, c2); g.addColorStop(1, hexA(c2, 0, 0.82));
+    ctx.fillStyle = g; ctx.fillRect(x, y, cw, reach);
+    // the streaks: thin lines of the dark, uneven in how far they reach (the same each time: seeded by the column)
+    let seed = (i + 1) * 9301;
+    const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+    for (let sx = 0; sx < cw; sx += 3) {
+      const len = reach * (0.35 + rnd() * 0.75);
+      const sg = ctx.createLinearGradient(0, y + len * 0.4, 0, y + Math.min(reach + 40, len + 60));
+      sg.addColorStop(0, hexA(c2, 0, 0.82)); sg.addColorStop(1, hexA(c2, 0.25 + rnd() * 0.55, 0.82));
+      ctx.fillStyle = sg; ctx.fillRect(x + sx, y + len * 0.4, 1 + rnd() * 2.5, reach + 80);
+    }
+    // the head on a dark veil, so white words read on any team's colors
+    const veil = ctx.createLinearGradient(0, y, 0, y + headH);
+    veil.addColorStop(0, 'rgba(0,0,0,.55)'); veil.addColorStop(0.75, 'rgba(0,0,0,.28)'); veil.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = veil; ctx.fillRect(x, y, cw, headH);
+    font(20, 700, 1.5); text(`${it.label} · ${fmtMonthDay(it.x.date).toUpperCase()}`, cx, y + 22, '#ffffff', 'center');
+    photo(it.p, cx - 56, y + 60, 112);
+    // (a long name smaller, down to 18 px, before it's cut: "GILGEOUS-ALEXANDER")
+    const nm = nameShown(it.p.name, it.p.nbaId, 'last').toUpperCase();
+    let px = 34; font(px, 700, 0.5);
+    while (px > 18 && ctx.measureText(nm).width > cw - 20) font(--px, 700, 0.5);
+    text(fitText(ctx, nm, cw - 20), cx, y + 186 + (34 - px) / 2, '#ffffff', 'center');
+    let ty = y + 228;
+    const team = H.anon ? '' : fxTeamName(it.tid);
+    if (team) { font(19, 600); text(fitText(ctx, team, cw - 24), cx, ty, 'rgba(255,255,255,.82)', 'center'); ty += 30; }
+    const vs = gameVs(it.x);
+    if (vs) { font(21, 700, 1); text(vs.toUpperCase(), cx, ty, '#ffffff', 'center'); ty += 34; }
+    const logo = clubs.get(it.x.team);
+    if (logo) ctx.drawImage(logo, cx - 32, ty + 2, 64, 64);
+    // his numbers at the bottom, a thin line between them
+    // (his value or points first, larger)
+    let ny = y + colH - 10 - lead0 - (nums[i].length - 1) * rowH;
+    nums[i].forEach(([v, k], j) => {
+      if (j) { ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fillRect(x + 22, ny, cw - 44, 2); }
+      font(j ? 46 : 58, 700, -0.5); text(fitText(ctx, String(v), cw - 24), cx, ny + (j ? 9 : 0), isBelowZero(v) ? C.bad : '#ffffff', 'center');
+      font(17, 700, 2); text(String(k).toUpperCase(), cx, ny + (j ? 55 : 60), 'rgba(255,255,255,.7)', 'center');
+      ny += j ? rowH : lead0;
+    });
+    ctx.restore();
+  });
+  return K.done(y0 + colH - 22);
 }
 
 const canvasBlob = cv => new Promise(res => cv.toBlob(res, 'image/png'));

@@ -212,6 +212,18 @@ test('the recap\'s views: Combined the highlights, Players the player awards, Fa
           assert.ok(pop(true).includes('download="period-1-players.png"') && pop(true).includes('data-anon="1" aria-pressed="true"'));
         }
       }
+      // Top games (Dec 6, 2026): the period's ten best games by starters, best first, a column each in his team's colors,
+      // the best game's colors reaching furthest; no results; Team names Show / Hide in its share; its own file name
+      ui.recapView = 'games';
+      const tg = app.viewRecap();
+      assert.ok(X.top.length === 10 && X.top[0] === X.game && X.top.every((x, i) => x.line.gp1 === 1 && x.date && (!i || x.v <= X.top[i - 1].v)), 'the ten best, best first');
+      assert.equal((tg.match(/class="tg-col"/g) || []).length, 10);
+      assert.ok(tg.includes('class="tg-row"') && tg.includes('--reach:1.00') && !tg.includes('class="rc-finals"'), 'the row, the best reaching furthest, no results');
+      assert.ok(!/undefined|NaN|\[object/.test(tg.replace(/<[^>]*>/g, ' ')), 'only real numbers');
+      assert.ok(tg.includes(`>${X.game.line.fgm}/${X.game.line.fga}</b><span>FG<`), 'shooting as makes/attempts');
+      const G = app.recapShare(L, X, 'games');
+      assert.ok(G.canHide && G.text.startsWith(`${L.name} · Period 1 top games`) && /\n\n#1: .+, \w{3} \d+.*: [\d.]+ VAL, /.test(G.text), G.text.slice(0, 120));
+      assert.match(G.file, /-period-1-top-games\.png$/);
     } finally { ui.tab = 'dashboard'; ui.recapView = 'all'; }
   }
 });

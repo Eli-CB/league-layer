@@ -665,6 +665,34 @@ label [data-photo], #detailBody [data-photo] { cursor: inherit; }
   .rx-half .rx-team { font-size: .8rem; }
   .rx-half .rx-stats { gap: 0 8px; font-size: .76rem; }
 }
+/* The Recap's Top games: a column a game in its NBA team's colors (--t1, --t2), side by side, scrolling sideways; the
+   colors stream down as far as the game reached (--reach), the numbers at the bottom (topGamesHtml) */
+.tg-row { display: flex; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; padding-bottom: 6px; }
+.tg-col { position: relative; flex: 0 0 148px; scroll-snap-align: start; display: flex; flex-direction: column; border-radius: 14px; overflow: hidden; color: #fff; text-align: center;
+  background: color-mix(in srgb, var(--t2) 18%, #08090c); }
+.tg-col::before { content: ""; position: absolute; inset: 0 0 auto; height: calc(232px + 200px * var(--reach)); max-height: 100%;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--t1) 50%, #fff), var(--t1) 42%, var(--t2) 78%, transparent);
+  -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 2px, rgba(0,0,0,.72) 2px 3px, #000 3px 5px, rgba(0,0,0,.5) 5px 6px);
+  mask-image: repeating-linear-gradient(90deg, #000 0 2px, rgba(0,0,0,.72) 2px 3px, #000 3px 5px, rgba(0,0,0,.5) 5px 6px); }
+.tg-col > * { position: relative; }
+.tg-top { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 8px 0; height: 232px; box-sizing: border-box;
+  background: linear-gradient(to bottom, rgba(0,0,0,.55), rgba(0,0,0,.28) 75%, transparent); }
+.tg-k { font-size: .68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 4px; }
+.tg-name { max-width: 100%; margin-top: 4px; font-size: 1.05rem; font-weight: 700; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tg-name .pname, .tg-name .pname:not(:hover) { color: #fff; font-size: inherit; font-weight: inherit; }
+.tg-team { max-width: 100%; font-size: .72rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tg-team, .tg-team button:not(:hover):not(.mine) { color: rgba(255,255,255,.85); }
+.tg-vs { min-height: 1em; font-size: .74rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.tg-top .tlogo { margin-top: 4px; }
+.tg-streak { flex: 1 0 200px; }
+.tg-nums { display: flex; flex-direction: column; padding: 0 10px 8px; font-variant-numeric: tabular-nums; }
+.tg-num { display: flex; flex-direction: column; padding: 5px 0 4px; line-height: 1.05; }
+.tg-num + .tg-num { border-top: 1px solid rgba(255,255,255,.14); }
+.tg-num b { font-size: 1.5rem; font-weight: 700; color: #fff; }
+.tg-num.tg-lead b { font-size: 1.95rem; }
+.tg-num b.pos-bad { color: var(--bad); }
+.tg-num span { font-size: .62rem; font-weight: 700; letter-spacing: .1em; color: rgba(255,255,255,.7); }
+@media (max-width: 640px) { .tg-col { flex-basis: 128px; } }
 .rx-faces > .hs { outline: 3px solid var(--surface); }
 .rx-faces > .hs + .hs { margin-left: -10px; }
 .rx-flags { display: grid; gap: 6px; flex: none; max-width: 50%; margin-right: 16px; }
