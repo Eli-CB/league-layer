@@ -1,12 +1,26 @@
 // League Layer: NBA data, lineup logic, the weekly matchup engine.
-// The site loads js/*.js in order (see index.html); they share one scope, like one file.
+// js/*.js are ES modules, loaded by index.html; each imports what it uses (the order no longer matters).
 'use strict';
 
+import { BASE_DEFAULT, COUNT_KEYS, DEFAULT_SLOTS, DERIVED, ELIG, PCT_CATS, SPORT, SPORTS, isFootball, isGoalie, isHockey, setSport } from './sports.js?v=__BUILD__';
+import { BASE, DATE_LOCALE, byId, canPlay, changed, commit, countNames, esc, fmt, fmtFp, fmtValue, foldPoints, isPoints, isRoto, keep, leaguePoints, loadImages, scoreCats, setBase, sortDesc, statVal, state, sum, toast, totStat, ui, uid, value, vrStat, withState } from './core.js?v=__BUILD__';
+import { NBA_POS_MAP, SOURCE_NAME, applyFantraxLeague, cachedLeague, clearLeaguePlayers, fxLeague, fxPeriodFor, fxPickable, fxScoring, fxTeamSide, leagueSourceOf, leagueStale, readLeagueBehind, refreshLeague, siteLeagueStale, syncLeagueRules, withSiteExtras } from './fantrax.js?v=__BUILD__';
+import { gameFpSpread, isLockIn, isOneGame, lockInCall, lockInTries, lockInWorth, oneGameLine } from './sleeper.js?v=__BUILD__';
+import { bestFootballIds, footballEntry, footballPts, projMemo } from './football.js?v=__BUILD__';
+import { fxTime, render, seasonCtx } from './render.js?v=__BUILD__';
+import { archivedStats, archives } from './history.js?v=__BUILD__';
+import { BOX, loadBoxes } from './boxscores.js?v=__BUILD__';
+import { lineFp } from './players.js?v=__BUILD__';
+import { WEEK_GAMES } from './matchups.js?v=__BUILD__';
+import { espnPlayer, live, liveLines, refreshInjuries } from './live.js?v=__BUILD__';
+import { adoptTeam, demoNames, demoTeam, foldPastSeasons, rememberLeague } from './leagues.js?v=__BUILD__';
+import { route } from './actions.js?v=__BUILD__';
 /* =========================================================
    Real NBA data (data/players.json, built by scripts/update_data.py)
    ========================================================= */
 let NBA = null;
 let nbaLoading = Promise.resolve(false);
+function setNbaLoading(p) { nbaLoading = p; }
 const nbaById = new Map();
 const nbaByName = new Map();
 let nbaCache = null; // player-like objects for the Players tab
@@ -142,7 +156,7 @@ function useData(data) {
   countNames();
   projMemo.clear();
   baseMemo.clear(); // new stats, new baselines
-  BASE = baseNow();
+  setBase(baseNow());
 }
 
 // Change sports: the other sport's data, photos and box scores, and nothing of this one's left in any memo. The
@@ -885,3 +899,125 @@ function oppStarterIds(dates) {
   }
   return bestWeeklyIds(opp, dates, null);
 }
+
+export {
+  NBA,
+  nbaLoading,
+  setNbaLoading,
+  nbaById,
+  nbaByName,
+  nbaCache,
+  BASIS_LABELS,
+  BASIS_GAMES,
+  settled,
+  seasonSettled,
+  basisNow,
+  basisLabel,
+  normName,
+  statObj,
+  nbaStats,
+  teamInfo,
+  applyNba,
+  playedSince,
+  dropPlayedInjuries,
+  syncLinked,
+  sportFiles,
+  fetchSport,
+  useData,
+  useSport,
+  loadNba,
+  nbaPlayers,
+  seasonTotal,
+  fmtTotal,
+  totalLabel,
+  seasonTotalTip,
+  ago,
+  fmtDay,
+  fmtWeekday,
+  fmtMonthDay,
+  nextGame,
+  starters,
+  ilPlayers,
+  oppIlIds,
+  oppActive,
+  benchPlayers,
+  slotOf,
+  autoLineupIds,
+  fillSlots,
+  teamDates,
+  teamVs,
+  isoDay,
+  zoneFmts,
+  zoneDay,
+  todayMemo,
+  todayIso,
+  addDays,
+  dayOffset,
+  mondayOf,
+  weekStart,
+  weekStartAt,
+  weekBegunAt,
+  weekBegun,
+  WEEK_SHIFTS,
+  weekShifts,
+  matchDates,
+  periodDates,
+  etEvening,
+  periodFirstGame,
+  periodKickoff,
+  playoffDays,
+  playoffGames,
+  playoffSlate,
+  fmtGames,
+  seasonGp,
+  gamesMissed,
+  periodOver,
+  playsOn,
+  gamesIn,
+  vsOn,
+  GOALIE_B2B,
+  GOALIE_NEXT,
+  GOALIE_EXPECTED,
+  nextStarter,
+  namedGoalie,
+  startMemo,
+  startChain,
+  startChance,
+  gameWorth,
+  expectedGames,
+  startWords,
+  baseMemo,
+  rosterSpots,
+  baseNow,
+  computeBase,
+  winsMemo,
+  winWeights,
+  h2hWeights,
+  rotoWeights,
+  rotoSpread,
+  rotoSeasonGames,
+  catWins,
+  waiverValue,
+  gameSd,
+  perGame,
+  gameFinal,
+  actualLine,
+  projectSide,
+  oneGameSide,
+  phi,
+  pctNoise,
+  FP_RHO,
+  fpTotals,
+  compareCats,
+  matchOdds,
+  mostCatsWins,
+  matchupScoring,
+  objective,
+  playerFromRaw,
+  weeklyPriority,
+  fitsSlots,
+  bestWeeklyIds,
+  oppStarterIds,
+};
+// tests/harness.js writes module bindings through this (the page itself never calls it)
+export function __set(n, v) { switch (n) { case 'NBA': NBA = v; break; case 'nbaLoading': nbaLoading = v; break; case 'nbaCache': nbaCache = v; break; case 'settled': settled = v; break; case 'teamDates': teamDates = v; break; case 'teamVs': teamVs = v; break; case 'todayMemo': todayMemo = v; break; case 'weekBegunAt': weekBegunAt = v; break; case 'startMemo': startMemo = v; break; case 'winsMemo': winsMemo = v; break; default: throw new Error('cannot set ' + n); } }

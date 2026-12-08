@@ -1,6 +1,16 @@
 // League Layer: Leagues: saved leagues and their seasons, connecting and switching leagues, picking your team, the demo and the landing page.
-// The site loads js/*.js in order (see index.html); they share one scope, like one file.
+// js/*.js are ES modules, loaded by index.html; each imports what it uses (the order no longer matters).
 'use strict';
+
+import { ordinal, slotBadge, tcHowRow } from './views.js?v=__BUILD__';
+import { SPORT, SPORTS } from './sports.js?v=__BUILD__';
+import { commit, esc, headshot, initials, isRoto, loadingLine, picks, playerPhoto, posTags, shade, signed, state, teamLogo, ui } from './core.js?v=__BUILD__';
+import { NBA, fetchSport, nbaLoading, syncLinked, useSport, weekStart } from './nba.js?v=__BUILD__';
+import { BAD_LEAGUE_ID, SOURCE_NAME, applyFantraxLeague, fetchFantraxLeague, fxLeague, fxOpponentFor, fxPickable, fxRoster, fxTeamName, fxTeamSide, getLeague, leagueSourceOf, leagueStale, parseLeagueId, plainError, readLeagueBehind, readLeagueCache, saveLeague, slotsFromLeague, sportNotRead, syncLeagueRules, validateLineup, withSiteExtras } from './fantrax.js?v=__BUILD__';
+import { yahoo, yahooLeagues, yahooOn, yahooSignedIn } from './yahoo.js?v=__BUILD__';
+import { LOGO_MARK, TAB_ICONS, draftWhen, lineIcon, loadSeason, pastCache, preDraft, render, tabList } from './render.js?v=__BUILD__';
+import { seasonHash, switchSeason } from './history.js?v=__BUILD__';
+import { RC_IMG } from './share.js?v=__BUILD__';
 
 // ----- Saved leagues -----
 // Each league you add keeps its own team, roster, opponent, lineup settings, matchup log and
@@ -640,3 +650,62 @@ function viewLanding() {
         : 'Enter its league ID. Each league keeps its own team and notes, and earlier seasons go under their league in the menu at the top.'}</p>${form}`;
   return `<div class="landing-wrap"><div class="landing-card">${step1}${step2}</div></div>`;
 }
+
+export {
+  LEAGUE_FIELDS,
+  emptyOpp,
+  currentLeagueId,
+  rememberLeague,
+  nowYear,
+  leagueFacts,
+  isPastSeason,
+  homeLeague,
+  fileSeason,
+  foldPastSeasons,
+  connectLeague,
+  stashLeague,
+  applyLeagueRules,
+  leagueLineupMode,
+  yahooLanding,
+  needNba,
+  YAHOO_CLOSED,
+  leagueError,
+  switchLeague,
+  adoptTeam,
+  DEMO_TEAMS,
+  demoNames,
+  demoTeam,
+  demoNote,
+  needsLanding,
+  homeLink,
+  goHome,
+  LAND_FEATURES,
+  landFlip,
+  landFace,
+  LAND_LIVE_CATS,
+  LAND_LIVE_ROWS,
+  landLive,
+  LAND_BOARD,
+  landBoard,
+  LAND_RECAP,
+  LAND_DRAFT_AWARDS,
+  landRecap,
+  LAND_PLAN,
+  landPlan,
+  LAND_CARD,
+  landCard,
+  LAND_TEAM,
+  landLink,
+  landTeamCard,
+  LAND_FANTASY,
+  landFantasyCard,
+  LAND_CARDS,
+  landCards,
+  LAND_SHOW,
+  landShow,
+  landReveal,
+  LAND_SPORTS,
+  landHome,
+  viewLanding,
+};
+export function __set() { throw new Error("nothing settable"); }

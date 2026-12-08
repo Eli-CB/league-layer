@@ -1,7 +1,28 @@
 // League Layer: page rendering, the league and season bar, past seasons.
-// The site loads js/*.js in order (see index.html); they share one scope, like one file.
+// js/*.js are ES modules, loaded by index.html; each imports what it uses (the order no longer matters).
 'use strict';
 
+import { NICKNAMES } from './nicknames.js?v=__BUILD__';
+import { infoBtn } from './info.js?v=__BUILD__';
+import { SPORT } from './sports.js?v=__BUILD__';
+import { $, BUILD, DATE_LOCALE, NAME_STYLES, esc, fmtTime, isPhone, isPoints, isRoto, kept, loadingCard, picks, savePick, segBtns, state, themeNow, ui } from './core.js?v=__BUILD__';
+import { BASIS_LABELS, NBA, ago, fmtDay, fmtWeekday, isoDay, matchDates, periodKickoff, seasonSettled, todayIso, weekShifts, weekStartAt } from './nba.js?v=__BUILD__';
+import { LEAGUE_OLD_MS, fetchFantraxLeague, fxLeague, fxPeriodFor, fxPickable, fxTeamName, hasLineupHistory, keepersOf, leagueReads, leagueSourceOf, sourceName, withViewedTeam } from './fantrax.js?v=__BUILD__';
+import { fetchEspnLeague } from './espn.js?v=__BUILD__';
+import { fetchSleeperLeague } from './sleeper.js?v=__BUILD__';
+import { loadArchive, loadRosterWeeks, matchInactive, seasonHash, seasonOf, viewAwards, viewAwardsSoFar, viewPastRosters, withSeason } from './history.js?v=__BUILD__';
+import { viewStandings } from './views.js?v=__BUILD__';
+import { viewTrade } from './trades.js?v=__BUILD__';
+import { viewDashboard } from './dashboard.js?v=__BUILD__';
+import { viewPlayers } from './players.js?v=__BUILD__';
+import { viewWeek } from './matchups.js?v=__BUILD__';
+import { viewRecap } from './recap.js?v=__BUILD__';
+import { viewTrends } from './trends.js?v=__BUILD__';
+import { live, refreshInjuries } from './live.js?v=__BUILD__';
+import { viewDraft } from './draft.js?v=__BUILD__';
+import { currentLeagueId, demoNote, homeLink, landReveal, needsLanding, viewLanding } from './leagues.js?v=__BUILD__';
+import { sbMenus, viewSandboxRecap, viewSandboxTeam, viewSandboxTrade, viewSandboxWatch } from './sandbox.js?v=__BUILD__';
+import { goWeek, leagueReadAt, reloadWait } from './actions.js?v=__BUILD__';
 // Whether a menu's fold was open, so drawing it again keeps it that way
 const isOpen = (el, sel = 'details') => !!(el.querySelector(sel) && el.querySelector(sel).open);
 
@@ -161,7 +182,8 @@ const tabList = () => (ui.season ? pastTabs() : state.browse ? TABS_BROWSE : TAB
   && !(k === 'awards' && fxLeague() && !hasLineupHistory(fxLeague()))));
 const seasonLabel = y => `${y}-${String(y + 1).slice(2)}`;
 const pastCache = {};
-let seasonCtx = null; // set while a past season renders: { basis, label }
+let seasonCtx = null;
+function setSeasonCtx(v) { seasonCtx = v; } // set while a past season renders: { basis, label }
 const pastSeason = () => (ui.season ? pastCache[ui.season] || null : null);
 // Your team in a past season P: the same Sleeper user's or ESPN member's (teams[].owner: names change from season to
 // season), else the one with your team's name
@@ -501,3 +523,86 @@ function standingOf(teamId) {
   const L = fxLeague();
   return L && L.standings ? L.standings.find(r => r.id === teamId) || null : null;
 }
+
+export {
+  isOpen,
+  waiverLine,
+  lineIcon,
+  menuIcon,
+  LOGO_MARK,
+  ICON_HOME_D,
+  ICON_JERSEY_D,
+  ICON_GEAR_D,
+  ICON_LIVE_D,
+  TAB_ICONS,
+  TABS_SHOWN,
+  SITE_TITLE,
+  leagueMenu,
+  ICON_STAMP,
+  readStamp,
+  stampNow,
+  teamMenu,
+  TABS_NOW,
+  TABS_PAST,
+  TABS_BROWSE,
+  pastTabs,
+  tabList,
+  seasonLabel,
+  pastCache,
+  seasonCtx,
+  setSeasonCtx,
+  pastSeason,
+  pastMyTeam,
+  seasonsFor,
+  loadSeason,
+  VIEW_TABS,
+  ctxBar,
+  isInstalled,
+  isIos,
+  canInstall,
+  SAVED_LEAGUE_DATA,
+  savedSize,
+  TIP_URL,
+  ICON_RELOAD,
+  ICON_MAIL,
+  ICON_PHONE,
+  GEAR_COPY,
+  ICON_COFFEE,
+  GEAR_STATS,
+  GEAR_MOON,
+  GEAR_EYE_OFF,
+  GEAR_CLOCK,
+  GEAR_NAME,
+  GEAR_TRASH,
+  GEAR_BACKUP,
+  GEAR_RESET,
+  FEEDBACK_EMAIL,
+  FEEDBACK_SUBJECT,
+  feedbackLeagueId,
+  feedbackDetails,
+  feedbackBody,
+  feedbackHref,
+  feedbackGmail,
+  feedbackPopup,
+  feedbackFollow,
+  waiverPopup,
+  gearMenu,
+  weekPickAt,
+  planAheadShift,
+  planAheadWeek,
+  dropOldPicks,
+  render,
+  rollCards,
+  toggleRoll,
+  fitPerfLists,
+  preDraft,
+  fxTime,
+  draftTime,
+  lockTime,
+  periodLock,
+  draftWhen,
+  viewPreDraft,
+  standingOf,
+};
+// tests/harness.js writes module bindings through this (the page itself never calls it)
+export function __set(n, v) { switch (n) { case 'seasonCtx': seasonCtx = v; break; case 'render': render = v; break; default: throw new Error('cannot set ' + n); } }

@@ -1,6 +1,18 @@
 // League Layer: roto (rotisserie) leagues: the standings, where you stand, the projected finish, and a trade's change to it.
-// The site loads js/*.js in order (see index.html); they share one scope, like one file.
+// js/*.js are ES modules, loaded by index.html; each imports what it uses (the order no longer matters).
 'use strict';
+
+import { ordinal } from './views.js?v=__BUILD__';
+import { infoBtn } from './info.js?v=__BUILD__';
+import { COUNT_KEYS } from './sports.js?v=__BUILD__';
+import { byId, esc, fmt, fmtInt, fmtPct, isRoto, keep, kept, onBoot, scoreCats, segBtns, shade, signed, sortDesc, state, teamLink, ui, value } from './core.js?v=__BUILD__';
+import { addDays, fillSlots, fmtMonthDay, perGame, phi, playsOn, rotoSpread, startChance, teamDates, todayIso } from './nba.js?v=__BUILD__';
+import { fxLeague, fxPickable, fxTeamName, fxTeamSide, myTeamId, sourceName } from './fantrax.js?v=__BUILD__';
+import { nbaGameDays } from './espn.js?v=__BUILD__';
+import { withBonus } from './sleeper.js?v=__BUILD__';
+import { standingOf, waiverLine } from './render.js?v=__BUILD__';
+import { addLine, dashPaceChips, lineOn } from './dashboard.js?v=__BUILD__';
+import { lineStat } from './players.js?v=__BUILD__';
 
 // ----- Roto (a league ranked over the season in each category: espnRoto) -----
 // A player's value here is the roto points his average game adds over the season (rotoWeights, nba.js), so the Players
@@ -33,7 +45,7 @@ function rotoStanding(tid) {
 
 // The standings: each team's points in all and in each category (its season total under them) and the games its starters have
 // played, against the league's limit. Now (ESPN's) or Projected (rotoOutlook: at the season's end, best projected first)
-ui.rotoView = 'now';
+onBoot(() => { ui.rotoView = 'now'; });
 function rotoStandingsCard(L) {
   const cats = scoreCats().filter(c => !c.fp), { gpMax, gpSpot } = L.roto;
   if (!(L.standings || []).length) return `<div class="card"><div class="empty"><strong>No standings yet</strong>${sourceName()} didn't return standings for this league.</div></div>`;
@@ -303,3 +315,30 @@ function rotoOutlookCard(top = '') {
     </table></div>
   </div>`;
 }
+
+export {
+  fmtRotoPts,
+  rotoValue,
+  fmtRotoValue,
+  rotoUnplayed,
+  rotoStanding,
+  rotoStandingsCard,
+  rotoSeasonShare,
+  rotoBoard,
+  rotoPointsOf,
+  rotoSpan,
+  rotoStandTable,
+  rotoCardStanding,
+  ROTO_OUT_DAYS,
+  ROTO_DRIFT,
+  rotoMemo,
+  rotoDays,
+  rotoRest,
+  rotoOutlook,
+  rotoTradeChange,
+  rotoTradeRow,
+  rotoGameBar,
+  rotoPace,
+  rotoOutlookCard,
+};
+export function __set() { throw new Error("nothing settable"); }

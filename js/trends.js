@@ -1,7 +1,17 @@
 // League Layer: the Trends tab: who's playing above or below his usual line, and each list's card.
-// The site loads js/*.js in order (see index.html); they share one scope, like one file.
+// js/*.js are ES modules, loaded by index.html; each imports what it uses (the order no longer matters).
 'use strict';
 
+import { infoBtn } from './info.js?v=__BUILD__';
+import { DERIVED, SPORT, STAT_LABEL, isFootball, isGoalie, isHockey } from './sports.js?v=__BUILD__';
+import { $, esc, fmt, fmtPct, fmtValue, headshot, isPoints, keep, lastName, nickOf, playerBtn, posTags, scoreCats, segBtns, shortName, signed, sum, teamBtn, ui } from './core.js?v=__BUILD__';
+import { NBA, fmtDay, fmtMonthDay, nbaById } from './nba.js?v=__BUILD__';
+import { fxLeague, fxTeamName } from './fantrax.js?v=__BUILD__';
+import { seasonOf } from './history.js?v=__BUILD__';
+import { BOX, boxWait } from './boxscores.js?v=__BUILD__';
+import { sortRows, sortTh } from './views.js?v=__BUILD__';
+import { lineFp, lineStat, lineValue, ownerTag, rosterOwners, setCardOpen, setSportCardOpen } from './players.js?v=__BUILD__';
+import { fitText, shareBtn, sharePad } from './share.js?v=__BUILD__';
 // ----- Trends: who's playing above or below his usual line -----
 // On a tab of their own (viewTrends; under the Recap until Nov 2026, the owner's ask). Each player's last TREND_GAMES games
 // through the latest day of saved box scores, against his average game before
@@ -281,8 +291,8 @@ function showTrendCard(keep) {
   const top = body.scrollTop, left = (wrap() || {}).scrollLeft || 0;
   body.innerHTML = C.html;
   $('#detailTitle').innerHTML = C.title;
-  cardOpen = null;
-  sportCardOpen = null;
+  setCardOpen(null);
+  setSportCardOpen(null);
   const d = $('#detailDialog');
   if (!d.open) d.showModal();
   if (!keep) { body.scrollTop = 0; return; }
@@ -380,3 +390,40 @@ function viewTrends() {
   const end = trendEnd();
   return `${note}${end ? trendsCard(L, end) : `<div class="card"><div class="empty"><strong>No trends yet</strong>They start once the season's first games are in.</div></div>`}`;
 }
+
+export {
+  TREND_GAMES,
+  TREND_BEFORE,
+  TREND_TOP,
+  TREND_WAIVERS,
+  TREND_NAMES,
+  median,
+  mean,
+  trendMinutes,
+  trendStats,
+  trendPlayers,
+  teammateOut,
+  teamRegulars,
+  trendKit,
+  trendValueStat,
+  trendOpen,
+  trendTops,
+  trendFmt,
+  trendChange,
+  trendValueNums,
+  trendsCard,
+  TREND_CARD,
+  trendEnd,
+  trendSortStart,
+  trendCardHtml,
+  showTrendCard,
+  TREND_SHARE,
+  unHtml,
+  trendSections,
+  trendDirName,
+  trendsText,
+  trendsCanvas,
+  trendsShare,
+  viewTrends,
+};
+export function __set() { throw new Error("nothing settable"); }

@@ -1,6 +1,13 @@
 // League Layer: the share pictures (the Recap's, the Draft Recap's, a trade's) and the share popup.
-// The site loads js/*.js in order (see index.html); they share one scope, like one file.
+// js/*.js are ES modules, loaded by index.html; each imports what it uses (the order no longer matters).
 'use strict';
+
+import { ordinal } from './views.js?v=__BUILD__';
+import { SPORT, TEAM_COLORS, gamesTag } from './sports.js?v=__BUILD__';
+import { $, IMG, IMG_INDEX, esc, initials, nameShown, segBtns, shortName, slotInk, standIn, sum, teamTint, toast, ui } from './core.js?v=__BUILD__';
+import { fmtMonthDay, nbaById } from './nba.js?v=__BUILD__';
+import { fxTeamName } from './fantrax.js?v=__BUILD__';
+import { cardTiles, gameNums, gameReach, gameVs, scoreLine } from './recap.js?v=__BUILD__';
 
 // ----- The recap as a picture, for the league chat -----
 // 1080 px wide, as tall as it needs: the league and week, the standouts, every final, the site's name. Every player is his
@@ -564,3 +571,33 @@ async function shareText(S) {
   }
   try { await navigator.clipboard.writeText(`${S.text}\n\n${S.link}: ${S.url}`); toast(`${S.what} copied: paste it in your league chat`); } catch (e) { toast(`Couldn't copy the ${S.what.toLowerCase()}`); }
 }
+
+export {
+  RC_IMG,
+  RC_FONT,
+  canvasImg,
+  loadSheet,
+  shotImgs,
+  shotImg,
+  logoImgs,
+  SVG_B64,
+  SVG_UTF8,
+  logoImg,
+  hexA,
+  wrapText,
+  fitText,
+  wordUnits,
+  htmlRuns,
+  statUnits,
+  isBelowZero,
+  sharePad,
+  shareCanvas,
+  topGamesCanvas,
+  canvasBlob,
+  shareBtn,
+  shareBusy,
+  shareWith,
+  sharePopup,
+  shareText,
+};
+export function __set() { throw new Error("nothing settable"); }

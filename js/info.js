@@ -1,6 +1,13 @@
 // League Layer: The (i) explanations.
-// The site loads js/*.js in order (see index.html); they share one scope, like one file.
+// js/*.js are ES modules, loaded by index.html; each imports what it uses (the order no longer matters).
 'use strict';
+
+import { playoffWeeks } from './trades.js?v=__BUILD__';
+import { seasonCtx } from './render.js?v=__BUILD__';
+import { SPORT, isFootball, isHockey } from './sports.js?v=__BUILD__';
+import { BASE, SANDBOX_MAX, WATCH_MAX, esc, fmt, isPoints, isRoto, lineCats, scoreCats } from './core.js?v=__BUILD__';
+import { playoffDays, seasonSettled } from './nba.js?v=__BUILD__';
+import { fxLeague } from './fantrax.js?v=__BUILD__';
 
 // ----- ⓘ explanations of how things are calculated -----
 // what differs in the explanations between basketball and hockey (football replaces its own: SPORT.infoOver)
@@ -161,7 +168,7 @@ const INFO = {
     <p><b>Draft picks</b> aren't in the numbers: next season's draft order isn't known yet.</p>
     <p>Whether a deal is worth it is yours to judge.</p>`; }],
   // the sandbox (sandbox.js): My team and Live
-  sandbox: ['The sandbox', `
+  sandbox: ['The sandbox', () => `
     <p>Everything here works without a league. The two menus at the top right pick the <b>sport</b> (basketball or hockey: each keeps its own team and players followed) and the <b>scoring</b>: the sport's standard categories (basketball's 9: points, rebounds, assists, steals, blocks, threes, turnovers, FG% and FT%; hockey's goals, assists, +/−, shots, hits, blocks, wins and save %), a site's standard points (basketball: ESPN's default since 2020, or Yahoo's head-to-head points), or <b>your own points</b>, each stat's value as your league gives it (Edit your points, in the scoring menu). Each player's numbers are his average game this season.</p>
     <p><b>My team</b> holds up to ${SANDBOX_MAX} of any NBA players: add them by name here, or from any player's card (his name opens it, on every tab). They're marked on the <b>Players</b> tab (Filters: My team or everyone else) and get their own list on <b>Trends</b>. Under the table, the team's per-game totals: every player's average game added up.</p>
     <p><b>Live</b> follows up to ${WATCH_MAX} players, on My team or not, as their games are played. <b>Recap</b> shows last week's top players across the sport. <b>Trades</b> sends any of My team's players for anyone, and shows the deal as a league's trade proposal: its <b>For your team</b> row is what it does to My team's per-game totals.</p>
@@ -273,3 +280,11 @@ const INFO = {
 };
 
 const infoBtn = key => `<button type="button" class="info-btn" data-action="info" data-key="${key}" aria-label="How this is calculated" title="How this is calculated">i</button>`;
+
+export {
+  infoHockey,
+  minWords,
+  INFO,
+  infoBtn,
+};
+export function __set() { throw new Error("nothing settable"); }

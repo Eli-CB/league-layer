@@ -1,6 +1,15 @@
 // League Layer: live box scores: today's games on the Dashboard's matchup and Performances, as they're played.
-// The site loads js/*.js in order (see index.html); they share one scope, like one file.
+// js/*.js are ES modules, loaded by index.html; each imports what it uses (the order no longer matters).
 'use strict';
+
+import { SPORT, isFootball, isHockey } from './sports.js?v=__BUILD__';
+import { WORKER, changed, esc, keep, reportError, state, store, ui } from './core.js?v=__BUILD__';
+import { NBA, addDays, dropPlayedInjuries, matchDates, mondayOf, periodOver, playedSince, syncLinked, teamDates, todayIso } from './nba.js?v=__BUILD__';
+import { fxLeague, getJson, hockeyRole, homePos, nameKey } from './fantrax.js?v=__BUILD__';
+import { ESPN_TEAMS, hasWeekLineups } from './espn.js?v=__BUILD__';
+import { render } from './render.js?v=__BUILD__';
+import { BOX, boxCounts, loadBoxes } from './boxscores.js?v=__BUILD__';
+import { sbState } from './sandbox.js?v=__BUILD__';
 
 /* ---------- Live box scores ---------- */
 // There's no server: the browser asks ESPN itself. While the matchup or Performances shows today's games and is on screen, every
@@ -496,3 +505,82 @@ function liveStatus(p, d) {
   const said = clock === 'Halftime' ? 'Half' : clock;
   return `${liveDot(p, d)}${esc(said)}`;
 }
+
+export {
+  LIVE_EVERY,
+  LIVE_STALE,
+  LIVE_IDLE,
+  LIVE_WAIT,
+  LIVE_MAX_WAIT,
+  liveEvery,
+  live,
+  usDay,
+  espnTri,
+  espnGames,
+  espnIndex,
+  espnPlayer,
+  madeAtt,
+  clockMin,
+  espnHockeyLines,
+  espnLines,
+  espnFloor,
+  betweenPeriods,
+  onFloor,
+  liveLines,
+  savedFinal,
+  espnDate,
+  weekTabLive,
+  watchTabLive,
+  liveTab,
+  liveWanted,
+  readBoxes,
+  boxFill,
+  FINALS,
+  weekDaysToFill,
+  addBoxGame,
+  fillWeekFromEspn,
+  boxAdded,
+  INJ_EVERY,
+  INJ_GAME_DAY,
+  INJ_WATCH_OFF,
+  injFeed,
+  injEvery,
+  injuryFrom,
+  applyInjuries,
+  injuryReport,
+  refreshInjuries,
+  LIVE_FAILS,
+  feedFails,
+  noteLiveOk,
+  FEED_MAX_WAIT,
+  feedWait,
+  siteAnswers,
+  ESPN_SITE,
+  ESPN_SWITCH,
+  ESPN_ROUTE_HOURS,
+  ESPN_ROUTE_KEY,
+  espnRoute,
+  espnViaWorker,
+  espnSite,
+  noteLiveFailure,
+  LIVE_FEED_OFF,
+  LIVE_FEED_OLD,
+  liveFeed,
+  espnLeague,
+  liveFeedGet,
+  liveDelay,
+  pollLive,
+  liveScore,
+  boxDue,
+  scheduleLive,
+  startLive,
+  gameMinLeft,
+  later,
+  laterGames,
+  liveGame,
+  liveOn,
+  liveDot,
+  liveStatus,
+};
+// tests/harness.js writes module bindings through this (the page itself never calls it)
+export function __set(n, v) { switch (n) { case 'espnIndex': espnIndex = v; break; default: throw new Error('cannot set ' + n); } }

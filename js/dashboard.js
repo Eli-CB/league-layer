@@ -1,7 +1,21 @@
 // League Layer: the Matchup tab.
-// The site loads js/*.js in order (see index.html); they share one scope, like one file.
+// js/*.js are ES modules, loaded by index.html; each imports what it uses (the order no longer matters).
 'use strict';
 
+import { slotBadge } from './views.js?v=__BUILD__';
+import { SPORT, isFootball, isGoalie } from './sports.js?v=__BUILD__';
+import { byId, esc, fmt, fmtFp, fmtPct, fmtTime, headshot, hsPx, isPoints, isRoto, lineCats, linkTeams, loadingLine, photoSrcs, playerName, playerPhoto, scoreCats, segBtns, sortDesc, spanWord, state, statusBadge, teamLink, ui, value } from './core.js?v=__BUILD__';
+import { NBA, actualLine, addDays, expectedGames, fmtDay, fmtWeekday, gameFinal, matchDates, nbaById, playsOn, startChance, startWords, starters, teamDates, todayIso, weekStartAt } from './nba.js?v=__BUILD__';
+import { fxLeague, fxOpponentFor, fxTeamSide } from './fantrax.js?v=__BUILD__';
+import { nbaGameDays } from './espn.js?v=__BUILD__';
+import { isOneGame, lockInCall, onTaxi, oneGameLine, withBonus } from './sleeper.js?v=__BUILD__';
+import { footballLines, leagueWeekFresh } from './football.js?v=__BUILD__';
+import { lineIcon, render } from './render.js?v=__BUILD__';
+import { weekScore } from './history.js?v=__BUILD__';
+import { BOX, loadBoxes } from './boxscores.js?v=__BUILD__';
+import { lineFp, lineStat, perfDays } from './players.js?v=__BUILD__';
+import { rotoBoard, rotoSpan, rotoStandTable } from './roto.js?v=__BUILD__';
+import { gameMinLeft, laterGames, live, liveGame, liveLines, liveOn, liveStatus, onFloor, startLive } from './live.js?v=__BUILD__';
 /* ---------- Dashboard ---------- */
 function viewDashboard() {
   // the latest games come from the box scores, loaded on first need
@@ -80,6 +94,7 @@ function lineChips(line, flash = () => '') {
 // again, both landing a moment after the live update on coming back to the page) carries it on where it was, through a
 // negative animation-delay, rather than cutting it to a blink (chipLit: "NBA id stat" -> { cls, at })
 let chipWas = new Map();
+function setChipWas(v) { chipWas = v; }
 const FLASH_MS = 5000, chipLit = new Map();
 function chipFlash(id, line) {
   const was = chipWas.get(id);
@@ -369,3 +384,37 @@ function dashMatchupCard() {
   chipWas = new Map();
   return card(toggle, `${head}${catTable}${dashWeekRows(C, A, B)}`, true);
 }
+
+export {
+  viewDashboard,
+  lineOn,
+  addLine,
+  dashDays,
+  dayOver,
+  dashGame,
+  lineChips,
+  chipWas,
+  setChipWas,
+  FLASH_MS,
+  chipLit,
+  chipFlash,
+  dashSide,
+  dashPace,
+  lockInBadge,
+  ICON_GAMES,
+  ICON_CLOCK,
+  dashPaceChips,
+  dashCatTable,
+  dashPhoto,
+  dashCell,
+  dashDayRows,
+  dashWeekRows,
+  FULL_ICON,
+  dashFullBtn,
+  browserFull,
+  dashFull,
+  dayToggle,
+  dashMatchupCard,
+};
+// tests/harness.js writes module bindings through this (the page itself never calls it)
+export function __set(n, v) { switch (n) { case 'chipWas': chipWas = v; break; default: throw new Error('cannot set ' + n); } }

@@ -1,7 +1,29 @@
 // League Layer: Button actions, event wiring and start-up.
-// The site loads js/*.js in order (see index.html); they share one scope, like one file.
+// js/*.js are ES modules, loaded by index.html; each imports what it uses (the order no longer matters).
 'use strict';
 
+import { SPORT, SPORTS, isFootball } from './sports.js?v=__BUILD__';
+import { $, CLOCK_KEY, NAMES_KEY, NAME_STYLES, SCORES_KEY, WATCH_MAX, askConfirm, changed, commit, emptyState, load, loadImages, loaderMark, restoreFrom, savePick, setState, shotMiss, sortDesc, state, store, themeNow, toast, ui } from './core.js?v=__BUILD__';
+import { BASIS_LABELS, NBA, addDays, etEvening, fetchSport, loadNba, periodFirstGame, setNbaLoading, syncLinked, teamDates, todayIso, useSport, weekShifts, weekStart } from './nba.js?v=__BUILD__';
+import { INFO } from './info.js?v=__BUILD__';
+import { applyLeagueRead, clearLeaguePlayers, fxLeague, fxOpponentFor, fxRoster, fxTeamSide, getLeague, loadFxTeam, readLeagueCache, readPace, refreshLeague, setFxShared, sourceName, validateLineup, viewingOther } from './fantrax.js?v=__BUILD__';
+import { setEspnShared } from './espn.js?v=__BUILD__';
+import { yahoo, yahooFromAddress, yahooSignIn, yahooSignOut } from './yahoo.js?v=__BUILD__';
+import { FEEDBACK_EMAIL, FEEDBACK_SUBJECT, SAVED_LEAGUE_DATA, VIEW_TABS, feedbackBody, feedbackFollow, feedbackPopup, fitPerfLists, fxTime, gearMenu, isInstalled, loadSeason, pastCache, planAheadShift, render, tabList, toggleRoll, waiverPopup, weekPickAt } from './render.js?v=__BUILD__';
+import { awardDetails, seasonHash, switchSeason } from './history.js?v=__BUILD__';
+import { setBoxFail } from './boxscores.js?v=__BUILD__';
+import { DRAFT_MODE_KEY, nextSort, showTeamCard } from './views.js?v=__BUILD__';
+import { tradeDeal, tradeShare } from './trades.js?v=__BUILD__';
+import { dashFull } from './dashboard.js?v=__BUILD__';
+import { PERF_WHOSE, cardOpen, perfOtherTeams, perfOwners, perfWhoseKeys, showPlayerDetail, showSportTeamCard } from './players.js?v=__BUILD__';
+import { BOARD_KEY, PAST_KEY } from './matchups.js?v=__BUILD__';
+import { finishedPeriods, recapShare, recapView, recaps } from './recap.js?v=__BUILD__';
+import { TREND_CARD, showTrendCard, trendSortStart, trendsShare } from './trends.js?v=__BUILD__';
+import { shareText, shareWith } from './share.js?v=__BUILD__';
+import { live } from './live.js?v=__BUILD__';
+import { draftAwardDetails, draftAwards, draftData, draftShare, draftTeamCards } from './draft.js?v=__BUILD__';
+import { adoptTeam, connectLeague, currentLeagueId, demoNames, demoTeam, emptyOpp, goHome, homeLink, leagueLineupMode, needsLanding, stashLeague, switchLeague } from './leagues.js?v=__BUILD__';
+import { SB_GET_MAX, SB_POINTS, SB_SEARCH, sbCloseMenus, sbGiveOthers, sbOwns, sbPointsOpen, sbRecapShare, sbRecapWeeks, sbRescore, sbRoster, sbSetScoring, sbSetSport, sbState, sbToggle, sbTradeShare, sbWatching, sbWorth } from './sandbox.js?v=__BUILD__';
 /* =========================================================
    Actions
    ========================================================= */
@@ -41,7 +63,7 @@ const actions = {
   'nav-toggle'(el) { setNav(!document.body.classList.contains('nav-open')); },
   'clear-saved'() {
     for (const k of SAVED_LEAGUE_DATA) store.drop(k);
-    fxShared = null; espnShared = null;
+    setFxShared(null); setEspnShared(null);
     changed('league'); // every league's weekly rosters are asked for again
     gearMenu();
     toast('Cleared saved league data');
@@ -380,7 +402,7 @@ const actions = {
   // the sandbox Live's Today / Yesterday / Week, kept for a refresh until a new day (picks, core.js)
   'watch-range'(el) { ui.watchRange = el.dataset.range; savePick('watch', { v: ui.watchRange, at: todayIso() }); render(); },
   // the box scores didn't load (boxWait, boxscores.js): ask again
-  'box-retry'() { boxFail = ''; render(); },
+  'box-retry'() { setBoxFail(''); render(); },
   // the sandbox's own points (sandbox.js): edit them, or fill the form with a site's standard
   'sb-points'() { sbCloseMenus(); sbPointsOpen(); },
   // the sandbox's sport and scoring menus in the head (sbMenus)
@@ -619,7 +641,7 @@ const actions = {
     $('#gearMenu details')?.removeAttribute('open');
     if (!(await askConfirm('Reset and start over?', 'Removes your leagues, teams and matchup logs from this device. Copy a backup first if you want to keep anything.', 'Reset'))) return;
     await useSport('nba');
-    state = emptyState();
+    setState(emptyState());
     ui.tradeGive.clear(); ui.tradeGet.clear(); ui.tradeGivePicks.clear(); ui.tradeGetPicks.clear(); ui.sbGive.clear(); ui.sbGet = [];
     ui.addingLeague = false; ui.viewA = null; ui.viewB = null;
     location.hash = '';
@@ -780,11 +802,12 @@ async function checkAutoReload(away = 0) {
   try { if (await reloadLeague(true)) commit(); } catch (e) { /* quietly: the stamp's time says how old it is, and ↻ Reload is there */ } finally { autoReload.busy = false; }
 }
 // looked at once a minute while the page is open (a cheap sum), and on coming back to it
-(function autoReloadTick() {
+// (first tick from init(): at module-eval state and NBA aren't necessarily in yet)
+function autoReloadTick() {
   checkAutoReload();
   autoReload.timer = setTimeout(autoReloadTick, 60e3);
   if (autoReload.timer.unref) autoReload.timer.unref(); // (tests: don't keep Node waiting)
-})();
+}
 
 // Phones: a rolled-up section's heading opens or closes it (its own buttons and menus still work as they are)
 document.addEventListener('click', e => {
@@ -954,13 +977,48 @@ function route() {
 window.addEventListener('hashchange', route);
 window.addEventListener('resize', fitPerfLists);
 
-(function init() {
-  state = load(); // (the saved theme is already set: theme.js, in the page's head)
+// boot.js calls this once every module is in (an import cycle can finish a file early; start-up touches everything)
+function init() {
+  setState(load()); // (the saved theme is already set: theme.js, in the page's head)
   validateLineup();
   const back = yahooFromAddress(); // just signed in with Yahoo: show the leagues to pick from
   if (back === 'in') { yahoo.leagues = null; if (state.fxTeam) ui.addingLeague = true; } else if (back) setTimeout(() => toast(back), 500);
   route();
-  nbaLoading = loadNba();
+  setNbaLoading(loadNba());
   loadImages();
   openSharedLink();
-})();
+  autoReloadTick();
+}
+
+export {
+  goWeek,
+  pickPerf,
+  recapOn,
+  showOnPlayers,
+  actions,
+  forms,
+  setNav,
+  OPENED_AT,
+  APP_STALE,
+  appStale,
+  hiddenAt,
+  AUTO_BEFORE,
+  AUTO_AFTER,
+  AWAY_MS,
+  autoReload,
+  RELOAD_COOL,
+  reloadWait,
+  reloadLeague,
+  dayFirstGame,
+  autoReloadMarks,
+  leagueReadAt,
+  autoReadable,
+  autoReloadDue,
+  backReadDue,
+  checkAutoReload,
+  openSharedLink,
+  route,
+  init,
+};
+// tests/harness.js writes module bindings through this (the page itself never calls it)
+export function __set(n, v) { switch (n) { case 'hiddenAt': hiddenAt = v; break; default: throw new Error('cannot set ' + n); } }

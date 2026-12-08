@@ -106,33 +106,34 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <div id="tip" class="tip" role="tooltip" hidden></div>
 
-  <!-- one script, split into files that share a scope: keep this order -->
-  <script src="js/sports.js?v=__BUILD__"></script>
-  <script src="js/nicknames.js?v=__BUILD__"></script>
-  <script src="js/core.js?v=__BUILD__"></script>
-  <script src="js/nba.js?v=__BUILD__"></script>
-  <script src="js/info.js?v=__BUILD__"></script>
-  <script src="js/fantrax.js?v=__BUILD__"></script>
-  <script src="js/espn.js?v=__BUILD__"></script>
-  <script src="js/sleeper.js?v=__BUILD__"></script>
-  <script src="js/football.js?v=__BUILD__"></script>
-  <script src="js/yahoo.js?v=__BUILD__"></script>
-  <script src="js/render.js?v=__BUILD__"></script>
-  <script src="js/history.js?v=__BUILD__"></script>
-  <script src="js/boxscores.js?v=__BUILD__"></script>
-  <script src="js/views.js?v=__BUILD__"></script>
-  <script src="js/trades.js?v=__BUILD__"></script>
-  <script src="js/dashboard.js?v=__BUILD__"></script>
-  <script src="js/players.js?v=__BUILD__"></script>
-  <script src="js/matchups.js?v=__BUILD__"></script>
-  <script src="js/roto.js?v=__BUILD__"></script>
-  <script src="js/recap.js?v=__BUILD__"></script>
-  <script src="js/trends.js?v=__BUILD__"></script>
-  <script src="js/share.js?v=__BUILD__"></script>
-  <script src="js/live.js?v=__BUILD__"></script>
-  <script src="js/draft.js?v=__BUILD__"></script>
-  <script src="js/leagues.js?v=__BUILD__"></script>
-  <script src="js/sandbox.js?v=__BUILD__"></script>
-  <script src="js/actions.js?v=__BUILD__"></script>
+  <!-- one app, split into ES modules: each imports what it uses; boot.js is last and starts it -->
+  <script type="module" src="js/sports.js?v=__BUILD__"></script>
+  <script type="module" src="js/nicknames.js?v=__BUILD__"></script>
+  <script type="module" src="js/core.js?v=__BUILD__"></script>
+  <script type="module" src="js/nba.js?v=__BUILD__"></script>
+  <script type="module" src="js/info.js?v=__BUILD__"></script>
+  <script type="module" src="js/fantrax.js?v=__BUILD__"></script>
+  <script type="module" src="js/espn.js?v=__BUILD__"></script>
+  <script type="module" src="js/sleeper.js?v=__BUILD__"></script>
+  <script type="module" src="js/football.js?v=__BUILD__"></script>
+  <script type="module" src="js/yahoo.js?v=__BUILD__"></script>
+  <script type="module" src="js/render.js?v=__BUILD__"></script>
+  <script type="module" src="js/history.js?v=__BUILD__"></script>
+  <script type="module" src="js/boxscores.js?v=__BUILD__"></script>
+  <script type="module" src="js/views.js?v=__BUILD__"></script>
+  <script type="module" src="js/trades.js?v=__BUILD__"></script>
+  <script type="module" src="js/dashboard.js?v=__BUILD__"></script>
+  <script type="module" src="js/players.js?v=__BUILD__"></script>
+  <script type="module" src="js/matchups.js?v=__BUILD__"></script>
+  <script type="module" src="js/roto.js?v=__BUILD__"></script>
+  <script type="module" src="js/recap.js?v=__BUILD__"></script>
+  <script type="module" src="js/trends.js?v=__BUILD__"></script>
+  <script type="module" src="js/share.js?v=__BUILD__"></script>
+  <script type="module" src="js/live.js?v=__BUILD__"></script>
+  <script type="module" src="js/draft.js?v=__BUILD__"></script>
+  <script type="module" src="js/leagues.js?v=__BUILD__"></script>
+  <script type="module" src="js/sandbox.js?v=__BUILD__"></script>
+  <script type="module" src="js/actions.js?v=__BUILD__"></script>
+  <script type="module" src="js/boot.js?v=__BUILD__"></script>
 </body>
 </html>

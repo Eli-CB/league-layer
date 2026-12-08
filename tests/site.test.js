@@ -249,7 +249,7 @@ test('shared helpers: the toggles, a table sorted with empty cells last, whose a
   } finally { doc.querySelector = realQuery; }
 });
 
-test('the js files share one scope: no two declare the same function (a later file\'s would silently replace the earlier)', () => {
+test('no two js files declare the same function (the test scope reads them as one, and a reader should find just one)', () => {
   const fs = require('fs'), path = require('path'), dir = path.join(__dirname, '..', 'js'), seen = new Map(), twice = [];
   for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.js'))) {
     for (const m of fs.readFileSync(path.join(dir, f), 'utf8').matchAll(/^(?:async )?function\s+(\w+)/gm)) {

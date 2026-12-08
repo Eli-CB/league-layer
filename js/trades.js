@@ -1,6 +1,16 @@
 // League Layer: the Trades tab: a proposal between two teams, draft picks in it, and sharing it as a picture or a link.
-// The site loads js/*.js in order (see index.html); they share one scope, like one file.
+// js/*.js are ES modules, loaded by index.html; each imports what it uses (the order no longer matters).
 'use strict';
+
+import { infoBtn } from './info.js?v=__BUILD__';
+import { isOneGame } from './sleeper.js?v=__BUILD__';
+import { SPORT, isGoalie, isHockey, notHisCat } from './sports.js?v=__BUILD__';
+import { $, BASE, byId, esc, fantasyPoints, fmt, fmtPct, fmtValue, headshot, hsPx, injBadge, isPoints, isRoto, lineCats, pctOf, picks, playerBtn, playerCell, posTags, scoreCats, shotFp, shotPoints, signed, sortDesc, statOf, statVal, state, statusBadge, sum, teamBtn, teamLink, toast, totals, ui, value, valueLabel, withState } from './core.js?v=__BUILD__';
+import { NBA, fmtDay, fmtGames, fmtMonthDay, gameWorth, gamesMissed, nbaById, playerFromRaw, playoffDays, playoffGames, seasonGp, todayIso, waiverValue } from './nba.js?v=__BUILD__';
+import { activeCount, fxLeague, fxPickable, fxRoster, fxTeamName, fxTeamSide, leaguePicks, myTeamId, rosterLimit } from './fantrax.js?v=__BUILD__';
+import { lineStat } from './players.js?v=__BUILD__';
+import { rotoTradeChange, rotoTradeRow } from './roto.js?v=__BUILD__';
+import { fitText, shareBtn, sharePad } from './share.js?v=__BUILD__';
 
 // Trades works from the rosters as they are now, not this week's: in a weekly-lineup league that's next period's
 // (L.nextRosters), with the adds, drops and trades made since this period locked; before a period's first game, the new
@@ -379,3 +389,31 @@ async function tradeCanvas(L, M) {
   }
   return K.done(y);
 }
+
+export {
+  tradePeriod,
+  tradeSide,
+  withTradeRoster,
+  viewTrade,
+  drawTrade,
+  pickKey,
+  pickOf,
+  pickName,
+  tradeForYou,
+  tradeDeal,
+  dealPicked,
+  applyTradeLink,
+  dealCats,
+  dealShow,
+  dealVol,
+  dealLine,
+  tradeModel,
+  playoffWeeks,
+  tradeCard,
+  tradeUrl,
+  pickWords,
+  tradeText,
+  tradeShare,
+  tradeCanvas,
+};
+export function __set() { throw new Error("nothing settable"); }

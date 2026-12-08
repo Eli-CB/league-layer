@@ -1,6 +1,15 @@
 // League Layer: Loading Sleeper leagues.
-// The site loads js/*.js in order (see index.html); they share one scope, like one file.
+// js/*.js are ES modules, loaded by index.html; each imports what it uses (the order no longer matters).
 'use strict';
+
+import { SPORT, SPORTS, isFootball } from './sports.js?v=__BUILD__';
+import { byId, foldPoints, leaguePoints, picks, store, sum, ui } from './core.js?v=__BUILD__';
+import { FP_RHO, NBA, actualLine, addDays, fetchSport, gameFinal, nbaById, perGame, phi, playsOn, starters, todayIso } from './nba.js?v=__BUILD__';
+import { fxLeague, getJson, sportNotRead } from './fantrax.js?v=__BUILD__';
+import { render } from './render.js?v=__BUILD__';
+import { loadGameLog, seasonOf } from './history.js?v=__BUILD__';
+import { lineFp } from './players.js?v=__BUILD__';
+import { feedWait, live, liveGame, noteLiveFailure, noteLiveOk } from './live.js?v=__BUILD__';
 
 // ----- Sleeper leagues, fetched in the browser -----
 // Sleeper's API answers any site with no sign-in. Each league becomes the shape fetchFantraxLeague returns, so every
@@ -406,3 +415,45 @@ function onTaxi(p) {
   const L = fxLeague(), raw = p && nbaById.get(p.nbaId);
   return !!(L && L.taxi && raw && raw.slp && L.taxi.includes(raw.slp));
 }
+
+export {
+  SLEEPER_API,
+  slpGet,
+  SLEEPER_STATS,
+  SLEEPER_OTHER,
+  SLEEPER_BONUS,
+  sleeperScoring,
+  gameBonus,
+  withBonus,
+  countedIndex,
+  sleeperPeriods,
+  sleeperWeekNow,
+  sleeperSlot,
+  fetchSleeperPicks,
+  SLP_SEASONS_KEY,
+  SLP_SEASONS_KEEP,
+  SLP_SEASONS_MAX,
+  slpPrev,
+  sleeperPastSeasons,
+  fetchSleeperLeague,
+  SLP_TOTALS_KEY,
+  SLP_TOTALS_KEEP,
+  slpPf,
+  sleeperResults,
+  slpTotalsSave,
+  slpWeekPts,
+  slpEstimated,
+  sleeperWeekRosters,
+  slpWeekLoad,
+  sleeperWeekFresh,
+  oneGameLine,
+  isOneGame,
+  isLockIn,
+  lockInWorth,
+  gameFpSpread,
+  lockInTries,
+  lockInCall,
+  onTaxi,
+};
+// tests/harness.js writes module bindings through this (the page itself never calls it)
+export function __set(n, v) { switch (n) { case 'slpWeekLoad': slpWeekLoad = v; break; default: throw new Error('cannot set ' + n); } }

@@ -1,6 +1,19 @@
 // League Layer: The Draft tab: the board, how every pick is playing, each team's draft and the Draft Recap.
-// The site loads js/*.js in order (see index.html); they share one scope, like one file.
+// js/*.js are ES modules, loaded by index.html; each imports what it uses (the order no longer matters).
 'use strict';
+
+import { standoutCard } from './recap.js?v=__BUILD__';
+import { infoBtn } from './info.js?v=__BUILD__';
+import { flagImg } from './players.js?v=__BUILD__';
+import { SPORT, isGoalie } from './sports.js?v=__BUILD__';
+import { $, esc, fmt, fmtValue, headshot, hsPx, inlinePlayer, isPoints, isRookie, kept, lastName, loadingCard, nameLabel, nameShown, picks, playerBtn, segBtns, shade, signed, sortDesc, sum, teamBtn, teamLink, totals, ui, value, valueLabel } from './core.js?v=__BUILD__';
+import { NBA, addDays, fmtDay, nbaById, nbaStats, todayIso } from './nba.js?v=__BUILD__';
+import { fxLeague, fxTeamName, myTeamId, sourceName } from './fantrax.js?v=__BUILD__';
+import { nbaGameDays } from './espn.js?v=__BUILD__';
+import { render, seasonCtx, seasonLabel } from './render.js?v=__BUILD__';
+import { archivedStats, archives, gameLine, gameLogs, loadArchive, loadGameLog, seasonOf } from './history.js?v=__BUILD__';
+import { pickName } from './trades.js?v=__BUILD__';
+import { shareBtn, shareCanvas } from './share.js?v=__BUILD__';
 
 /* ---------- Draft: how every pick is playing so far ---------- */
 // Each drafted player is ranked by his value per game this season (this season's stats only).
@@ -532,3 +545,35 @@ function viewDraft() {
   </div>
   ${draftAwardsCard(d)}`;
 }
+
+export {
+  KEEPER_SLOTS,
+  leagueSeason,
+  windowStats,
+  draftSeasons,
+  draftSeason,
+  draftData,
+  adpOf,
+  glassLoading,
+  glassSeasons,
+  missedSeasons,
+  draftAwards,
+  draftAwardKit,
+  draftAdpAwards,
+  draftClockAwards,
+  draftGlassAward,
+  draftAgeAwards,
+  draftOriginAwards,
+  draftAwardDetails,
+  draftAwardsCard,
+  draftUrl,
+  draftText,
+  draftShare,
+  draftRow,
+  draftValueLabel,
+  draftTeamCards,
+  draftTeamCard,
+  draftList,
+  viewDraft,
+};
+export function __set() { throw new Error("nothing settable"); }

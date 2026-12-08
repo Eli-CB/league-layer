@@ -1,6 +1,23 @@
 // League Layer: the weekly recap: every matchup's result and the week's standouts, to share with the league.
-// The site loads js/*.js in order (see index.html); they share one scope, like one file.
+// js/*.js are ES modules, loaded by index.html; each imports what it uses (the order no longer matters).
 'use strict';
+
+import { infoBtn } from './info.js?v=__BUILD__';
+import { SPORT, TEAM_COLORS, gamesTag, isFootball, isGoalie, isHockey, notHisCat } from './sports.js?v=__BUILD__';
+import { $, IMG, dropKept, esc, fmt, fmtFp, fmtPct, fmtValue, headshot, hsPx, isPoints, keep, lineCats, loadingCard, nameShown, playerBtn, playerPhoto, posTags, scoreCats, segBtns, sortDesc, stepper, sum, teamLink, teamLogo, teamTint, ui } from './core.js?v=__BUILD__';
+import { NBA, addDays, basisNow, fmtMonthDay, nbaById, nbaStats, perGame, periodOver, playerFromRaw, vsOn } from './nba.js?v=__BUILD__';
+import { fxLeague, fxTeamName, myTeamId, sourceName } from './fantrax.js?v=__BUILD__';
+import { hasWeekLineups } from './espn.js?v=__BUILD__';
+import { isOneGame } from './sleeper.js?v=__BUILD__';
+import { footballWords } from './football.js?v=__BUILD__';
+import { fxTime, render } from './render.js?v=__BUILD__';
+import { benchSwaps, countedRows, gameLine, periodDays, startersMissed, weekEstimated, weekScore } from './history.js?v=__BUILD__';
+import { BOX, loadBoxes } from './boxscores.js?v=__BUILD__';
+import { currentFidNba, ordinal } from './views.js?v=__BUILD__';
+import { flagImg, lineFp, lineStat, lineValue, statLine } from './players.js?v=__BUILD__';
+import { pastWeeksOf } from './matchups.js?v=__BUILD__';
+import { isBelowZero, shareBtn, shareCanvas, topGamesCanvas } from './share.js?v=__BUILD__';
+import { fillWeekFromEspn } from './live.js?v=__BUILD__';
 
 // ----- Weekly recap -----
 // A finished week across the whole league, counted from the week's real lineups and box scores as How week N ended
@@ -567,3 +584,48 @@ const recapShare = (L, X, view = 'all') => ({
   draw: anon => recapCanvas(L, X, view, anon), anonFile: recapFileName(L, X, view).replace(/^.*?(?=period-\d)/, ''),
   canHide: playersOnly(view), // (the other views name teams in their awards and results)
 });
+
+export {
+  recaps,
+  finishedPeriods,
+  fullLine,
+  lineTiles,
+  cardTiles,
+  buildRecap,
+  recapMark,
+  recapMarkTip,
+  recapRecord,
+  scoreLine,
+  RECAP_VIEWS,
+  TOP_GAMES,
+  TOP_GAMES_PIC,
+  recapViews,
+  recapView,
+  playersOnly,
+  catNum,
+  recapItems,
+  recapRows,
+  recapNext,
+  recapPlayerRows,
+  gameVs,
+  gameNums,
+  gameReach,
+  topGamesHtml,
+  recapUrl,
+  recapTitle,
+  recapText,
+  tileSpans,
+  lineSpans,
+  standoutFaces,
+  standoutCard,
+  cardName,
+  standoutHalf,
+  standoutLead,
+  standoutPositions,
+  rowsHtml,
+  viewRecap,
+  recapCanvas,
+  recapFileName,
+  recapShare,
+};
+export function __set() { throw new Error("nothing settable"); }

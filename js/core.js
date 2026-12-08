@@ -1,8 +1,16 @@
 // League Layer: Constants, saved state, helpers, headshots and team logos.
-// The site loads js/*.js in order (see index.html); they share one scope, like one file.
+// js/*.js are ES modules, loaded by index.html; each imports what it uses (the order no longer matters).
 
 'use strict';
 
+import { BASE_DEFAULT, CATS, CAT_ORDER, COUNT_KEYS, DEFAULT_SLOTS, DERIVED, ELIG, NEG_CATS, PCT_CATS, POSITIONS, SLOT_TYPES, SPORT, SPORTS, STAT_FIELDS, STAT_LABEL, TEAM_COLORS, isFootball, setSport } from './sports.js?v=__BUILD__';
+import { NICKNAMES } from './nicknames.js?v=__BUILD__';
+import { BASIS_LABELS, NBA, autoLineupIds, baseNow, catWins, fmtDay, isoDay, nbaById, nbaStats, normName } from './nba.js?v=__BUILD__';
+import { fxLeague, fxPickable, fxTeamName, myTeamId, validateLineup } from './fantrax.js?v=__BUILD__';
+import { render } from './render.js?v=__BUILD__';
+import { lineStat } from './players.js?v=__BUILD__';
+import { sbPoints } from './sandbox.js?v=__BUILD__';
+import { init } from './actions.js?v=__BUILD__';
 /* =========================================================
    Constants
    ========================================================= */
@@ -68,6 +76,7 @@ if (location.hostname === 'leaguelayer.com' && document.body) {
 }
 
 let BASE = { ...BASE_DEFAULT };
+function setBase(v) { BASE = v; }
 
 
 // the local app (python serve.py) can re-pull NBA data on demand; the website updates daily on its own
@@ -95,9 +104,14 @@ function emptyState() {
 //   'players'  the players' own details: injuries, the league's positions and rosters, its categories
 // changed('box', leagueId) then empties everything that used the box scores (for that league, where a thing is kept by
 // league; all of them without an id). Nothing clears another file's cache by hand.
-const kept = [];
-const keep = (from, reset) => { kept.push({ from: from.split(' '), reset }); };
-function changed(what, id) { for (const k of kept) if (k.from.includes(what)) k.reset(id); }
+// (var and function declarations are usable while import cycles settle: a keep() in a module whose body
+// ran before this one fills the list itself; const here left a caller reaching nothing)
+var kept;
+function keep(from, reset) { (kept ??= []).push({ from: from.split(' '), reset }); }
+function changed(what, id) { for (const k of kept ?? []) if (k.from.includes(what)) k.reset(id); }
+// A file's ui/store/state defaults can't run top-level anymore (same reason): they sign up here and
+// boot.js runs them once every module is in.
+function onBoot(fn) { (onBoot.list ??= []).push(fn); }
 // one league's entries out of a thing kept by league id (or by "league id|..."); all of them without an id
 function dropKept(memo, id) {
   const isMap = memo instanceof Map;
@@ -125,6 +139,8 @@ const themeNow = () => document.documentElement.dataset.theme || (typeof matchMe
    State + persistence
    ========================================================= */
 let state = null;
+// modules can't assign another module's binding: state and BASE are written here only
+function setState(v) { state = v; }
 const ui = { weekShift: 0, weekChosen: false, tab: 'dashboard', recapWeek: null, recapView: 'all', afterPick: null, tradeGive: new Set(), tradeGet: new Set(), tradeTeam: null, tradeLink: null, tradeSeen: null, tradeGivePicks: new Set(), tradeGetPicks: new Set(), totSort: { key: null, dir: 1 }, cwSort: { key: null, dir: 1 }, csOpen: new Set(),
   dashRange: null, dashBench: false, trendDir: 'up', trendCard: null, trendSort: { key: 'move', dir: -1 }, cardSort: { key: 'date', dir: -1 }, perfRange: null, perfPer: false, perfMore: { sig: '', n: 0 }, rollOpen: new Set(), perfQ: '', perfPos: [], perfTeam: [], perfMenu: null, perfOnly: { rookie: false, inj: false }, perfSort: { key: 'v', dir: -1 },
   perfWhose: { me: true, opp: true, other: true, fa: true }, perfOthers: [], perfSpot: 'all', perfFiltOpen: false,
@@ -304,7 +320,8 @@ function commit(msg) {
 /* =========================================================
    Helpers
    ========================================================= */
-const $ = (sel, root = document) => root.querySelector(sel);
+// (a function declaration, not a const arrow: $ runs while import cycles settle too — a const would be unreachable then)
+function $(sel, root = document) { return root.querySelector(sel); }
 // Loading: the logo's two Ls drop in from above and stack, the thin one first (styles.css: .ll-loader). Visitors who
 // ask for less motion see them fade in place instead.
 const LOGO_LS = '<polygon class="ll-edge" points="8,30 36,44 56,34 56,40 36,50 8,36"/><polygon class="ll-main" points="36,40 56,30 44,24 36,28 20,20 8,26"/>';
@@ -773,3 +790,151 @@ document.addEventListener('mouseover', e => { const el = e.target.closest('[data
 document.addEventListener('focusin', e => { const el = e.target.closest('[data-tip]'); if (el) showTip(el); });
 document.addEventListener('click', e => { const el = e.target.closest('[data-tip]'); if (el) showTip(el); else hideTip(); }, true);
 window.addEventListener('scroll', hideTip, { passive: true });
+
+export {
+
+  STORAGE_KEY,
+  SCORES_KEY,
+  CLOCK_KEY,
+  NAMES_KEY,
+  PICKS_KEY,
+  STATUSES,
+  SANDBOX_MAX,
+  WATCH_MAX,
+  BUILD,
+  WORKER,
+  ERROR_LOG,
+  errorsSent,
+  CRAWLER,
+  reportError,
+  BASE,
+  setBase,
+  LOCAL,
+  uid,
+  emptyState,
+  kept,
+  keep,
+  changed,
+  dropKept,
+  store,
+  isPhone,
+  themeNow,
+  state,
+  setState,
+  ui,
+  NAME_STYLES,
+  picks,
+  savePick,
+  DATE_LOCALE,
+  fmtTime,
+  load,
+  normalize,
+  SB_SPORTS,
+  sandboxClean,
+  normalizePlayer,
+  save,
+  standIn,
+  withState,
+  restoreFrom,
+  askConfirm,
+  commit,
+  $,
+  LOGO_LS,
+  loaderMark,
+  loadingCard,
+  loadingLine,
+  esc,
+  fmtInt,
+  fmt,
+  fmtPct,
+  signed,
+  sum,
+  byId,
+  canPlay,
+  catZ,
+  pctOf,
+  leaguePoints,
+  isPoints,
+  isRoto,
+  spanWord,
+  wholePoints,
+  fmtFp,
+  statVal,
+  totStat,
+  vrStat,
+  foldPoints,
+  fantasyPoints,
+  inCatOrder,
+  catDef,
+  catsMemo,
+  scoreCats,
+  lineCatsMemo,
+  lineCats,
+  shotPoints,
+  shotFp,
+  shotVol,
+  value,
+  sortDesc,
+  valueLabel,
+  fmtValue,
+  fmtAmount,
+  statOf,
+  fpBaseCache,
+  fpBase,
+  totals,
+  INJ_FRESH,
+  injFresh,
+  injWhen,
+  injBadge,
+  isRookie,
+  rookieBadge,
+  statusBadge,
+  chev,
+  stepper,
+  IMG,
+  IMG_INDEX,
+  loadImages,
+  cropLogos,
+  initials,
+  logoKey,
+  logoRules,
+  headshot,
+  hsPx,
+  photoSrcs,
+  shotMiss,
+  playerPhoto,
+  lumOf,
+  teamTint,
+  teamLogo,
+  slotColor,
+  posTags,
+  slotInk,
+  teamLink,
+  playerCell,
+  teamBtn,
+  linkTeams,
+  nameUses,
+  countNames,
+  clashes,
+  lastName,
+  shortName,
+  nameStyle,
+  nickIndex,
+  nickOf,
+  nameShown,
+  nameLabel,
+  playerName,
+  playerBtn,
+  segBtns,
+  inlinePlayer,
+  toast,
+  shade,
+  shadeProb,
+  tipEl,
+  showTip,
+  hideTip,
+  onBoot,
+
+};
+// tests/harness.js writes module bindings through this (the page itself never calls it)
+export function __set(n, v) { switch (n) { case 'BASE': BASE = v; break; case 'state': state = v; break; case 'standIn': standIn = v; break; case 'catsMemo': catsMemo = v; break; case 'lineCatsMemo': lineCatsMemo = v; break; case 'fpBaseCache': fpBaseCache = v; break; case 'IMG': IMG = v; break; default: throw new Error('cannot set ' + n); } }

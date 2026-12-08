@@ -1,8 +1,9 @@
 // League Layer: what differs between the sports. A league's sport decides which data set loads (js/nba.js: useSport)
 // and which of these tables the rest of the site reads. "NBA", nbaId and the like mean "the sport's data" (as "fx"
 // names mean "the league's site"): names kept from when the site was basketball only.
-// The site loads js/*.js in order (see index.html); they share one scope, like one file.
+// js/*.js are ES modules, loaded by index.html; each imports what it uses (the order no longer matters).
 'use strict';
+
 
 const SPORTS = {
   nba: {
@@ -279,3 +280,30 @@ const gamesTag = (n, tight, words) => (isHockey() && words ? `${n} game${n === 1
 const isGoalie = p => isHockey() && !!p && (p.pos || []).includes('G');
 // a category that isn't a player's kind: a skater has no saves, a goalie no goals (goalieCats: hockey's alone)
 const notHisCat = (c, goalie) => !!SPORT.goalieCats && SPORT.goalieCats.includes(c.key) !== goalie;
+
+export {
+  SPORTS,
+  SPORT,
+  POSITIONS,
+  SLOT_TYPES,
+  ELIG,
+  DEFAULT_SLOTS,
+  CATS,
+  BASE_DEFAULT,
+  STAT_FIELDS,
+  STAT_LABEL,
+  DERIVED,
+  PCT_CATS,
+  NEG_CATS,
+  CAT_ORDER,
+  COUNT_KEYS,
+  TEAM_COLORS,
+  setSport,
+  isHockey,
+  isFootball,
+  gamesTag,
+  isGoalie,
+  notHisCat,
+};
+// tests/harness.js writes module bindings through this (the page itself never calls it)
+export function __set(n, v) { switch (n) { case 'SPORT': SPORT = v; break; case 'POSITIONS': POSITIONS = v; break; case 'SLOT_TYPES': SLOT_TYPES = v; break; case 'ELIG': ELIG = v; break; case 'DEFAULT_SLOTS': DEFAULT_SLOTS = v; break; case 'CATS': CATS = v; break; case 'BASE_DEFAULT': BASE_DEFAULT = v; break; case 'STAT_FIELDS': STAT_FIELDS = v; break; case 'STAT_LABEL': STAT_LABEL = v; break; case 'DERIVED': DERIVED = v; break; case 'PCT_CATS': PCT_CATS = v; break; case 'NEG_CATS': NEG_CATS = v; break; case 'CAT_ORDER': CAT_ORDER = v; break; case 'COUNT_KEYS': COUNT_KEYS = v; break; case 'TEAM_COLORS': TEAM_COLORS = v; break; default: throw new Error('cannot set ' + n); } }

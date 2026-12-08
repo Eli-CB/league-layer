@@ -56,3 +56,8 @@ const NICKNAMES = {
     'Bogdan Bogdanović': 'Bogi',
   },
 };
+
+export {
+  NICKNAMES,
+};
+export function __set() { throw new Error("nothing settable"); }
