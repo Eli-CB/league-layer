@@ -48,7 +48,7 @@ test('the demo: every tab filled in as a team, and leaving it keeps nothing', as
   const st = a.get('state'), ui = a.get('ui');
   ui.tab = 'standings';
   assert.ok(a.needsLanding());
-  assert.match(a.viewLanding(), /Explore a basketball demo league/);
+  assert.match(a.viewLanding(), /Open a demo league/);
   // its rows, in order: the cards' button opens a player's card in the demo, the three cards take turns (a CSS loop: no
   // timer) and a tap on a name picks one and stops them, the Recap's picture has the Draft Recap's beside it, Trends
   // only in the grid at the foot, and the pictures' photos are only pictures (no tap to a card, as on the tabs)

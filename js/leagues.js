@@ -581,7 +581,6 @@ document.addEventListener('animationiteration', e => {
 // 20, 2026; the tabs' pictures are the rows under it), then a look inside and what the site does
 function landHome(form) {
   const demo = NBA && NBA.siteLeague;
-  const option = (action, icon, title, line) => `<button type="button" class="land-option" data-action="${action}">${lineIcon(icon, 'lo-ico')}<span><b>${title}</b><small>${line}</small></span>${lineIcon('<path d="m9 6 6 6-6 6"/>', 'lo-go')}</button>`;
   return `<div class="landing-wrap land-home">
     <section class="land-hero">
       <div class="land-copy">
