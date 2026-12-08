@@ -21,6 +21,8 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
 - stats.nba.com blocks GitHub runners. Past seasons live in `data/seasons/<season>.json` + `-games.json`
   (2016-17..2025-26), made on the owner's PC. Each fall archive the season just ended:
   `python scripts/archive_season.py 2026-27`.
+- A player's team is NBA.com's list's, never his last game's: a traded player who hadn't played yet (Dejounte Murray, Dec 2026) kept his old team
+  and its schedule. Only the saved list (both of NBA.com's failed) looks at games, those since it was saved (`teams_since`).
 - Box score cache holds NBA.com and ESPN copies of games: always dedupe by date+teams (`loadBoxes` does). A load that finishes after a sport switch
   is dropped for the new sport's (`loadBoxes` checks `SPORT`: it used to put basketball's games on hockey's page, Nov 18, 2026); a tab with only box
   scores to show waits through `boxWait` (boxscores.js: the loading card, or the failure with Try again, never "Loading" for ever).

@@ -614,6 +614,13 @@ def index_from_saved(saved, start_year):
     return rows
 
 
+def teams_since(logs, updated):
+    """The team of each player's latest game, for games since the saved list was made: only for that list. NBA.com's own
+    lists know a trade before his first game for the new team, and an older game would undo it."""
+    since = (updated or '')[:10]
+    return {pid: rows[0][1].split(' ')[0] for pid, rows in logs.items() if rows and rows[0][0] >= since}
+
+
 def fantrax_name(name):
     """Fantrax lists players as "Last, First"."""
     last, _, first = name.partition(', ')
@@ -838,7 +845,7 @@ def main():
     optional("Fantrax's player list and ADP, for the site's pages", lambda: fantrax_lists('NBA', FX_LISTS), {})
 
     log('- Active players (NBA.com)...')
-    stats_ok = True
+    stats_ok, index_saved = True, False
     try:
         if os.environ.get('SKIP_NBA_STATS'):  # simulate a cloud server that stats.nba.com blocks
             raise RuntimeError('skipped by SKIP_NBA_STATS')
@@ -855,7 +862,7 @@ def main():
             if not saved.get('players'):
                 raise
             log(f'  data server list unavailable too ({str(e2)[:50]}...); keeping the saved player list')
-            index = index_from_saved(saved, start_year)
+            index, index_saved = index_from_saved(saved, start_year), True
     log(f'  {len(index)} players')
 
     name_to_id = {norm_name(f"{r['PLAYER_FIRST_NAME']} {r['PLAYER_LAST_NAME']}"): r['PERSON_ID'] for r in index}
@@ -876,7 +883,7 @@ def main():
         if cached.get('season') == season:
             games = cached.get('games', {})
     cur, l10, logs = season_from_boxes(games) if games else ({}, {}, {})
-    latest_team = {pid: rows[0][1].split(' ')[0] for pid, rows in logs.items()}
+    moved = teams_since(logs, saved.get('updated')) if index_saved else {}
     # last season comes from its saved archive (scripts/archive_season.py), which never changes
     archived = read_archive(prev_season)
     prev_mom = {}
@@ -920,7 +927,7 @@ def main():
     for r in index:
         pid = r['PERSON_ID']
         name = f"{r['PLAYER_FIRST_NAME']} {r['PLAYER_LAST_NAME']}".strip()
-        team = (latest_team.get(pid) if not stats_ok else None) or r['TEAM_ABBREVIATION'] or ''
+        team = moved.get(pid) or r['TEAM_ABBREVIATION'] or ''
         p = {
             'id': pid, 'name': name, 'team': team, 'tid': r['TEAM_ID'] or 0,
             'pos': POS_MAP.get(r['POSITION'] or '', ['SF']), 'nbaPos': r['POSITION'] or '',
