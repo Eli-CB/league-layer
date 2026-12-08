@@ -1978,7 +1978,7 @@ body.landing::before {
   .landing-wrap.land-home { padding-top: 12px; }
   .land-pill { font-size: .72rem; margin-bottom: 12px; }
   .land-connect { padding: 14px; border-radius: 14px; }
-    .land-features { margin-top: 40px; padding-top: 28px; }
+  .land-features { margin-top: 40px; padding-top: 28px; }
   .lf-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .lf { padding: 12px 14px; }
   .land-shows { gap: 44px; margin-top: 40px; padding-top: 32px; }
