@@ -620,6 +620,7 @@ function viewLanding() {
       ${forSeason ? '' : yahooLanding()}
       <details class="land-help">
         <summary>Where do I find my league ID?</summary>
+        <div class="land-help-body">
         <p><b>Fantrax:</b> open your league on fantrax.com. The ID is the part of the address right after <b>/league/</b>:<br>
         <span class="land-url">fantrax.com/fantasy/league/<b>abc123def456</b>/home</span></p>
         <p><b>ESPN:</b> open your league on espn.com. The ID is the number after <b>leagueId=</b>:<br>
@@ -628,6 +629,7 @@ function viewLanding() {
         <p><b>Sleeper:</b> open your league at sleeper.com. The ID is the long number after <b>/leagues/</b>:<br>
         <span class="land-url">sleeper.com/leagues/<b>1234567890123456789</b>/matchup</span></p>
         <p>Pasting the whole address works too.</p>
+        </div>
       </details>
       ${adding ? '<p class="small muted land-foot"><button class="link-btn" data-action="land-cancel">Cancel</button></p>' : ''}`;
   if (!chosen && !adding) return landHome(form);

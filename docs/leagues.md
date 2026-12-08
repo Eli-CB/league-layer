@@ -21,10 +21,10 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
 - The way home (Nov 21, 2026: the owner found none from the demo or the sandbox): with no league of your own to pick (`homeLink`), their league menu
   ends with "Home page" (`go-home`), and the browser's Back to the home page's address (no tab) goes home too, if they were entered from it this
   visit (`ui.fromHome`, checked in `route`). `goHome` does it (and `demo-exit`), back on basketball: the home page's demo and pictures are basketball's.
-- Landing page (Nov 20, 2026): a first visit gets `landHome` (the headline beside the form, the demo and sandbox as option cards; no picture
+- Landing page (Nov 20, 2026): a first visit gets `landHome` (the headline beside the form, the demo and sandbox as one line of links, "Just looking? ..." (Dec 8, 2026); no picture
   in the hero, the owner's ask: the "This week, Win odds 68%" card was removed; the `LAND_FEATURES` grid at the foot with the tabs' own icons,
   Trends and Awards among them (no line under its heading), the owner's asks; the hero's two columns top-aligned, so opening "Where do I find my league ID?" never moves the headline,
-  the owner's ask; the demo and sandbox cards a row under both columns, not under the form: beside it they left a blank patch under
+  the owner's ask; that help opens there as a card over the page (`.land-help-body`; a tap outside shuts it, actions.js), so nothing under it moves either (the owner's ask, Dec 8, 2026); the demo and sandbox line under both columns, not under the form: beside it they left a blank patch under
   the headline, the owner's ask, Nov 22, 2026); adding a league or season and Step 2 (each team with its initials) stay one card. The head shows the site's mark and name there (`leagueMenu`).
   Under the hero, `landShow`'s rows (Nov 20, 2026, the owner's ask): the Live tab, Matchups, "In-depth cards" (a player's, an NBA team's with
   its playoff games, a fantasy team's, taking turns 4 s each in a CSS loop, `landCards`; the team cards drawn as the real ones are since Nov 27, 2026,

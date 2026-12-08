@@ -1678,6 +1678,10 @@ body.landing::before {
 .land-connect { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 18px 18px 16px; box-shadow: 0 1px 2px rgb(0 0 0 / .04), 0 16px 40px -20px rgb(0 0 0 / .18); }
 .land-connect .land-form { margin-top: 0; }
 .land-connect .land-help { margin-bottom: 12px; }
+/* on the home page the help opens as a card over what's under the form, so nothing below it moves (the owner's ask, Dec 8, 2026) */
+.land-home .land-connect { position: relative; }
+.land-home .land-help { margin-bottom: 0; }
+.land-home .land-help-body { position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 8px); padding: 4px 18px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 16px 40px -12px rgb(0 0 0 / .25); }
 .land-alt { grid-column: 1 / -1; margin: 22px 0 0; font-size: .9rem; color: var(--muted); }
 .land-alt .link-btn { font-size: inherit; font-weight: 600; }
 .lf-ico { flex: none; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }

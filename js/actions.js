@@ -803,6 +803,8 @@ document.addEventListener('click', e => {
   if (menu && menu.open && !e.target.closest('#leagueMenu')) menu.removeAttribute('open');
   // (the team picker, or the sandbox's sport and scoring menus: a tap outside one, or on the other, closes it)
   document.querySelectorAll('#teamMenu details[open]').forEach(d => { if (!d.contains(e.target)) d.removeAttribute('open'); });
+  // the home page's "Where do I find my league ID?", a card over the page there: a tap outside shuts it
+  document.querySelectorAll('.land-home .land-help[open]').forEach(d => { if (!d.contains(e.target)) d.removeAttribute('open'); });
   const gear = $('#gearMenu details');
   if (gear && gear.open && !e.target.closest('#gearMenu') && !e.target.closest('#infoDialog')) gear.removeAttribute('open');
   // the Players tab's position or team menu shuts on a tap anywhere else
