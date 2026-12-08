@@ -351,7 +351,7 @@ test('the landing page offers both sports, and says so when a league is on a sit
   await a.ready();
   const html = a.viewLanding();
   assert.match(html, /fantasy basketball or hockey week/);
-  assert.match(html, /basketball on Fantrax, ESPN and Sleeper, hockey on Fantrax/);
+  assert.doesNotMatch(html, /Built for head-to-head leagues/);
   assert.match(html, /Try the sandbox<\/b><small>A team of any NBA or NHL players/);
   // a look inside: the live matchup, the draft board and the recap's picture, each with a way into its tab in the demo
   assert.match(html, /Every game, live[^]*data-tab="dashboard"[^]*Every pick on one board[^]*data-tab="draft"[^]*Recaps for the league chat[^]*data-tab="recap"/);

@@ -636,7 +636,7 @@ function viewLanding() {
         <span class="land-url">sleeper.com/leagues/<b>1234567890123456789</b>/matchup</span></p>
         <p>Pasting the whole address works too.</p>
       </details>
-      <p class="small muted land-foot">Built for head-to-head leagues: basketball on Fantrax, ESPN and Sleeper, hockey on Fantrax. ${adding ? '<button class="link-btn" data-action="land-cancel">Cancel</button>' : ''}</p>`;
+      ${adding ? '<p class="small muted land-foot"><button class="link-btn" data-action="land-cancel">Cancel</button></p>' : ''}`;
   if (!chosen && !adding) return landHome(form);
   const step1 = chosen ? '' : `
       <p class="land-step">${forSeason ? 'Add a season' : 'Add a league'}</p>
