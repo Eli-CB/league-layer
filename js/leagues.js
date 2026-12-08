@@ -589,11 +589,7 @@ function landHome(form) {
         <h1><span class="sr-only">Plan your fantasy ${LAND_SPORTS.map(s => s[0]).join(' or ')} week</span><span aria-hidden="true">Plan your fantasy<br><span class="land-sport">${LAND_SPORTS.map(([s, icon], i) => `<span data-sport="${s}"${i ? '' : ' class="on"'}>${lineIcon(icon, 'ls-ico')}<span class="ls-w">${s}</span></span>`).join('')}</span> week</span></h1>
       </div>
       <div class="land-connect">${form}</div>
-      <div class="land-alt">
-        <p class="land-alt-title">Just looking?</p>
-        ${demo ? `<button type="button" class="land-option land-demo" data-action="land-demo">${lineIcon(TAB_ICONS.dashboard, 'lo-ico')}<span><b>See it with a real league</b><small>A full basketball league, as one of its teams</small><span class="ld-tabs">${[['dashboard', 'Live'], ['week', 'Matchups'], ['standings', 'Standings'], ['recap', 'Recap'], ['draft', 'Draft']].map(([k, t]) => `<span>${lineIcon(TAB_ICONS[k], 'ld-ico')}${t}</span>`).join('')}</span></span>${lineIcon('<path d="m9 6 6 6-6 6"/>', 'lo-go')}</button>` : ''}
-        <button type="button" class="link-btn land-sandbox" data-action="land-browse">Or build a team of any NBA or NHL players →</button>
-      </div>
+      <p class="land-alt">Just looking? ${demo ? '<button type="button" class="link-btn" data-action="land-demo">Open a demo league</button> or ' : ''}<button type="button" class="link-btn" data-action="land-browse">${demo ? 'b' : 'B'}uild a team of any players</button></p>
     </section>
     ${landShow(demo)}
     <section class="land-features" aria-labelledby="landFeat">
