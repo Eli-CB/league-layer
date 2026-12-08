@@ -1,17 +1,7 @@
 // League Layer: Loading leagues from Fantrax.
-// js/*.js are ES modules, loaded by index.html; each imports what it uses (the order no longer matters).
+// The site loads js/*.js in order (see index.html); they share one scope, like one file.
 'use strict';
 
-import { ELIG, POSITIONS, SLOT_TYPES, SPORT, SPORTS } from './sports.js?v=__BUILD__';
-import { DATE_LOCALE, byId, canPlay, changed, commit, esc, fmtTime, inCatOrder, isPhone, keep, kept, onBoot, picks, reportError, spanWord, state, store, toast, ui, withState } from './core.js?v=__BUILD__';
-import { NBA, addDays, ago, fetchSport, isoDay, nbaById, normName, playerFromRaw, syncLinked, todayIso, weekStart } from './nba.js?v=__BUILD__';
-import { fetchEspnLeague } from './espn.js?v=__BUILD__';
-import { fetchSleeperLeague } from './sleeper.js?v=__BUILD__';
-import { fetchYahooLeague } from './yahoo.js?v=__BUILD__';
-import { fxTime, lockTime, periodLock, render, stampNow } from './render.js?v=__BUILD__';
-import { currentLeagueId, leagueLineupMode } from './leagues.js?v=__BUILD__';
-import { SANDBOX_SIDES } from './sandbox.js?v=__BUILD__';
-import { init, leagueReadAt } from './actions.js?v=__BUILD__';
 // ----- Any visitor's Fantrax league, fetched in the browser -----
 // The daily data file carries NBA stats for everyone plus the site's default league. Fantrax's
 // public league API allows requests from any site, so a visitor's own league can be loaded here.
@@ -292,7 +282,6 @@ const FX_SHARED_KEY = 'league-layer-fantrax-shared-v1';
 const fxSharedKey = sport => (sport === 'nba' ? FX_SHARED_KEY : `${FX_SHARED_KEY}-${sport}`);
 const FX_LISTS_DAY = 864e5;
 let fxShared = null, fxSharedOther = {};
-function setFxShared(v) { fxShared = v; }
 async function fxListsFile(sport) {
   try {
     const r = await fetch(`${SPORTS[sport].data}fantrax.json`, { cache: 'no-cache' });
@@ -717,7 +706,8 @@ function loadFxTeam(teamId, week = weekStart()) {
 
 // Viewing someone else's team: draw the week page from a throwaway copy of their matchup,
 // so nothing about your own saved roster or opponent changes.
-onBoot(() => { ui.viewA = null; ui.viewB = null; }); // the left team (null = yours), who it's compared against (null = their real opponent)
+ui.viewA = null; // team whose side is on the left (null = yours)
+ui.viewB = null; // who they're compared against (null = their real opponent)
 const viewingOther = () => !!(ui.viewA && ui.viewA !== state.fxTeam && fxLeague());
 
 // The roster period Matchups shows when it's next week's and that week's lineups are here (L.nextRosters), else null
@@ -818,104 +808,3 @@ function validateLineup() {
 
 function rosterLimit() { return state.slots.length + state.benchSize; }
 function activeCount() { return state.players.length - state.il.length; }
-
-export {
-  FX_API,
-  NBA_POS_MAP,
-  FX_SLOT_MAP,
-  SOURCE_NAME,
-  leagueSourceOf,
-  sourceName,
-  parseLeagueId,
-  BAD_LEAGUE_ID,
-  plainError,
-  SITE_SPORTS,
-  sportNotRead,
-  hasLineupHistory,
-  pause,
-  getJson,
-  fxGet,
-  fxGetAll,
-  keepersOf,
-  nameKey,
-  homePos,
-  matchNicknames,
-  matchPlayers,
-  matchLastNames,
-  hockeyRole,
-  fxName,
-  parseStandings,
-  FX_PTS_SHORT,
-  FX_PTS_CODES,
-  fxStatKey,
-  fxGroup,
-  FANTRAX_SPORTS,
-  fxSport,
-  fxPointsScoring,
-  fxCategories,
-  fxScoring,
-  rosterPeriodDays,
-  FX_SHARED_KEY,
-  fxSharedKey,
-  FX_LISTS_DAY,
-  fxShared,
-  fxSharedOther,
-  setFxShared,
-  fxListsFile,
-  fxListsAsked,
-  fxPlayerLists,
-  fetchFantraxLeague,
-  applyFantraxLeague,
-  fxSlot,
-  slotsFromLeague,
-  viewLeague,
-  viewTeam,
-  fxLeague,
-  clearLeaguePlayers,
-  myTeamId,
-  viewingLeague,
-  FX_STATUS,
-  fxAvailable,
-  fxPeriodFor,
-  fxPickable,
-  fxTeamName,
-  fxOpponentFor,
-  fxRoster,
-  fxTeamSide,
-  withSiteExtras,
-  syncLeagueRules,
-  READ_PACE,
-  readPace,
-  LEAGUE_OLD_MS,
-  FX_CACHE_KEY,
-  readLeagueCache,
-  cachedLeague,
-  leagueStale,
-  siteLeagueStale,
-  saveLeague,
-  leagueReads,
-  getLeague,
-  leagueSig,
-  readLeague,
-  picksLoads,
-  leaguePicks,
-  fetchFantraxPicks,
-  refreshLeague,
-  applyLeagueRead,
-  leagueBehind,
-  readLeagueBehind,
-  loadFxTeam,
-  viewingOther,
-  nextRosterPeriod,
-  withViewedTeam,
-  fxOppPicker,
-  fxOppNote,
-  lockWhen,
-  fxWeekNotes,
-  fxNoTeam,
-  validateLineup,
-  rosterLimit,
-  activeCount,
-};
-// tests/harness.js writes module bindings through this (the page itself never calls it)
-export function __set(n, v) { switch (n) { case 'fxShared': fxShared = v; break; case 'fxSharedOther': fxSharedOther = v; break; case 'viewLeague': viewLeague = v; break; case 'viewTeam': viewTeam = v; break; case 'leagueBehind': leagueBehind = v; break; default: throw new Error('cannot set ' + n); } }

@@ -1,22 +1,9 @@
 // League Layer: the sandbox: no league connected (state.browse). Basketball or hockey, scored by the sport's standard
 // categories or by points (a site's standard, or your own values). A team of any players (My team), up to 12 players
 // followed live (Live), last week's top players (Recap), trades for anyone (Trades), and the Players and Trends tabs with your team marked.
-// js/*.js are ES modules, loaded by index.html; each imports what it uses (the order no longer matters).
+// The site loads js/*.js in order (see index.html); they share one scope, like one file.
 'use strict';
 
-import { infoBtn } from './info.js?v=__BUILD__';
-import { lineIcon } from './render.js?v=__BUILD__';
-import { CATS, SPORT, SPORTS, STAT_LABEL, gamesTag, isGoalie, isHockey, notHisCat } from './sports.js?v=__BUILD__';
-import { $, SANDBOX_MAX, SB_SPORTS, WATCH_MAX, changed, commit, esc, fmt, fmtPct, fmtTime, fmtValue, headshot, hsPx, injBadge, isPoints, keep, linkTeams, loadingCard, playerBtn, playerCell, playerName, posTags, rookieBadge, sandboxClean, scoreCats, sortDesc, statVal, state, statusBadge, stepper, sum, teamBtn, toast, totals, ui, value, valueLabel, withState } from './core.js?v=__BUILD__';
-import { NBA, addDays, expectedGames, fmtDay, fmtMonthDay, gameFinal, matchDates, mondayOf, nbaById, nbaPlayers, nbaStats, nextGame, normName, playerFromRaw, playsOn, startWords, todayIso, useSport } from './nba.js?v=__BUILD__';
-import { clearLeaguePlayers, fxLeague } from './fantrax.js?v=__BUILD__';
-import { BOX, boxWait } from './boxscores.js?v=__BUILD__';
-import { tradeCard, tradeForYou, tradeShare } from './trades.js?v=__BUILD__';
-import { addLine, chipFlash, dashFullBtn, dashGame, dashPhoto, dayToggle, lineChips, lineOn, setChipWas } from './dashboard.js?v=__BUILD__';
-import { cardOpen, lineStat, lineValue, perfDays, showPlayerDetail, statLine } from './players.js?v=__BUILD__';
-import { recapItems, recapNext, rowsHtml } from './recap.js?v=__BUILD__';
-import { shareBtn, shareCanvas } from './share.js?v=__BUILD__';
-import { live, liveGame, liveOn, liveStatus, startLive } from './live.js?v=__BUILD__';
 // Its two sides of a trade, as team ids (fxTeamName and myTeamId know them: fantrax.js). "My team" is also the tab's name.
 const SB_ME = 'sb-me', SB_THEM = 'sb-them';
 const SANDBOX_SIDES = { [SB_ME]: 'My team', [SB_THEM]: 'Other team' };
@@ -279,7 +266,7 @@ function viewSandboxWatch() {
     </div>`;
   };
   const grid = players.map(cell).join('');
-  setChipWas(isToday ? chipNext : new Map());
+  chipWas = isToday ? chipNext : new Map();
   return `<div class="card sb-watch-card mu-card${full ? ' full' : ''}">${head}${tools}<p class="muted small sb-when">${when}</p><div class="sb-watch">${grid}</div></div>`;
 }
 
@@ -441,63 +428,3 @@ function sbCardLine(raw) {
     : `<button type="button" class="btn sm primary" data-action="sb-add" data-id="${id}">+ Add to my team</button>`}
     <button type="button" class="btn sm${w ? ' on' : ''}" data-action="${w ? 'sb-unwatch' : 'sb-watch'}" data-id="${id}" aria-pressed="${w}">${w ? '✓ Following live' : 'Follow live'}</button></p>`;
 }
-
-export {
-  SB_ME,
-  SB_THEM,
-  SANDBOX_SIDES,
-  SB_GET_MAX,
-  SB_HITS,
-  sbState,
-  SB_POINTS,
-  SB_PRESET_NAME,
-  SB_POINTS_START,
-  SB_POINT_STATS,
-  sbScorings,
-  sbPoints,
-  sbScoringName,
-  sbRescore,
-  sbSetScoring,
-  sbSetSport,
-  SB_ICONS,
-  SB_SPORT_NAMES,
-  sbScoringKey,
-  sbCloseMenus,
-  sbMenus,
-  sbPointsForm,
-  sbPointsOpen,
-  sbMemo,
-  sbById,
-  sbPlayers,
-  sbRoster,
-  sbOwns,
-  sbWatching,
-  sbWorth,
-  sbToggle,
-  SB_SEARCH,
-  sbHits,
-  sbSearch,
-  sbTeamTable,
-  valueTip,
-  viewSandboxTeam,
-  viewSandboxWatch,
-  sbRecaps,
-  sbRecapWeeks,
-  sbWeekName,
-  sbRecap,
-  sbBuildRecap,
-  SB_RECAP_KEYS,
-  sbRecapRows,
-  viewSandboxRecap,
-  sbRecapShare,
-  SB_SHARE_LEAGUE,
-  sbGiveOthers,
-  sbDeal,
-  sbStandIn,
-  viewSandboxTrade,
-  sbTradeShare,
-  sbAddBtn,
-  sbCardLine,
-};
-// tests/harness.js writes module bindings through this (the page itself never calls it)
-export function __set(n, v) { switch (n) { case 'sbMemo': sbMemo = v; break; default: throw new Error('cannot set ' + n); } }

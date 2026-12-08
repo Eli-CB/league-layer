@@ -1,21 +1,8 @@
 // League Layer: Weekly lineups, archived seasons, game logs and awards.
-// js/*.js are ES modules, loaded by index.html; each imports what it uses (the order no longer matters).
+// The site loads js/*.js in order (see index.html); they share one scope, like one file.
 'use strict';
 
-import { infoBtn } from './info.js?v=__BUILD__';
-import { COUNT_KEYS, POSITIONS, SPORT, gamesTag, isGoalie, isHockey } from './sports.js?v=__BUILD__';
-import { dropKept, esc, fmt, fmtAmount, fmtFp, fmtPct, fmtValue, headshot, hsPx, isPoints, keep, kept, leaguePoints, loadingCard, nameShown, onBoot, picks, playerBtn, scoreCats, segBtns, setBase, signed, state, store, sum, teamBtn, teamLogo, toast, ui, value, valueLabel } from './core.js?v=__BUILD__';
-import { NBA, addDays, baseNow, fillSlots, matchupScoring, mostCatsWins, nbaById, nbaStats, normName, perGame, periodOver, playerFromRaw, starters, todayIso } from './nba.js?v=__BUILD__';
-import { FX_SLOT_MAP, fxGetAll, fxLeague, fxPickable, fxTeamName, hasLineupHistory, myTeamId, nameKey, sourceName, viewingLeague } from './fantrax.js?v=__BUILD__';
-import { countedIndex, isOneGame, sleeperWeekRosters, slpEstimated, slpGet, slpWeekPts, withBonus } from './sleeper.js?v=__BUILD__';
-import { fxTime, loadSeason, pastMyTeam, pastSeason, render, seasonCtx, setSeasonCtx, standingOf, tabList } from './render.js?v=__BUILD__';
-import { loadBoxes } from './boxscores.js?v=__BUILD__';
-import { currentFidNba, ordinal, pastSeasonTotals, periodHas, rosterPeriodsOf, slotBadge, sortRows, sortTh, statCells } from './views.js?v=__BUILD__';
-import { lineFp, lineStat, lineValue } from './players.js?v=__BUILD__';
-import { draftData } from './draft.js?v=__BUILD__';
-import { route } from './actions.js?v=__BUILD__';
-let LOADING_GAMES;
-onBoot(() => { LOADING_GAMES = loadingCard('Loading the season’s games…'); }); // late: loadingCard lives in a module this one cycles with
+const LOADING_GAMES = loadingCard('Loading the season’s games…');
 // what a player added, in an award's breakdown
 const awardAmount = p => fmtAmount(p.v);
 
@@ -624,8 +611,8 @@ function withSeason(fn) {
   const P = pastSeason();
   if (!P) return fn();
   const me = pastMyTeam(P);
-  setSeasonCtx({ basis: P.basis, label: P.label });
-  try { return viewingLeague(P.league, me ? me.id : null, fn); } finally { setSeasonCtx(null); setBase(baseNow()); } // back to this season's baselines
+  seasonCtx = { basis: P.basis, label: P.label };
+  try { return viewingLeague(P.league, me ? me.id : null, fn); } finally { seasonCtx = null; BASE = baseNow(); } // back to this season's baselines
 }
 
 // Everyone a team started at some point in a past season, with what he did while starting: weeks in the
@@ -664,7 +651,8 @@ function activeStints(L, G, tid) {
   return out;
 }
 
-onBoot(() => { ui.pastRosterMode = 'total'; ui.pastRosterSort = { key: 'value', dir: 1 }; }); // dir 1: biggest first; clicking again flips it
+ui.pastRosterMode = 'total';
+ui.pastRosterSort = { key: 'value', dir: 1 }; // dir 1: biggest first; clicking again flips it
 function viewPastRosters() {
   const L = fxLeague();
   const teams = fxPickable();
@@ -1026,68 +1014,3 @@ function viewAwards() {
     </div>`;
   }).join('')}</div>`;
 }
-
-export {
-  LOADING_GAMES,
-  awardAmount,
-  ROSTER_WEEKS_KEY,
-  ROSTER_WEEKS_KEEP,
-  readRosterWeeks,
-  rosterWeeksLoad,
-  loadRosterWeeks,
-  fetchRosterWeeks,
-  arrivalAt,
-  countedRows,
-  bestRow,
-  boxGameLog,
-  gameLogs,
-  loadGameLog,
-  gameLine,
-  periodDays,
-  teamOn,
-  pickupImpact,
-  startersAge,
-  draftImpact,
-  allPlayRecords,
-  benchValue,
-  startsByNbaTeam,
-  draftSteals,
-  startersMissed,
-  periodRps,
-  benchSwaps,
-  weekEstimated,
-  weekVsAverages,
-  weekScore,
-  archives,
-  seasonOf,
-  loadArchive,
-  archivedStats,
-  matchInactive,
-  seasonHash,
-  switchSeason,
-  withSeason,
-  activeStints,
-  viewPastRosters,
-  pastStarters,
-  awardDetails,
-  awardRows,
-  waiverDetail,
-  heartDetail,
-  weekDetail,
-  benchDetail,
-  fanDetail,
-  pickRows,
-  stealDetail,
-  bustDetail,
-  managerDetail,
-  draftDetail,
-  streetDetail,
-  uncDetail,
-  seasonAwards,
-  curAwards,
-  loadCurSeason,
-  curSeasonLeague,
-  viewAwardsSoFar,
-  viewAwards,
-};
-export function __set() { throw new Error("nothing settable"); }

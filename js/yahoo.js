@@ -1,11 +1,6 @@
 // League Layer: Yahoo leagues, through a Yahoo login.
-// js/*.js are ES modules, loaded by index.html; each imports what it uses (the order no longer matters).
+// The site loads js/*.js in order (see index.html); they share one scope, like one file.
 'use strict';
-
-import { PCT_CATS, POSITIONS, STAT_LABEL } from './sports.js?v=__BUILD__';
-import { inCatOrder, picks, store, sum } from './core.js?v=__BUILD__';
-import { NBA, starters } from './nba.js?v=__BUILD__';
-import { matchPlayers, pause } from './fantrax.js?v=__BUILD__';
 
 // ----- Yahoo leagues -----
 // Yahoo's fantasy API needs each visitor's Yahoo login and doesn't take requests from other sites' pages, so
@@ -213,30 +208,3 @@ async function fetchYahooLeague(id) {
   }
   return { league, fxPlayers, idMap: { toNba, names } };
 }
-
-export {
-  yahoo,
-  YAHOO_KEY,
-  YAHOO_BETA_KEY,
-  yahooTokens,
-  yahooSave,
-  yahooOn,
-  yahooSignedIn,
-  yahooFromAddress,
-  yahooSignIn,
-  yahooSignOut,
-  yahooGet,
-  yflat,
-  ylist,
-  yunwrap,
-  yin,
-  yahooLeagues,
-  YAHOO_TEAMS,
-  YAHOO_STATS,
-  YAHOO_BENCH,
-  YAHOO_IR,
-  yahooScoring,
-  yahooPlayer,
-  fetchYahooLeague,
-};
-export function __set() { throw new Error("nothing settable"); }

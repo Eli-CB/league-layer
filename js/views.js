@@ -1,24 +1,9 @@
 // League Layer: Roster, Standings, Season totals (Trades: trades.js; the box scores they count: boxscores.js).
-// js/*.js are ES modules, loaded by index.html; each imports what it uses (the order no longer matters).
+// The site loads js/*.js in order (see index.html); they share one scope, like one file.
 'use strict';
 
-import { leagueLineupMode } from './leagues.js?v=__BUILD__';
-import { pickName } from './trades.js?v=__BUILD__';
-import { infoBtn } from './info.js?v=__BUILD__';
-import { DERIVED, SPORT, STAT_LABEL, isFootball } from './sports.js?v=__BUILD__';
-import { $, dropKept, esc, fantasyPoints, fmt, fmtAmount, fmtFp, fmtPct, fmtTime, fmtValue, headshot, inCatOrder, injBadge, inlinePlayer, isPoints, isRoto, keep, leaguePoints, lineCats, loaderMark, loadingLine, nameShown, onBoot, pctOf, playerBtn, posTags, scoreCats, shade, shadeProb, shotPoints, shotVol, signed, slotColor, sortDesc, statOf, statVal, state, store, sum, teamBtn, teamLink, ui, value } from './core.js?v=__BUILD__';
-import { NBA, addDays, fmtTotal, gamesIn, matchDates, matchupScoring, mostCatsWins, nbaById, periodOver, seasonTotal, seasonTotalTip, totalLabel, weekStartAt } from './nba.js?v=__BUILD__';
-import { fxLeague, fxOpponentFor, fxPickable, fxTeamName, fxTeamSide, hasLineupHistory, myTeamId, readLeagueCache, sourceName, viewingLeague } from './fantrax.js?v=__BUILD__';
-import { sleeperWeekNow, slpEstimated, slpGet } from './sleeper.js?v=__BUILD__';
-import { footballPts } from './football.js?v=__BUILD__';
-import { fxTime, render, seasonCtx, standingOf, waiverLine } from './render.js?v=__BUILD__';
-import { allPlayRecords, countedRows, curAwards, curSeasonLeague, draftImpact, gameLine, gameLogs, loadCurSeason, loadGameLog, loadRosterWeeks, periodDays, pickupImpact, weekScore } from './history.js?v=__BUILD__';
-import { HOW_BADGE, cardHow, rosterWeekLabel, setCardOpen, setSportCardOpen } from './players.js?v=__BUILD__';
-import { fmtRotoPts, rotoCardStanding, rotoStandingsCard } from './roto.js?v=__BUILD__';
-import { mean } from './trends.js?v=__BUILD__';
-import { draftData } from './draft.js?v=__BUILD__';
 const DRAFT_MODE_KEY = 'league-layer-draft-mode';
-onBoot(() => { ui.draftMode = store.get(DRAFT_MODE_KEY) || 'game'; });
+ui.draftMode = store.get(DRAFT_MODE_KEY) || 'game';
 
 const ordinal = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 
@@ -293,8 +278,8 @@ function showTeamCard(tid, keepScroll) {
   teamCardOpen = tid;
   $('#detailBody').innerHTML = html;
   $('#detailTitle').innerHTML = teamCardTitle(tid);
-  setCardOpen(null);
-  setSportCardOpen(null);
+  cardOpen = null;
+  sportCardOpen = null;
   const d = $('#detailDialog');
   if (!d.open) d.showModal();
   if (!keepScroll) $('#detailBody').scrollTop = 0;
@@ -628,50 +613,3 @@ function seasonTotalsCard(standings, S) {
     </table></div>
   </div>`;
 }
-
-export {
-  DRAFT_MODE_KEY,
-  ordinal,
-  teamRaw,
-  fmtRaw,
-  rawShown,
-  teamStrengths,
-  slotBadge,
-  sortTh,
-  nextSort,
-  sortRows,
-  statCells,
-  viewStandings,
-  moveWho,
-  periodMoves,
-  sleeperMoves,
-  loadMoves,
-  movesLoad,
-  movesCard,
-  teamCardOpen,
-  showTeamCard,
-  teamCardWait,
-  teamCardTitle,
-  TC_TOP,
-  teamTopHtml,
-  halves,
-  teamWeeksHtml,
-  TC_HOW,
-  teamDropped,
-  TC_FACES,
-  tcHowRow,
-  teamBuildHtml,
-  teamCardHtml,
-  seasonTot,
-  rosterPeriodsOf,
-  periodHas,
-  currentFidNba,
-  buildSeasonTotals,
-  seasonLineups,
-  catsWonRecords,
-  catsWonCard,
-  pastSeasonTotals,
-  seasonTotalsCard,
-};
-// tests/harness.js writes module bindings through this (the page itself never calls it)
-export function __set(n, v) { switch (n) { case 'teamCardOpen': teamCardOpen = v; break; default: throw new Error('cannot set ' + n); } }

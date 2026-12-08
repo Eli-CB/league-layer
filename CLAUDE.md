@@ -34,7 +34,7 @@ line in the notes pointing to it. `docs/` isn't published: the deploy copies onl
 ## Where the notes are
 | Working on | Read |
 |---|---|
-| `theme.js`, `sports.js`, `core.js`, `info.js`, `render.js`, `actions.js`, `boot.js`, styles.css (the look, positions, picks that hold), `nicknames.js` (Player names) | docs/core.md |
+| `theme.js`, `sports.js`, `core.js`, `info.js`, `render.js`, `actions.js`, styles.css (the look, positions, picks that hold), `nicknames.js` (Player names) | docs/core.md |
 | the player card, a sport team's or a fantasy team's card | docs/cards.md |
 | `nba.js`: data load, projections, value, the category model, Stats used | docs/model.md |
 | `fantrax.js`, anything that asks Fantrax | docs/fantrax.md |
@@ -59,16 +59,10 @@ line in the notes pointing to it. `docs/` isn't published: the deploy copies onl
 | the logo, 404, home-screen install, error log, analytics, hosting (`hosting/`: Cloudflare) | docs/hosting.md |
 
 ## Layout
-- `index.html`, `styles.css`, `js/*.js`: ES modules, each importing what it uses (`from './x.js?v=__BUILD__'`: the deploy's
-  version stamp fills it, keeping the immutable caching). theme.js is still a classic head script — it must run pre-paint; the
-  modules see its `applyTheme`/`THEME_KEY`/`THEME_BARS` as globals — and boot.js the last tag, imported by nothing so it runs after
-  the whole graph is in (in the import cycles between the rest, a module's body can run before a later-tagged file's; top-level code
-  that touches another file's `const`/`let` fails then, so helpers called at module-eval are hoisted functions — `keep`, `$` —
-  and files' own defaults sign up with `onBoot(fn)` for boot.js to run). A `let` another file writes goes through its owner's
-  `setX` (imported bindings are read-only); every file ends in an `export {…}` list and a `__set` for the tests. Shared builders
-  (Nov 18, 2026): every row of on/off buttons is `segBtns` (core.js), every sortable table's order `sortRows` (views.js: empty
-  cells last), whose a player is `rosterOwners`/`ownerTag`/`faBadge` (players.js, the sandbox's My team included). Top-level
-  names still stay unique across the files: the tests read them in one shared scope (a test checks).
+- `index.html`, `styles.css`, `js/*.js`. The js files are ONE script split by area and share one global
+  scope; they must load in the order index.html lists: theme (in the head), sports, nicknames, core, nba, info, fantrax, espn, sleeper, football, yahoo, render, history, boxscores, views, trades,
+  dashboard, players, matchups, roto, recap, trends, share, live, draft, leagues, sandbox, actions. Shared builders (Nov 18, 2026): every row of on/off buttons is `segBtns` (core.js), every sortable table's order `sortRows` (views.js: empty cells last), whose a player is `rosterOwners`/`ownerTag`/`faBadge` (players.js, the sandbox's My team included). Top-level code may only use things defined in earlier files (no hoisting across files), and no two files may declare the same function: a later file's silently replaces the earlier one everywhere (history.js's `periodDays` once broke every week's dates; a test checks).
+  Not ES modules (the owner's call, Dec 8, 2026): tried for a day and undone, as a forgotten import broke two tabs live while every test, run in one shared scope, passed.
 - Names: "NBA", `nbaId`, `nbaPlayers` and the like mean "the sport's data"; "fx" names (`fxLeague`, `raw.fx`, `fxTeamSide`) mean "the league's
   site", any site. Use the shared pieces, never your own: caches sign up with `keep(from, reset)` beside their declaration and hear
   `changed('sport' | 'box' | 'league' | 'players', leagueId)` (never clear another file's cache by hand); `withState(over, fn)` is the one
@@ -79,9 +73,8 @@ line in the notes pointing to it. `docs/` isn't published: the deploy copies onl
   `samePosDrops`; hockey's `steadyMinutes`): other pages read those traits, and branch on `isFootball()` only to call football's own functions.
 - Other folders: `scripts/` the daily data jobs (docs/data.md), `worker/` the Cloudflare Worker at api.leaguelayer.com (worker/README.md), `hosting/` the site's Cloudflare hosting (its README),
   `data/` what the jobs write, `icons/`, `fonts/`.
-- `tests/`: `node --test "tests/*.test.js"` (Node built-ins only; one area: `node --test tests/espn.test.js`). `harness.js` lifts
-  the modules' import/export lines out and runs the files in a vm in page order, one scope, with fake fetch (fixtures) and a
-  fixed clock (2026-10-26 20:00 ET). One test file an area, named as its `docs/` file
+- `tests/`: `node --test "tests/*.test.js"` (Node built-ins only; one area: `node --test tests/espn.test.js`). `harness.js` loads the js files in a vm
+  in page order with fake fetch (fixtures) and a fixed clock (2026-10-26 20:00 ET). One test file an area, named as its `docs/` file
   (split from one app.test.js Nov 23, 2026: half of all commits touched it, and Node runs files side by side, 41 s to 18 s); `helpers.js`
   holds what more than one file uses. Each file loads its own app, so a test sets up the league and team it needs itself, never
   leaning on an earlier test's (three did). Fixtures in

@@ -1,21 +1,7 @@
 // League Layer: Players tab, recommended adds and the player card.
-// js/*.js are ES modules, loaded by index.html; each imports what it uses (the order no longer matters).
+// The site loads js/*.js in order (see index.html); they share one scope, like one file.
 'use strict';
 
-import { COUNT_KEYS, DERIVED, POSITIONS, SPORT, STAT_LABEL, gamesTag, isFootball, isGoalie, isHockey, notHisCat } from './sports.js?v=__BUILD__';
-import { $, BASE, IMG, LOCAL, byId, esc, fmt, fmtFp, fmtPct, fmtTime, fmtValue, fpBase, headshot, injBadge, injWhen, isPoints, isRookie, keep, leaguePoints, lineCats, linkTeams, loadingCard, loadingLine, nameShown, nickOf, pctOf, playerBtn, playerPhoto, posTags, rookieBadge, scoreCats, segBtns, shade, shotFp, shotPoints, shotVol, signed, sortDesc, statOf, statVal, state, sum, teamBtn, teamLink, teamLogo, ui, value } from './core.js?v=__BUILD__';
-import { NBA, addDays, basisLabel, catWins, expectedGames, fmtDay, fmtMonthDay, fmtTotal, gameFinal, gamesIn, matchDates, mondayOf, nbaById, nbaPlayers, nbaStats, nextGame, normName, perGame, playerFromRaw, playoffDays, playoffSlate, seasonTotal, seasonTotalTip, startWords, statObj, teamDates, teamInfo, todayIso, totalLabel, weekShifts, weekStartAt } from './nba.js?v=__BUILD__';
-import { infoBtn } from './info.js?v=__BUILD__';
-import { FX_STATUS, fxLeague, fxOpponentFor, fxPeriodFor, fxTeamName, hasLineupHistory, myTeamId } from './fantrax.js?v=__BUILD__';
-import { footballPts, footballWords, projRows } from './football.js?v=__BUILD__';
-import { render } from './render.js?v=__BUILD__';
-import { loadRosterWeeks, rosterWeeksLoad } from './history.js?v=__BUILD__';
-import { BOX, loadBoxes } from './boxscores.js?v=__BUILD__';
-import { ordinal, sortRows, sortTh } from './views.js?v=__BUILD__';
-import { WEEK_GAMES } from './matchups.js?v=__BUILD__';
-import { mean, median } from './trends.js?v=__BUILD__';
-import { live, liveDot, liveGame, liveLines, liveOn, liveStatus, startLive } from './live.js?v=__BUILD__';
-import { SB_ME, sbAddBtn, sbCardLine, sbState } from './sandbox.js?v=__BUILD__';
 // ----- Performances: every NBA stat line from today, the last game day or this week so far, in one sortable table -----
 // Today's games come from ESPN as they're played (live.js). Category leagues rank what the games added to winning a
 // week's categories against not playing (catWins), so a week adds them up; points leagues use fantasy points.
@@ -638,9 +624,7 @@ function gameStats(raw, o) {
 }
 
 let cardOpen = null; // the player whose card is showing
-let sportCardOpen = null;
-function setCardOpen(v) { cardOpen = v; }
-function setSportCardOpen(v) { sportCardOpen = v; } // the NBA (NHL, NFL) team whose card is showing
+let sportCardOpen = null; // the NBA (NHL, NFL) team whose card is showing
 // A team's record this regular season: the saved box scores' finals, then today's games on ESPN's scoreboard once
 // they're over (one of its scheduled games, so no preseason). Hockey keeps losses in overtime or a shootout apart
 // (W-L-OT, as the NHL's standings), football its ties when it has one. Empty until the box scores are in.
@@ -867,71 +851,3 @@ function showPlayerDetail(nbaId) {
   $('#detailTitle').innerHTML = `<span class="dt-name">${esc(raw.name)}</span><span class="dt-bio">${bio.filter(Boolean).map(x => `<span class="dt-bit">${x}</span>`).join(' · ')}</span>`;
   if (!d.open) d.showModal();
 }
-
-export {
-  lineStat,
-  lineFp,
-  lineValue,
-  statLine,
-  perfDays,
-  perfRows,
-  seasonRows,
-  perfOrder,
-  RARE,
-  RARE_MIN,
-  rareMemo,
-  rareCuts,
-  perfBadges,
-  PERF_WHOSE,
-  perfWhoseKeys,
-  perfFilterCount,
-  perfOtherTeams,
-  perfOtherMenu,
-  perfMenu,
-  perfFilters,
-  topPerformancesCard,
-  perfWhen,
-  perfWhenPick,
-  perfWhenLine,
-  rosterOwners,
-  faBadge,
-  ownerTag,
-  perfOwners,
-  perfRowsFor,
-  perfPicked,
-  perfShown,
-  perfCols,
-  perfValueScale,
-  perfTable,
-  viewPlayers,
-  flagImg,
-  cardOwner,
-  cardBio,
-  profileMemo,
-  profileRows,
-  catProfile,
-  HOW_BADGE,
-  howBadge,
-  rosterWeekLabel,
-  cardHow,
-  cardGames,
-  rankMemo,
-  valueRanks,
-  cardStats,
-  gameStats,
-  cardOpen,
-  sportCardOpen,
-  setCardOpen,
-  setSportCardOpen,
-  teamRecord,
-  SCHED_AHEAD,
-  TC_FREE,
-  sportScheduleHtml,
-  sportOutHtml,
-  sportFreeHtml,
-  sportTeamBody,
-  showSportTeamCard,
-  showPlayerDetail,
-};
-// tests/harness.js writes module bindings through this (the page itself never calls it)
-export function __set(n, v) { switch (n) { case 'perfOrder': perfOrder = v; break; case 'rareMemo': rareMemo = v; break; case 'profileMemo': profileMemo = v; break; case 'rankMemo': rankMemo = v; break; case 'cardOpen': cardOpen = v; break; case 'sportCardOpen': sportCardOpen = v; break; default: throw new Error('cannot set ' + n); } }

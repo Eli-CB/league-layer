@@ -1,15 +1,6 @@
 // League Layer: Football: a player's week from Sleeper's projections and the live game.
-// js/*.js are ES modules, loaded by index.html; each imports what it uses (the order no longer matters).
+// The site loads js/*.js in order (see index.html); they share one scope, like one file.
 'use strict';
-
-import { SPORT, isFootball } from './sports.js?v=__BUILD__';
-import { esc, fmt, fmtFp, posTags, state } from './core.js?v=__BUILD__';
-import { NBA, actualLine, addDays, fillSlots, fmtWeekday, gameFinal, gamesIn, matchDates, nbaById, nbaPlayers, playsOn, statObj, teamInfo, todayIso, weekStartAt } from './nba.js?v=__BUILD__';
-import { espnWeekFresh } from './espn.js?v=__BUILD__';
-import { sleeperWeekFresh } from './sleeper.js?v=__BUILD__';
-import { BOX } from './boxscores.js?v=__BUILD__';
-import { lineFp } from './players.js?v=__BUILD__';
-import { gameMinLeft, live, liveGame, liveLines } from './live.js?v=__BUILD__';
 
 // Weeks are one game each, so everything here is about a player's week, not his games: footballProj what he's projected
 // (stats, in Sleeper's names, with their spread), footballNow where his game stands, footballEntry the two together, as
@@ -117,22 +108,3 @@ function projRows() {
 
 // Football's line in words: what the player did, the rest left out
 const footballWords = (s, per = 1) => SPORT.words.filter(([k]) => s[k]).map(([k, w]) => `${fmt(s[k] / per, per > 1 ? 1 : 0)} ${w}`);
-
-export {
-  footballWeek,
-  projMemo,
-  footballProj,
-  footballPts,
-  footballNow,
-  spotLocked,
-  footballEntry,
-  bestFootballIds,
-  leagueWeekFresh,
-  leagueFid,
-  footballLines,
-  footballGame,
-  footballMeta,
-  projRows,
-  footballWords,
-};
-export function __set() { throw new Error("nothing settable"); }

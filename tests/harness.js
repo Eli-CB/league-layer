@@ -120,20 +120,11 @@ function loadApp(saved = {}, { languages } = {}) {
       }
     }
   }
-  // the page's scripts, in the order index.html loads them, one script at a time like the browser.
-  // js/*.js are ES modules now; here each one's import/export lines are lifted out and the files
-  // share this context's top-level scope as they used to — each loadApp still gets a clean context,
-  // so one test's app never touches the next's (and each app gets its own clock, storage and DOM)
+  // the page's scripts, in the order index.html loads them, one script at a time like the browser
+  // (so a file using something only a later file defines fails here too)
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  const files = [...html.matchAll(/<script[^>]*src="([^"?]+)/g)].map(m => m[1]);
-  for (const f of files) {
-    let code = fs.readFileSync(path.join(ROOT, f), 'utf8');
-    if (f.startsWith('js/')) code = code
-      .replace(/^import [^;\n]*;[ \t\r]*$/gm, '')      // the module's import statements (each one line)
-      .replace(/\nexport \{[^]*?\};\r?\n/, '\n')       // the export list at the file's end
-      .replace(/^export function __set[^\n]*$/m, '');  // the browser modules' write helper; app.set assigns directly here
-    vm.runInContext(code, ctx, { filename: f });
-  }
+  const files = [...html.matchAll(/<script src="([^"?]+)/g)].map(m => m[1]);
+  for (const f of files) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
   // gives tests access to the scripts' top-level let/const bindings
   vm.runInContext('globalThis.__get = expr => eval(expr);', ctx);
   // app.anyName finds functions and constants whether they're declared with function, const or let

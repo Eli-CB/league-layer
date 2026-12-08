@@ -1,15 +1,7 @@
 // League Layer: Loading public ESPN leagues, basketball and football.
-// js/*.js are ES modules, loaded by index.html; each imports what it uses (the order no longer matters).
+// The site loads js/*.js in order (see index.html); they share one scope, like one file.
 'use strict';
 
-import { PCT_CATS, POSITIONS, SPORT, STAT_LABEL, isFootball } from './sports.js?v=__BUILD__';
-import { dropKept, inCatOrder, keep, kept, picks, sortDesc, store, sum, ui } from './core.js?v=__BUILD__';
-import { NBA, addDays, fetchSport, starters, teamDates, todayIso } from './nba.js?v=__BUILD__';
-import { fxGetAll, getJson, hasLineupHistory, matchPlayers, plainError, sportNotRead } from './fantrax.js?v=__BUILD__';
-import { sleeperWeekNow } from './sleeper.js?v=__BUILD__';
-import { render } from './render.js?v=__BUILD__';
-import { loadGameLog, seasonOf } from './history.js?v=__BUILD__';
-import { feedWait, live, noteLiveFailure, noteLiveOk } from './live.js?v=__BUILD__';
 // ----- Public ESPN leagues, fetched in the browser -----
 // ESPN's league API answers any site for public leagues (a private league needs its members' ESPN login,
 // which a page on another site can't use). Each league becomes the shape fetchFantraxLeague returns, so
@@ -41,7 +33,6 @@ const espnSeason = () => (NBA && NBA.season ? +NBA.season.slice(0, 4) + 1 : new 
 // kept on this device, small: { ESPN id: [name, NBA team, eligible slots] }
 const ESPN_SHARED_KEY = 'league-layer-espn-shared-v1';
 let espnShared = null;
-function setEspnShared(v) { espnShared = v; }
 async function espnPlayerList(season) {
   const now = season === espnSeason(); // (a past season's list, for its draft's names, isn't kept)
   if (now && !espnShared) espnShared = store.json(ESPN_SHARED_KEY);
@@ -501,66 +492,3 @@ function espnWeekFresh(L) {
     noteLiveFailure(e.message || "couldn't reach ESPN", 'ESPN live points');
   }).finally(() => { espnWeekLoad = null; });
 }
-
-export {
-  espnApi,
-  ESPN_LEAGUE_VIEWS,
-  ESPN_TEAMS,
-  ESPN_SLOTS,
-  ESPN_BENCH,
-  ESPN_IR,
-  ESPN_STATS,
-  espnGet,
-  espnLeaguePath,
-  espnEntries,
-  espnSeason,
-  ESPN_SHARED_KEY,
-  espnShared,
-  setEspnShared,
-  espnPlayerList,
-  ESPN_FIRST_SEASON,
-  espnPastId,
-  espnPastOf,
-  espnPastSeasons,
-  espnScoring,
-  nbaGameDays,
-  allStarBreak,
-  espnWeeks,
-  espnPeriods,
-  espnWaivers,
-  espnTeamName,
-  espnPositions,
-  espnLeagueJson,
-  espnLeagueShape,
-  fetchEspnLeague,
-  espnRoto,
-  espnStandings,
-  espnDraft,
-  ESPN_DAYS_KEY,
-  ESPN_DAYS_KEEP,
-  espnDaysRead,
-  hasWeekLineups,
-  espnDayLineups,
-  espnDays,
-  espnWeekLineups,
-  fetchEspnDays,
-  ESPN_NFL_TEAMS,
-  ESPN_NFL_TEAM_NUM,
-  ESPN_FFL_SLOTS,
-  ESPN_FFL_BENCH,
-  ESPN_FFL_IR,
-  ESPN_DST,
-  ESPN_FFL_STATS,
-  ESPN_DST_ONLY,
-  isDstStat,
-  ESPN_REC_BONUS,
-  espnFootballScoring,
-  espnFootballId,
-  espnWeekPoints,
-  espnOtherSport,
-  fetchEspnFootball,
-  espnWeekLoad,
-  espnWeekFresh,
-};
-// tests/harness.js writes module bindings through this (the page itself never calls it)
-export function __set(n, v) { switch (n) { case 'espnShared': espnShared = v; break; case 'espnWeekLoad': espnWeekLoad = v; break; default: throw new Error('cannot set ' + n); } }

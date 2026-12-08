@@ -1,23 +1,6 @@
 // League Layer: Matchups: the matchup projector, lineup boards and stat tables.
-// js/*.js are ES modules, loaded by index.html; each imports what it uses (the order no longer matters).
+// The site loads js/*.js in order (see index.html); they share one scope, like one file.
 'use strict';
-
-import { infoBtn } from './info.js?v=__BUILD__';
-import { ICON_GAMES, lineOn } from './dashboard.js?v=__BUILD__';
-import { SPORT, gamesTag, isFootball, isGoalie, notHisCat } from './sports.js?v=__BUILD__';
-import { BASE, byId, catDef, catZ, changed, chev, dropKept, esc, fantasyPoints, fmt, fmtFp, fmtPct, fmtValue, foldPoints, fpBase, headshot, hsPx, inlinePlayer, isPhone, isPoints, isRoto, keep, leaguePoints, lineCats, loaderMark, loadingCard, nameShown, onBoot, pctOf, playerBtn, playerName, posTags, scoreCats, segBtns, shade, shadeProb, shotFp, shotPoints, shotVol, signed, sortDesc, spanWord, statOf, statVal, state, statusBadge, store, sum, teamBtn, teamLink, totStat, totals, ui, value } from './core.js?v=__BUILD__';
-import { NBA, actualLine, addDays, benchPlayers, bestWeeklyIds, catWins, compareCats, expectedGames, fillSlots, fitsSlots, fmtDay, fmtMonthDay, fmtWeekday, fpTotals, gameFinal, gamesIn, ilPlayers, matchDates, matchOdds, matchupScoring, nbaById, nbaPlayers, objective, oppActive, oppIlIds, oppStarterIds, periodOver, phi, playerFromRaw, playsOn, projectSide, startWords, teamVs, todayIso, vsOn, weekShifts, weekStart, weekStartAt, weeklyPriority, winWeights } from './nba.js?v=__BUILD__';
-import { fxAvailable, fxLeague, fxNoTeam, fxOppNote, fxOppPicker, fxOpponentFor, fxPeriodFor, fxWeekNotes, lockWhen, sourceName } from './fantrax.js?v=__BUILD__';
-import { espnDaysRead, espnWeekLineups, hasWeekLineups } from './espn.js?v=__BUILD__';
-import { isLockIn, isOneGame, onTaxi } from './sleeper.js?v=__BUILD__';
-import { footballLines, footballMeta, footballNow, footballPts, footballWeek, leagueWeekFresh, spotLocked } from './football.js?v=__BUILD__';
-import { fxTime, lockTime, periodLock, render } from './render.js?v=__BUILD__';
-import { benchSwaps, loadGameLog, loadRosterWeeks, weekEstimated, weekScore, weekVsAverages } from './history.js?v=__BUILD__';
-import { BOX, loadBoxes } from './boxscores.js?v=__BUILD__';
-import { currentFidNba, slotBadge, sortRows, sortTh } from './views.js?v=__BUILD__';
-import { gameStats, lineFp, lineStat, lineValue } from './players.js?v=__BUILD__';
-import { rotoGameBar, rotoOutlook, rotoOutlookCard } from './roto.js?v=__BUILD__';
-import { fillWeekFromEspn, live, liveGame, onFloor, startLive } from './live.js?v=__BUILD__';
 
 /* ---------- Matchups (matchup projector) ---------- */
 function oddsLabel(p) {
@@ -249,7 +232,7 @@ function dayDots(p, ctx, counts) {
 
 // ----- Lineups board views: schedule dots, or category stats shaded by contribution -----
 const BOARD_KEY = 'league-layer-board';
-onBoot(() => { ui.boardMode = store.get(BOARD_KEY) || 'sched'; });
+ui.boardMode = store.get(BOARD_KEY) || 'sched';
 
 // How much a player helps (+) or hurts (−) a category. Per game: vs an average rostered
 // player. Week total: the player's weekly number vs an average starter's week (~3.5 games),
@@ -295,7 +278,7 @@ function boardCell(p, ctx, side, starter) {
 }
 
 // ----- Per game / Week total: two sortable stat tables side by side -----
-onBoot(() => { ui.statSort = { key: 'slot', dir: 1 }; });
+ui.statSort = { key: 'slot', dir: 1 };
 
 function statSortValue(p, ctx, key) {
   const g = weekGames(p, ctx.dates);
@@ -644,10 +627,8 @@ function pastWeeksOf(L, period) {
 }
 // The finished week's Lineups board: Per game or Week total (kept on the device, apart from this week's board)
 const PAST_KEY = 'league-layer-past-board';
-onBoot(() => {
-  ui.pastMode = store.get(PAST_KEY) === 'game' ? 'game' : 'week';
-  ui.pastSort = { key: '#g', dir: -1 }; // its column order: most games first ('#g': hockey's goals are 'g')
-});
+ui.pastMode = store.get(PAST_KEY) === 'game' ? 'game' : 'week';
+ui.pastSort = { key: '#g', dir: -1 }; // its column order: most games first ('#g': hockey's goals are 'g')
 
 // How far apart rostered players' values a game are: VAL's shading on a finished week, as BASE's spreads shade a stat
 let valSpreadMemo = { base: null, w: null, sd: 0.15 };
@@ -1020,71 +1001,3 @@ function viewWeek() {
     ${ctx.locked && weekly ? '' : pickupsCard(ctx)}`}
   </div>`;
 }
-
-export {
-  oddsLabel,
-  fmtCat,
-  weekContext,
-  catValue,
-  fmtCatDelta,
-  pctTxt,
-  goalDelta,
-  weekGames,
-  gamesLeftTip,
-  explainChange,
-  pairSwaps,
-  nearMisses,
-  whySentence,
-  catChips,
-  swapBlock,
-  isB2B,
-  shortMinutes,
-  gameTip,
-  dayCells,
-  boardHead,
-  dayDots,
-  BOARD_KEY,
-  WEEK_GAMES,
-  contribZ,
-  boardModes,
-  rowTags,
-  boardCell,
-  statSortValue,
-  sortStatRows,
-  pctWords,
-  statTip,
-  totalTip,
-  stabCells,
-  statRow,
-  colShares,
-  colWidth,
-  stabTh,
-  statTable,
-  shotChance,
-  boardTotals,
-  statsBoard,
-  matchupBoard,
-  catCompareTable,
-  lineupSection,
-  restOfPeriod,
-  pickupIdeas,
-  pickMemo,
-  pickupsCard,
-  pastWeeks,
-  pastReplays,
-  pastWeeksOf,
-  PAST_KEY,
-  valSpreadMemo,
-  valSpread,
-  scaleLine,
-  PAST_VAL,
-  pastZ,
-  pastWeekCard,
-  weekPeriod,
-  weekName,
-  weekPicker,
-  winGauge,
-  viewWeek,
-};
-// tests/harness.js writes module bindings through this (the page itself never calls it)
-export function __set(n, v) { switch (n) { case 'pickMemo': pickMemo = v; break; case 'valSpreadMemo': valSpreadMemo = v; break; default: throw new Error('cannot set ' + n); } }

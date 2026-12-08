@@ -1,12 +1,7 @@
 // League Layer: this season's box scores: the daily job's files, loaded once a sport, for Season totals, Awards, Live and Trends.
-// js/*.js are ES modules, loaded by index.html; each imports what it uses (the order no longer matters).
+// The site loads js/*.js in order (see index.html); they share one scope, like one file.
 'use strict';
 
-import { SPORT } from './sports.js?v=__BUILD__';
-import { esc, keep, load, loadingCard, ui } from './core.js?v=__BUILD__';
-import { NBA, dropPlayedInjuries } from './nba.js?v=__BUILD__';
-import { getJson } from './fantrax.js?v=__BUILD__';
-import { render } from './render.js?v=__BUILD__';
 let boxLoad = null;
 let BOX = null; // { cols, byPlayer, finals, scores, day } once loaded: loadBoxes, the first time a tab needs them
 keep('sport', () => { BOX = null; boxLoad = null; });
@@ -30,8 +25,7 @@ async function boxFiles() {
 
 // (a load started for another sport, finishing after a switch, isn't this page's: it gives way to this sport's load. It
 // used to land in BOX, the other sport's games under this one's players, and could leave a tab on "Loading" until a click)
-let boxFail = '';
-function setBoxFail(v) { boxFail = v; } // the last load's failure, for a tab with nothing else to show (boxWait)
+let boxFail = ''; // the last load's failure, for a tab with nothing else to show (boxWait)
 keep('sport', () => { boxFail = ''; });
 function loadBoxes() {
   if (boxLoad) return boxLoad;
@@ -71,16 +65,3 @@ function boxWait(tab, title, text) {
   loadBoxes().then(() => { if (ui.tab === tab) render(); }).catch(() => { if (ui.tab === tab) render(); });
   return loadingCard(title, text);
 }
-
-export {
-  boxLoad,
-  BOX,
-  boxCounts,
-  boxFiles,
-  boxFail,
-  setBoxFail,
-  loadBoxes,
-  boxWait,
-};
-// tests/harness.js writes module bindings through this (the page itself never calls it)
-export function __set(n, v) { switch (n) { case 'boxLoad': boxLoad = v; break; case 'BOX': BOX = v; break; case 'boxFail': boxFail = v; break; default: throw new Error('cannot set ' + n); } }
