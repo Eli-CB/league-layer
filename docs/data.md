@@ -9,7 +9,8 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
   The page still mustn't wait on the job for last night's games) first saves Fantrax's player list and ADP for the pages (`fantrax_lists`:
   `data/fantrax.json`; update_nhl.py the NHL's, team players only, in `data/nhl/`), then builds `data/players.json` and
   `data/boxscores.json` from NBA.com CDN / ESPN / Fantrax / Sleeper's player list (each player's `nat`: NBA.com country as ISO, for the card's flag from flagcdn.com; `slpNames`, Sleeper players with no NBA.com match: docs/sleeper.md). `scripts/build_images.py`: headshot sprite (80px faces, WebP at quality 72 with its see-through edges at 60: a quarter smaller than 80, no different on screen; Nov 21, 2026)
-  + logos, monthly or when >5 players lack one. `scripts/archive_season.py`: one-time past-season archives.
+  + logos, every 30 days, or sooner when >5 players are new, but never within 7 days of the last (`photos_due.py`, by `built` in images.json; Dec 8, 2026, the owner's OK:
+  hockey's was rebuilt 11 times in 30 days, about 1 MB more in the repo and for each visitor every time; a call-up may wait a week or more for his photo). `scripts/archive_season.py`: one-time past-season archives.
 
 - Each team's schedule (`teams`, `schedule()` in update_data.py, hockey's too) is `dates` and, in step with them since Nov 23, 2026, `vs`:
   the opponent ("ORL" at home, "@ORL" away, "" for an NBA Cup knockout game listed before its teams are), read as `teamVs`/`vsOn` (nba.js).

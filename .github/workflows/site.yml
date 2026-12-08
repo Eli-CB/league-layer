@@ -41,7 +41,7 @@ jobs:
         continue-on-error: true
         run: python scripts/update_data.py
 
-      - name: Rebuild headshots and logos (1st of the month, new players, or when asked)
+      - name: Rebuild headshots and logos (new players, weekly at most; every 30 days; or when asked)
         run: bash scripts/refresh_images.sh "" "${{ inputs.images }}"
 
       - name: Pull NHL and ESPN data
@@ -49,7 +49,7 @@ jobs:
         continue-on-error: true
         run: python scripts/update_nhl.py
 
-      - name: Rebuild NHL headshots and logos (1st of the month, new players, or when asked)
+      - name: Rebuild NHL headshots and logos (new players, weekly at most; every 30 days; or when asked)
         continue-on-error: true
         run: bash scripts/refresh_images.sh nhl "${{ inputs.images }}"
 
@@ -58,7 +58,7 @@ jobs:
         continue-on-error: true
         run: python scripts/update_nfl.py
 
-      - name: Rebuild NFL headshots and logos (1st of the month, new players, or when asked)
+      - name: Rebuild NFL headshots and logos (new players, weekly at most; every 30 days; or when asked)
         continue-on-error: true
         run: bash scripts/refresh_images.sh nfl "${{ inputs.images }}"
 

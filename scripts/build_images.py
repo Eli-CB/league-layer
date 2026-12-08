@@ -13,6 +13,7 @@ Needs Pillow (python -m pip install pillow).
 """
 import base64
 import concurrent.futures
+import datetime
 import io
 import json
 import math
@@ -70,7 +71,7 @@ def main():
     with concurrent.futures.ThreadPoolExecutor(max_workers=16) as pool:
         shots = list(pool.map(headshot, players))
     got = [(pid, img) for pid, img in zip(ids, shots) if img is not None]
-    none = [pid for pid, img in zip(ids, shots) if img is None]  # looked for and not there: refresh_images.sh waits for the monthly run
+    none = [pid for pid, img in zip(ids, shots) if img is None]  # looked for and not there: not counted as new (photos_due.py)
     print(f'headshots: {len(got)}/{len(ids)}')
 
     rows = math.ceil(len(got) / COLS)
@@ -100,7 +101,8 @@ def main():
     print(f'logos: {len(logos)}/{len(teams)}')
 
     with open(os.path.join(DATA, 'images.json'), 'w', encoding='utf-8') as f:
-        json.dump({'size': SIZE, 'cols': COLS, 'ids': [pid for pid, _ in got], 'none': none, 'logos': logos}, f, separators=(',', ':'))
+        built = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+        json.dump({'built': built, 'size': SIZE, 'cols': COLS, 'ids': [pid for pid, _ in got], 'none': none, 'logos': logos}, f, separators=(',', ':'))
     for name in ('headshots.webp', 'images.json'):
         print(name, os.path.getsize(os.path.join(DATA, name)) // 1024, 'KB')
 
