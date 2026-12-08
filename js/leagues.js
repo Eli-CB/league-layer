@@ -593,7 +593,7 @@ function landHome(form) {
         <p class="land-alt-title">No league to connect?</p>
         <div class="land-options">
           ${demo ? option('land-demo', TAB_ICONS.dashboard, 'Explore a basketball demo league', 'Every tab, as one of its teams') : ''}
-          ${option('land-browse', TAB_ICONS.team, 'Try the sandbox', 'A team of any NBA or NHL players, followed live')}
+          ${option('land-browse', TAB_ICONS.team, 'Try the sandbox', 'A team of any NBA or NHL players')}
         </div>
       </div>
     </section>
