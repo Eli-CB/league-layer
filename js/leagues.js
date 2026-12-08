@@ -581,7 +581,6 @@ document.addEventListener('animationiteration', e => {
 // 20, 2026; the tabs' pictures are the rows under it), then a look inside and what the site does
 function landHome(form) {
   const demo = NBA && NBA.siteLeague;
-  const option = (action, icon, title, line) => `<button type="button" class="land-option" data-action="${action}">${lineIcon(icon, 'lo-ico')}<span><b>${title}</b><small>${line}</small></span>${lineIcon('<path d="m9 6 6 6-6 6"/>', 'lo-go')}</button>`;
   return `<div class="landing-wrap land-home">
     <section class="land-hero">
       <div class="land-copy">
@@ -589,13 +588,7 @@ function landHome(form) {
         <h1><span class="sr-only">Plan your fantasy ${LAND_SPORTS.map(s => s[0]).join(' or ')} week</span><span aria-hidden="true">Plan your fantasy<br><span class="land-sport">${LAND_SPORTS.map(([s, icon], i) => `<span data-sport="${s}"${i ? '' : ' class="on"'}>${lineIcon(icon, 'ls-ico')}<span class="ls-w">${s}</span></span>`).join('')}</span> week</span></h1>
       </div>
       <div class="land-connect">${form}</div>
-      <div class="land-alt">
-        <p class="land-alt-title">No league to connect?</p>
-        <div class="land-options">
-          ${demo ? option('land-demo', TAB_ICONS.dashboard, 'Explore a basketball demo league', 'Every tab, as one of its teams') : ''}
-          ${option('land-browse', TAB_ICONS.team, 'Try the sandbox', 'A team of any NBA or NHL players')}
-        </div>
-      </div>
+      <p class="land-alt">Just looking? ${demo ? '<button type="button" class="link-btn" data-action="land-demo">Open a demo league</button> or ' : ''}<button type="button" class="link-btn" data-action="land-browse">${demo ? 'b' : 'B'}uild a team of any players</button></p>
     </section>
     ${landShow(demo)}
     <section class="land-features" aria-labelledby="landFeat">

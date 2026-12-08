@@ -1678,22 +1678,9 @@ body.landing::before {
 .land-connect { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 18px 18px 16px; box-shadow: 0 1px 2px rgb(0 0 0 / .04), 0 16px 40px -20px rgb(0 0 0 / .18); }
 .land-connect .land-form { margin-top: 0; }
 .land-connect .land-help { margin-bottom: 12px; }
-.land-alt { grid-column: 1 / -1; margin-top: 22px; }
-.land-alt-title { margin: 0 0 8px; font-size: .78rem; font-weight: 600; color: var(--muted); }
-.land-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; } /* (side by side; one above the other on phones) */
-.land-option {
-  display: flex; align-items: flex-start; gap: 11px; min-width: 0; padding: 12px 12px 12px 13px; text-align: left; font: inherit; color: var(--text); cursor: pointer;
-  background: color-mix(in srgb, var(--surface) 80%, transparent); border: 1px solid var(--border); border-radius: 12px; transition: border-color .15s, background-color .15s, transform .15s;
-}
-.land-option:hover, .land-option:focus-visible { border-color: var(--ring); background: var(--surface); }
-.land-option:active { transform: translateY(1px); }
-.land-option > span { flex: 1; min-width: 0; display: grid; gap: 2px; }
-.land-option b { font-size: .9rem; font-weight: 600; line-height: 1.3; }
-.land-option small { font-size: .78rem; line-height: 1.4; color: var(--muted); }
-.lo-ico, .lo-go, .lf-ico { flex: none; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
-.lo-ico { width: 32px; height: 32px; padding: 7px; border-radius: 8px; background: var(--surface-2); stroke-width: 1.8; }
-.lo-go { width: 16px; height: 16px; margin-top: 8px; stroke: var(--muted); stroke-width: 2; transition: transform .15s; }
-.land-option:hover .lo-go { transform: translateX(2px); stroke: var(--text); }
+.land-alt { grid-column: 1 / -1; margin: 22px 0 0; font-size: .9rem; color: var(--muted); }
+.land-alt .link-btn { font-size: inherit; font-weight: 600; }
+.lf-ico { flex: none; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
 
 /* a tab picture's head and foot (leagues.js: Plan Ahead's, the draft board's) */
 .lp-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 18px 20px 14px; }
@@ -1991,7 +1978,6 @@ body.landing::before {
   .landing-wrap.land-home { padding-top: 12px; }
   .land-pill { font-size: .72rem; margin-bottom: 12px; }
   .land-connect { padding: 14px; border-radius: 14px; }
-  .land-options { grid-template-columns: minmax(0, 1fr); }
   .land-features { margin-top: 40px; padding-top: 28px; }
   .lf-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .lf { padding: 12px 14px; }

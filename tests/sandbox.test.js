@@ -48,7 +48,7 @@ test('the sandbox: a team of any players, marked on Players and Trends, up to 12
   const st = a.get('state'), ui = a.get('ui');
   ui.tab = 'standings'; // (no live box scores in the background until a tab here wants them)
   assert.ok(a.needsLanding(), 'a first visit: the landing page');
-  assert.match(a.viewLanding(), /data-action="land-browse">[^]*?<b>Try the sandbox<\/b>/);
+  assert.match(a.viewLanding(), /Just looking\?[^]*data-action="land-browse">build a team of any players/);
   a.actions['land-browse']();
   assert.ok(st.browse && !a.needsLanding() && a.fxLeague() === null);
   assert.equal(a.location.hash, '#team', 'it opens on My team');
