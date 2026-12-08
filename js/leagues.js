@@ -590,11 +590,9 @@ function landHome(form) {
       </div>
       <div class="land-connect">${form}</div>
       <div class="land-alt">
-        <p class="land-alt-title">No league to connect?</p>
-        <div class="land-options">
-          ${demo ? option('land-demo', TAB_ICONS.dashboard, 'Explore a basketball demo league', 'Every tab, as one of its teams') : ''}
-          ${option('land-browse', TAB_ICONS.team, 'Try the sandbox', 'A team of any NBA or NHL players')}
-        </div>
+        <p class="land-alt-title">Just looking?</p>
+        ${demo ? `<button type="button" class="land-option land-demo" data-action="land-demo">${lineIcon(TAB_ICONS.dashboard, 'lo-ico')}<span><b>See it with a real league</b><small>A full basketball league, as one of its teams</small><span class="ld-tabs">${[['dashboard', 'Live'], ['week', 'Matchups'], ['standings', 'Standings'], ['recap', 'Recap'], ['draft', 'Draft']].map(([k, t]) => `<span>${lineIcon(TAB_ICONS[k], 'ld-ico')}${t}</span>`).join('')}</span></span>${lineIcon('<path d="m9 6 6 6-6 6"/>', 'lo-go')}</button>` : ''}
+        <button type="button" class="link-btn land-sandbox" data-action="land-browse">Or build a team of any NBA or NHL players →</button>
       </div>
     </section>
     ${landShow(demo)}
