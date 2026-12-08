@@ -232,5 +232,12 @@ class Bio(unittest.TestCase):
         self.assertEqual(D.nba_bio({'COLLEGE': 'None'}), {})  # (nothing known: not called undrafted)
 
 
+class Trades(unittest.TestCase):
+    """The saved player list (both of NBA.com's failed) takes a team from box scores only for games played since"""
+    def test_an_old_game_doesnt_undo_a_trade(self):
+        logs = {1: [['2026-11-11', 'NOP vs. BKN']], 2: [['2026-12-08', 'NOP @ HOU'], ['2026-12-01', 'PHX vs. LAC']]}
+        self.assertEqual(D.teams_since(logs, '2026-12-07T23:02:12+00:00'), {2: 'NOP'})
+
+
 if __name__ == '__main__':
     unittest.main()
