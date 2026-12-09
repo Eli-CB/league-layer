@@ -404,22 +404,53 @@ function draftRow(p, mine) {
 
 const draftValueLabel = () => (ui.draftMode === 'total' ? (isPoints() ? 'Total FP' : 'Total VAL') : valueLabel());
 
-// ----- One team's draft: its keepers and every pick, opened from its name in Team drafts -----
-const draftTeamCards = new Map(); // team id -> { title, html }, written as the Draft tab draws
-function draftTeamCard(d, tid, ps) {
+// ----- One team's draft: its keepers and every pick, opened from its name in Team drafts, with Share -----
+const draftTeamCards = new Map(); // team id -> { title, html, share }, written as the Draft tab draws
+// (rank: its place in Team drafts, of `of` teams; share: what its picture and text need, taken as the tab draws, so a
+// past season's names and grades hold when Share is pressed outside that season's view)
+function draftTeamCard(d, tid, ps, rank, of) {
   const L = fxLeague();
   const year = seasonCtx ? seasonCtx.label : L && L.year ? seasonLabel(L.year) : '';
+  const like = seasonCtx ? 'finished as' : 'playing like';
   const gain = (g, gp) => (!d.graded ? '' : gp ? `<b class="aw-break-v ${g > 0 ? 'pos-good' : g < 0 ? 'pos-bad' : 'muted'}">${signed(g, 0)}</b>` : '<b class="aw-break-v muted">DNP</b>');
   const row = (p, meta, right) => `<li><div class="bplayer">${headshot({ nbaId: p.nbaId, name: p.name }, hsPx(32, 28))}<div class="bmain">${p.nbaId ? `${playerBtn(p.nbaId, p.name)}` : `<span class="pname">${esc(p.name)}</span>`}<div class="muted small">${meta}</div></div></div>${right}</li>`;
-  const ks = d.keepers[tid] || [];
-  const keepers = ks.map(k => row(k, k.past ? 'Keeper' : `Keeper · graded as pick #${k.slot}${k.like ? ` · ${seasonCtx ? 'finished as' : 'playing like'} #${k.like}` : ''}`, k.past ? '' : gain(k.gain, k.gp))).join('');
-  const picks = [...ps].sort((a, b) => a.pick - b.pick).map(p => row(p, `R${p.round} · pick #${p.pick}${d.graded && p.gp ? ` · ${seasonCtx ? 'finished as' : 'playing like'} #${p.rank}` : ''}`, gain(p.gain, p.gp))).join('');
+  const ks = d.keepers[tid] || [], sorted = [...ps].sort((a, b) => a.pick - b.pick);
+  const keeperMeta = k => (k.past ? 'Keeper' : `Keeper · graded as pick #${k.slot}${k.like ? ` · ${like} #${k.like}` : ''}`);
+  const pickMeta = p => `R${p.round} · pick #${p.pick}${d.graded && p.gp ? ` · ${like} #${p.rank}` : ''}`;
+  const keepers = ks.map(k => row(k, keeperMeta(k), k.past ? '' : gain(k.gain, k.gp))).join('');
+  const picks = sorted.map(p => row(p, pickMeta(p), gain(p.gain, p.gp))).join('');
   const avg = sum(ps.map(p => p.gain)) / ps.length;
+  const team = fxTeamName(tid);
+  const graded = x => (d.graded && !x.past ? { gain: x.gain, gp: x.gp } : {});
   return {
-    title: `${fxTeamName(tid)}: ${year ? `${year} ` : ''}draft`,
-    html: `${d.graded ? `<p class="aw-break-total"><b class="${avg > 0 ? 'pos-good' : avg < 0 ? 'pos-bad' : ''}">${signed(avg, 1)}</b> a pick on average, from ${ps.length} pick${ps.length === 1 ? '' : 's'}</p>` : ''}
+    title: `${team}: ${year ? `${year} ` : ''}draft`,
+    html: `<div class="dr-team-head">${d.graded ? `<p class="aw-break-total"><b class="${avg > 0 ? 'pos-good' : avg < 0 ? 'pos-bad' : ''}">${signed(avg, 1)}</b> a pick on average, from ${ps.length} pick${ps.length === 1 ? '' : 's'}${rank ? `, ${ordinal(rank)} of ${of} teams` : ''}</p>` : '<span></span>'}
+      ${shareBtn('draft-team-share', ` data-team="${esc(tid)}"`)}</div>
       ${keepers ? `<h3 class="sub">Keepers</h3><ul class="aw-break">${keepers}</ul>` : ''}
       <h3 class="sub">Picks</h3><ul class="aw-break">${picks}</ul>`,
+    share: {
+      league: L ? L.name : '', team, tid, year, like: seasonCtx ? 'finished' : 'now', date: d.date, graded: d.graded, avg: d.graded ? avg : null, n: ps.length, rank, of,
+      keepers: ks.map(k => ({ nbaId: k.nbaId, name: k.name, at: k.past ? 'Keeper' : `Keeper · as #${k.slot}`, now: !k.past && k.like ? k.like : null, ...graded(k) })),
+      picks: sorted.map(p => ({ nbaId: p.nbaId, name: p.name, at: `R${p.round} · #${p.pick}`, round: p.round, pick: p.pick, now: d.graded && p.gp ? p.rank : null, ...graded(p) })),
+    },
+  };
+}
+// Sharing one team's draft (shareWith, share.js): its picture (draftTeamCanvas), or the text and a link to the league's
+// Draft tab (a past season's: its address, #draft/<season>)
+const draftTeamText = S => {
+  const g = x => (x.gain == null ? '' : ` (${x.gp ? signed(x.gain, 0) : 'DNP'})`);
+  return [`${S.league ? `${S.league} · ` : ''}${S.team}: ${S.year ? `${S.year} ` : ''}draft`,
+    ...(S.avg != null ? [`${signed(S.avg, 1)} a pick on average${S.rank ? `, ${ordinal(S.rank)} of ${S.of} teams` : ''}`] : []),
+    ...(S.keepers.length ? [`Keepers: ${S.keepers.map(k => `${k.name}${g(k)}`).join(', ')}`] : []),
+    S.picks.map(p => `R${p.round} #${p.pick} ${p.name}${g(p)}`).join('\n')].join('\n\n');
+};
+function draftTeamShare(L, S) {
+  const slug = t => t.replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase();
+  return {
+    title: `${S.team}: draft`, name: `${S.team} · ${S.year ? `${S.year} ` : ''}draft`, what: 'Draft', link: 'Full draft', text: draftTeamText(S),
+    url: `${location.origin}${location.pathname}?league=${encodeURIComponent(L.id)}#draft${ui.season ? `/${encodeURIComponent(ui.season)}` : ''}`,
+    file: `${slug(S.team) || 'team'}-${S.year ? `${slug(S.year)}-` : ''}draft.png`, alt: `${S.team}'s ${S.year ? `${S.year} ` : ''}draft`,
+    draw: () => draftTeamCanvas(S),
   };
 }
 
@@ -458,7 +489,7 @@ function viewDraft() {
   }).sort((a, b) => b.avg - a.avg);
   draftTeamCards.clear();
   const pickName = p => { const n = esc(nameShown(p.name, p.nbaId, 'last')); return p.nbaId ? playerBtn(p.nbaId, p.name, n) : n; }; // (his card, by his last name)
-  for (const [id, ps] of Object.entries(byTeam)) draftTeamCards.set(id, draftTeamCard(d, id, ps));
+  teamRows.forEach((t, i) => draftTeamCards.set(t.id, draftTeamCard(d, t.id, byTeam[t.id], d.graded ? i + 1 : null, teamRows.length)));
 
   // board: one column per draft slot (round-1 order), one row per round. Traded picks stay in
   // their original slot, marked with the team that made them; keepers fill two rows on top.

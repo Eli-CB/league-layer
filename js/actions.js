@@ -176,6 +176,11 @@ const actions = {
     const L = fxLeague(), d = draftData(), items = d && !d.loading ? draftAwards(d) : [];
     if (L && items.length) await shareWith(el, draftShare(L, d, items));
   },
+  // one team's draft, from its popup (Team drafts): what the tab took as it drew (draftTeamCard's share)
+  async 'draft-team-share'(el) {
+    const L = fxLeague(), D = draftTeamCards.get(el.dataset.team);
+    if (L && D) await shareWith(el, draftTeamShare(L, D.share));
+  },
   // the Trades tab's deal (or the one a league mate's link brought), the same way: the picture opens on both sides
   async 'trade-share'(el) {
     if (state.browse) { const S = sbTradeShare(); if (S) await shareWith(el, S); return; } // the sandbox's (sandbox.js)

@@ -2033,6 +2033,8 @@ tr.me-row td { background: var(--accent-soft); }
 .aw-break .muted .pname { display: inline; font-size: inherit; } /* a name inside a row's line (the draft awards' fell and reach) stays in the line */
 .aw-break-v { font-variant-numeric: tabular-nums; min-width: 64px; text-align: right; }
 .aw-break-total { margin: 0 0 8px; }
+.dr-team-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 8px; } /* a team's draft: its average, then Share */
+.dr-team-head .aw-break-total { margin: 0; }
 
 /* ---------- Notes under the tabs (a past season, another team being viewed, the demo) ---------- */
 .ctx[hidden] { display: none; }

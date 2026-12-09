@@ -76,6 +76,22 @@ test("a past season grades its keepers: the better one by the season before's va
   } finally { app.get('ui').season = null; }
   assert.equal(card.title, "Eli's SGAteam: 2025-26 draft");
   assert.ok(names.every(n => card.html.indexOf(`>${n}<`) > 0 && card.html.indexOf(`>${n}<`) < card.html.indexOf('Picks</h3>')), 'keepers first');
+  // Share: the picture's and the text's own copy of that season's names and grades, a link to that season's Draft tab
+  assert.match(card.html, new RegExp(`data-action="draft-team-share" data-team="${team.id}"`));
+  const sh = card.share;
+  assert.equal(sh.team, "Eli's SGAteam");
+  assert.equal(sh.year, '2025-26');
+  assert.equal(sh.like, 'finished');
+  assert.deepEqual(sh.keepers.map(k => k.name).sort(), names);
+  assert.ok(sh.picks.every((p, i) => !i || p.pick > sh.picks[i - 1].pick), 'picks in draft order');
+  app.get('ui').season = 'czqgnyozmf2tbr93';
+  let S;
+  try { S = app.draftTeamShare({ id: 'my19c8mwmoipvhon' }, sh); } finally { app.get('ui').season = null; }
+  assert.ok(S.url.endsWith('?league=my19c8mwmoipvhon#draft/czqgnyozmf2tbr93'), S.url);
+  assert.equal(S.file, 'eli-s-sgateam-2025-26-draft.png');
+  assert.match(S.text, /^.* · Eli's SGAteam: 2025-26 draft\n\n/);
+  assert.match(S.text, new RegExp(`R${sh.picks[0].round} #${sh.picks[0].pick} ${sh.picks[0].name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
+  assert.ok(names.every(n => S.text.indexOf(n) < S.text.indexOf(`R${sh.picks[0].round} #`)), 'keepers before the picks');
 });
 
 test('keepers only in leagues whose draft leaves roster spots open', async () => {

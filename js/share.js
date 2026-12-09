@@ -1,4 +1,4 @@
-// League Layer: the share pictures (the Recap's, the Draft Recap's, a trade's) and the share popup.
+// League Layer: the share pictures (the Recap's, the Draft Recap's, a team's draft, a trade's) and the share popup.
 // The site loads js/*.js in order (see index.html); they share one scope, like one file.
 'use strict';
 
@@ -505,6 +505,59 @@ async function topGamesCanvas(H) {
     ctx.restore();
   });
   return K.done(y0 + colH - 22);
+}
+
+// One team's draft as a picture (the Draft tab's Team drafts popup, draftTeamCard in draft.js): the season's draft and the
+// league at the top, the team's name with its average +/− a pick and its place among the teams, then its keepers and its
+// picks in draft order, two to a row: each his round photo, his name, where he was taken and where he's playing (or
+// finished), and his +/− green or red. S: draftTeamCard's share
+async function draftTeamCanvas(S) {
+  const rowsOf = list => Math.ceil(list.length / 2), cellH = 112, gap = 16;
+  const K = await sharePad(900 + (rowsOf(S.keepers) + rowsOf(S.picks)) * (cellH + gap) + (S.keepers.length ? 100 : 0));
+  const { C, inner, ctx, font, text, round, photo } = K;
+  await K.prep([...S.keepers, ...S.picks], false);
+  let y = K.top({ kicker: `${S.year ? `${S.year} ` : ''}DRAFT`.toUpperCase(), title: S.league, date: S.date ? fmtDay(S.date) : '' });
+  const x0 = C.pad, w = inner;
+  // the team, and how its draft did
+  round(x0, y, w, 168, 28, C.card);
+  font(48, 700, -0.8); text(fitText(ctx, S.team, w - 80), x0 + 40, y + 34, C.text);
+  let cx = x0 + 40;
+  const run = (t, color, weight = 500) => { font(30, weight); text(t, cx, y + 106, color); cx += ctx.measureText(t).width; };
+  if (S.avg != null) {
+    run(signed(S.avg, 1), S.avg > 0 ? C.good : S.avg < 0 ? C.bad : C.text, 700);
+    run(' a pick on average', C.muted);
+    if (S.rank) run(` · ${ordinal(S.rank)} of ${S.of} teams`, C.soft, 600);
+    run(` · ${S.n} pick${S.n === 1 ? '' : 's'}`, C.muted);
+  } else run(`${S.n} pick${S.n === 1 ? '' : 's'}`, C.muted);
+  y += 168 + 40;
+  // a heading with a line after it, as the Recap's RESULTS
+  const heading = t => {
+    font(22, 700, 2); text(t, x0, y, C.accent);
+    const lw = ctx.measureText(t).width;
+    ctx.fillStyle = C.line; ctx.fillRect(x0 + lw + 20, y + 12, w - lw - 20, 2);
+    y += 52;
+  };
+  const cw = (w - gap) / 2, pd = 76;
+  const cell = (p, x, cy) => {
+    round(x, cy, cw, cellH, 24, C.card);
+    photo(p, x + 20, cy + (cellH - pd) / 2, pd);
+    const tx = x + 20 + pd + 18, right = x + cw - 22;
+    // his +/− on the right of his name (a past keeper, or a draft with no stats: none)
+    const g = p.gain == null ? '' : p.gp ? signed(p.gain, 0) : 'DNP';
+    font(30, 700); const gw = g ? ctx.measureText(g).width + 14 : 0;
+    if (g) text(g, right, cy + 22, !p.gp ? C.muted : p.gain > 0 ? C.good : p.gain < 0 ? C.bad : C.muted, 'right');
+    font(30, 700, -0.4);
+    const room = right - tx - gw, name = ctx.measureText(p.name).width <= room ? p.name : fitText(ctx, shortName(p.name), room);
+    text(name, tx, cy + 22, C.text);
+    font(23, 500); text(fitText(ctx, `${p.at}${p.now ? ` · ${S.like} #${p.now}` : ''}`, right - tx), tx, cy + 66, C.muted);
+  };
+  const grid = list => list.forEach((p, i) => {
+    cell(p, x0 + (i % 2) * (cw + gap), y);
+    if (i % 2 || i === list.length - 1) y += cellH + gap;
+  });
+  if (S.keepers.length) { heading('KEEPERS'); grid(S.keepers); y += 28; heading('PICKS'); }
+  grid(S.picks);
+  return K.done(y - gap);
 }
 
 const canvasBlob = cv => new Promise(res => cv.toBlob(res, 'image/png'));
