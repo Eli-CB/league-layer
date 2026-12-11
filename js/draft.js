@@ -454,6 +454,30 @@ function draftTeamShare(L, S) {
   };
 }
 
+// Team drafts' rows, best first: each team's picks (ps), their average +/−, best and worst pick and total
+function draftTeamRows(d) {
+  const byTeam = {};
+  for (const p of d.picks) (byTeam[p.teamId] = byTeam[p.teamId] || []).push(p);
+  return Object.entries(byTeam).map(([id, ps]) => {
+    const avg = sum(ps.map(p => p.gain)) / ps.length;
+    const top = ps.reduce((a, b) => (b.gain > a.gain ? b : a));
+    const low = ps.reduce((a, b) => (b.gain < a.gain ? b : a));
+    const total = sum(ps.filter(p => p.score != null).map(p => p.score));
+    return { id, ps, name: fxTeamName(id), n: ps.length, avg, top, low, total };
+  }).sort((a, b) => b.avg - a.avg);
+}
+// One team's draft card away from the Draft tab (a fantasy team's card links to it): drawn now, kept for its Share;
+// { loading } while the season's games come, null when the team made no picks
+function draftTeamCardFor(tid) {
+  const d = draftData();
+  if (!d || d.loading) return d;
+  const rows = draftTeamRows(d), i = rows.findIndex(t => t.id === tid);
+  if (i < 0) return null;
+  const card = draftTeamCard(d, tid, rows[i].ps, d.graded ? i + 1 : null, rows.length);
+  draftTeamCards.set(tid, card);
+  return card;
+}
+
 function draftList(title, list, mine, info) {
   return `<div class="card">
     <div class="card-head"><h2>${title} ${info ? infoBtn('draft') : ''}</h2></div>
@@ -477,19 +501,10 @@ function viewDraft() {
   const best = [...d.picks].filter(p => p.gp).sort((a, b) => (b.gain - a.gain) || (b.score - a.score)).slice(0, 10);
   const worst = [...d.picks].sort((a, b) => (a.gain - b.gain) || (a.pick - b.pick)).slice(0, 10);
 
-  // team rankings: average +/− of every pick, plus best and worst pick
-  const byTeam = {};
-  for (const p of d.picks) (byTeam[p.teamId] = byTeam[p.teamId] || []).push(p);
-  const teamRows = Object.entries(byTeam).map(([id, ps]) => {
-    const avg = sum(ps.map(p => p.gain)) / ps.length;
-    const top = ps.reduce((a, b) => (b.gain > a.gain ? b : a));
-    const low = ps.reduce((a, b) => (b.gain < a.gain ? b : a));
-    const total = sum(ps.filter(p => p.score != null).map(p => p.score));
-    return { id, name: fxTeamName(id), n: ps.length, avg, top, low, total };
-  }).sort((a, b) => b.avg - a.avg);
+  const teamRows = draftTeamRows(d);
   draftTeamCards.clear();
   const pickName = p => { const n = esc(nameShown(p.name, p.nbaId, 'last')); return p.nbaId ? playerBtn(p.nbaId, p.name, n) : n; }; // (his card, by his last name)
-  teamRows.forEach((t, i) => draftTeamCards.set(t.id, draftTeamCard(d, t.id, byTeam[t.id], d.graded ? i + 1 : null, teamRows.length)));
+  teamRows.forEach((t, i) => draftTeamCards.set(t.id, draftTeamCard(d, t.id, t.ps, d.graded ? i + 1 : null, teamRows.length)));
 
   // board: one column per draft slot (round-1 order), one row per round. Traded picks stay in
   // their original slot, marked with the team that made them; keepers fill two rows on top.

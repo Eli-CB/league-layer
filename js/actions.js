@@ -273,10 +273,15 @@ const actions = {
     const d = $('#infoDialog');
     if (!d.open) d.showModal();
   },
-  // one team's keepers and picks from the Draft tab's Team drafts
-  'draft-team'(el) {
-    const D = draftTeamCards.get(el.dataset.team);
-    if (!D) return;
+  // one team's keepers and picks, from the Draft tab's Team drafts or a fantasy team's card (data-from="team": drawn now,
+  // over the team's card, once this season's games are in)
+  async 'draft-team'(el) {
+    let D = draftTeamCards.get(el.dataset.team);
+    if (el.dataset.from === 'team') {
+      D = draftTeamCardFor(el.dataset.team);
+      if (D && D.loading) { await loadGameLog('cur'); D = draftTeamCardFor(el.dataset.team); }
+    }
+    if (!D || D.loading) { if (el.dataset.from === 'team') toast("Couldn't load the draft"); return; }
     $('#infoTitle').textContent = D.title;
     $('#infoBody').innerHTML = D.html;
     const d = $('#infoDialog');

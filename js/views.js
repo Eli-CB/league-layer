@@ -437,7 +437,10 @@ function teamCardHtml(tid) {
   const me = tid === state.fxTeam;
   // the whole roster on the Players tab first, then Plan Ahead side by side (the owner's ask, Nov 27, 2026: the link near the top)
   const compare = !me && state.fxTeam && !isRoto() ? `<button type="button" class="btn sm" data-action="team-compare" data-team="${esc(tid)}">Compare on Matchups</button>` : '';
-  const links = `<div class="tc-links"><button type="button" class="link-btn" data-action="fantasy-team-players" data-team="${esc(tid)}">See ${me ? 'your team' : esc(fxTeamName(tid))} on the Players tab</button>${compare}</div>`;
+  // (its draft card, as the Draft tab's Team drafts open it, when it made picks in this season's draft)
+  const drafted = L.draft && (L.draft.picks || []).some(p => p[2] === tid);
+  const draft = drafted ? `<button type="button" class="link-btn" data-action="draft-team" data-from="team" data-team="${esc(tid)}">${me ? 'Your' : 'Its'} draft</button>` : '';
+  const links = `<div class="tc-links"><button type="button" class="link-btn" data-action="fantasy-team-players" data-team="${esc(tid)}">See ${me ? 'your team' : esc(fxTeamName(tid))} on the Players tab</button>${draft}${compare}</div>`;
   const cats = isFootball() ? '' : `${isRoto() ? rotoCardStanding(tid) : ''}${teamStrengths(tid)}`;
   // (each part 16 px below the one before: .tc-body)
   return `<div class="tc-body">${links}${teamTopHtml(tid)}${teamWeeksHtml(tid)}${cats}${teamBuildHtml(tid)}</div>`;

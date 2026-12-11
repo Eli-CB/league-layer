@@ -94,6 +94,25 @@ test("a past season grades its keepers: the better one by the season before's va
   assert.ok(names.every(n => S.text.indexOf(n) < S.text.indexOf(`R${sh.picks[0].round} #`)), 'keepers before the picks');
 });
 
+test("a fantasy team's card links to its draft card, the one Team drafts opens, Share and all", async () => {
+  const L = await app.useLeague(CATS9);
+  const d = app.draftData(), tid = d.picks[0].teamId;
+  assert.match(app.teamCardHtml(tid), new RegExp(`data-action="draft-team" data-from="team" data-team="${tid}"`));
+  // a team with no picks in the draft: no link
+  const none = app.fxPickable().find(t => !d.picks.some(p => p.teamId === t.id));
+  if (none) assert.ok(!app.teamCardHtml(none.id).includes('data-from="team"'));
+  const doc = app.document, realQuery = doc.querySelector, els = {};
+  doc.querySelector = sel => (['#infoBody', '#infoTitle', '#infoDialog'].includes(sel) ? (els[sel] = els[sel] || { innerHTML: '', textContent: '', open: false, showModal() { this.open = true; } }) : realQuery(sel));
+  try {
+    app.get('draftTeamCards').clear(); // (the Draft tab not opened: drawn now)
+    await app.actions['draft-team']({ dataset: { team: tid, from: 'team' } });
+  } finally { doc.querySelector = realQuery; }
+  assert.ok(els['#infoDialog'].open);
+  assert.equal(els['#infoTitle'].textContent, `${app.fxTeamName(tid)}: ${app.seasonLabel(L.year)} draft`);
+  assert.match(els['#infoBody'].innerHTML, new RegExp(`data-action="draft-team-share" data-team="${tid}"`));
+  assert.equal(app.get('draftTeamCards').get(tid).share.rank, app.draftTeamRows(d).findIndex(t => t.id === tid) + 1, 'its place among the teams, as Team drafts ranks them');
+});
+
 test('keepers only in leagues whose draft leaves roster spots open', async () => {
   const pts = await app.useLeague(POINTS); // 14 rounds for 14 spots
   assert.equal(pts.draft.rounds, 14);

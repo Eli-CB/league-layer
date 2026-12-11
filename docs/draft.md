@@ -6,7 +6,7 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
   (`leagueSeason`: first week to last, playoffs included; `draftSeason`/`windowStats` from that season's game log), not
   the NBA's full season: past seasons always, this season once the league is over or if it started late.
 
-- Team drafts: a team's name opens its keepers and picks (`draftTeamCard`, 'draft-team'), with Share (Dec 9, 2026, the owner's ask): `draftTeamShare`/`draftTeamCanvas` (share.js; two players a row, his +/− green or red, "now #N" or a past season's "finished #N"), from the card's `share`, taken as the tab draws (a past season's names and grades, which Share outside `withSeason` couldn't read again); its link is the Draft tab's, `#draft/<season>` for a past one.
+- Team drafts: a team's name opens its keepers and picks (`draftTeamCard`, 'draft-team'; a fantasy team's card links to it too, `draftTeamCardFor`, drawn then, ranked by `draftTeamRows` as the tab), with Share (Dec 9, 2026, the owner's ask): `draftTeamShare`/`draftTeamCanvas` (share.js; two players a row, his +/− green or red, "now #N" or a past season's "finished #N"), from the card's `share`, taken as the tab draws (a past season's names and grades, which Share outside `withSeason` couldn't read again); its link is the Draft tab's, `#draft/<season>` for a past one.
 
 ## Rules settled with the owner (keep them)
 - The board's Season totals ranks picks by VAL (FP) per game times games, nothing taken off (the owner's pick, Nov 24, 2026):
