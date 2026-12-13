@@ -46,7 +46,7 @@ async function leagueName(id, ctx) {
 }
 
 // What the link opens, from what's after ? (the part after # never reaches a server): the share links built by
-// recapUrl (recap.js), tradeUrl (trades.js), trendsShare (trends.js) and draftUrl (draft.js), which has only ?league=
+// recapUrl (recap.js), tradeUrl (trades.js), trendsShare (trends.js), awardsShare (history.js) and draftUrl (draft.js), which has only ?league=
 function previewText(q, name) {
   const n = parseInt(q.get('period') || q.get('week'), 10), view = q.get('view');
   const league = name || 'your league';
@@ -55,6 +55,8 @@ function previewText(q, name) {
     return { title: `Period ${n} ${what}${name ? `: ${name}` : ''}`,
       desc: `The standouts, every final and the period’s awards in ${league}. Free on League Layer, no sign-up.` };
   }
+  if (q.get('awards')) return { title: `Season awards${name ? `: ${name}` : ''}`,
+    desc: `Best draft, Best manager, Week of the Year, Heartbreak Hotel and more, for every team in ${league}. Free on League Layer, no sign-up.` };
   if (q.get('from') && q.get('to')) return { title: `A trade${name ? ` in ${name}` : ''}`,
     desc: 'Both sides of the deal, side by side: each player’s value, his playoff games and what it does to each team. Free on League Layer, no sign-up.' };
   if (q.get('trend')) { const up = q.get('trend') !== 'down';

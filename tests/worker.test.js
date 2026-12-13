@@ -448,6 +448,8 @@ test("the site's link previews: a shared league link's card names the league and
     assert.equal(asked.length, 1, "the league's name is kept: Fantrax asked once");
     await open('?league=1336466264633135104&trend=down');
     assert.equal(seen['meta[property="og:title"]'], 'Cooling off in Dan’s League', "a typed ' is a ’ (apps show &#39;)");
+    await open('?league=1336466264633135104&awards=1');
+    assert.equal(seen['meta[property="og:title"]'], 'Season awards: Dan’s League');
     await open('?league=1388378031520772096&period=3&view=games');
     assert.equal(seen['meta[property="og:title"]'], 'Period 3 top games: Dan’s League');
     await open('?league=1715452380');

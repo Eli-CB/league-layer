@@ -925,21 +925,44 @@ function seasonAwards() {
     return `${T.waiverN} pickup${T.waiverN === 1 ? '' : 's'}, best: ${b.name} (${fmtAmount(b.v)} in ${b.weeks} wk${b.weeks === 1 ? '' : 's'})`;
   };
   return [
-    { title: 'Best draft', info: 'awDraft', detail: draftDetail, list: ranked('draft', 1, T => fmtAmount(T.draft), T => (T.draftTop ? `best: ${T.draftTop.name} (${fmtAmount(T.draftTop.v)} over ${T.draftTop.games} games)` : '')) },
+    { title: 'Best draft', info: 'awDraft', detail: draftDetail, face: T => T.draftTop, list: ranked('draft', 1, T => fmtAmount(T.draft), T => (T.draftTop ? `best: ${T.draftTop.name} (${fmtAmount(T.draftTop.v)} over ${T.draftTop.games} games)` : '')) },
     ...(steals ? [
-      { title: 'Steal of the Draft', info: 'awSteal', detail: stealDetail, list: ranked('stealGain', 1, T => signed(T.stealGain, 0), T => `${T.steal.name}: pick ${T.steal.pick}, ranked ${ordinal(T.steal.rank)}`) },
-      { title: 'Bust of the Draft', info: 'awBust', detail: bustDetail, list: ranked('bustGain', -1, T => signed(T.bustGain, 0), T => `${T.bust.name}: pick ${T.bust.pick}, ranked ${ordinal(T.bust.rank)}`) }] : []),
+      { title: 'Steal of the Draft', info: 'awSteal', detail: stealDetail, face: T => T.steal, list: ranked('stealGain', 1, T => signed(T.stealGain, 0), T => `${T.steal.name}: pick ${T.steal.pick}, ranked ${ordinal(T.steal.rank)}`) },
+      { title: 'Bust of the Draft', info: 'awBust', detail: bustDetail, face: T => T.bust, list: ranked('bustGain', -1, T => signed(T.bustGain, 0), T => `${T.bust.name}: pick ${T.bust.pick}, ranked ${ordinal(T.bust.rank)}`) }] : []),
     { title: 'Best manager', info: 'awManager', detail: managerDetail, list: ranked('luck', 1, T => `${signed(T.luck, 1)} ${each ? 'cats' : 'wins'}`, T => `${T.record}, all-play ${Math.round(T.allPct * 100)}% (${fmt(T.expW, 1)} expected)`) },
     { title: 'Week of the Year', info: 'awWeek', detail: weekDetail, list: ranked('weekBeat', 1, T => `week ${T.bestWeek.n}: beat ${fmt(T.bestWeek.beat, T.bestWeek.beat % 1 ? 1 : 0)} of ${T.bestWeek.of}`, T => (isPoints() ? `${signed(T.bestWeek.edge, 1)} FP a matchup on average` : `${signed(T.bestWeek.edge, 1)} categories a matchup on average`)) },
     { title: 'Heartbreak Hotel', info: 'awHeart', detail: heartDetail, list: ranked('heartN', 1, T => `${T.heartN} close loss${T.heartN === 1 ? '' : 'es'}`, T => (T.heartN ? `weeks ${T.heart.map(x => x.n).join(', ')}` : '')) },
-    { title: 'Waiver Wire Wizard', info: 'awWaiver', detail: waiverDetail, list: ranked('waiver', 1, T => fmtAmount(T.waiver), pickupNote) },
-    { title: 'Benchwarmer Blues', info: 'awBench', detail: benchDetail, list: ranked('bench', 1, T => fmtAmount(T.bench), T => (T.benchTop ? `most: ${T.benchTop.name} (${fmtAmount(T.benchTop.v)} in ${T.benchTop.games} games)` : '')) },
-    { title: 'Street Clothes', info: 'awStreet', detail: streetDetail, list: ranked('missed', 1, T => (isOneGame() ? `${T.missed} empty start${T.missed === 1 ? '' : 's'}` : `${T.missed} game${T.missed === 1 ? '' : 's'}`), T => (T.missedTop ? `most: ${T.missedTop.name} (${T.missedTop.games})` : '')) },
+    { title: 'Waiver Wire Wizard', info: 'awWaiver', detail: waiverDetail, face: T => T.waiverTop, list: ranked('waiver', 1, T => fmtAmount(T.waiver), pickupNote) },
+    { title: 'Benchwarmer Blues', info: 'awBench', detail: benchDetail, face: T => T.benchTop, list: ranked('bench', 1, T => fmtAmount(T.bench), T => (T.benchTop ? `most: ${T.benchTop.name} (${fmtAmount(T.benchTop.v)} in ${T.benchTop.games} games)` : '')) },
+    { title: 'Street Clothes', info: 'awStreet', detail: streetDetail, face: T => T.missedTop, list: ranked('missed', 1, T => (isOneGame() ? `${T.missed} empty start${T.missed === 1 ? '' : 's'}` : `${T.missed} game${T.missed === 1 ? '' : 's'}`), T => (T.missedTop ? `most: ${T.missedTop.name} (${T.missedTop.games})` : '')) },
     ...(cats.length ? [{ title: 'Biggest punt', info: 'awPunt', list: ranked('punt', 1, T => T.punt.cat, T => `${fmt(-T.punt.z, 1)} spreads below average`).sort((a, b) => a.T.punt.z - b.T.punt.z) },
       { title: 'Even Steven', info: 'awSteven', list: ranked('spread', -1, T => `${fmt(T.spread, 2)} spread`, T => { const order = [...cats].sort((a, b) => T.z[b.key] - T.z[a.key]); return `best: ${order[0].label} · worst: ${order[order.length - 1].label}`; }) }] : []),
-    { title: 'Fan Boy', info: 'awFan', detail: fanDetail, list: ranked('fanShare', 1, T => `${Math.round(T.fanShare * 100)}% ${T.fan.teams[0].team}`, T => `${T.fan.teams[0].n} of ${T.fan.n} starts`) },
-    { title: 'Old', info: 'awUnc', detail: uncDetail, list: ranked('age', 1, T => `${fmt(T.age, 1)} yrs`, T => (T.oldest ? `oldest regular: ${T.oldest.name} (${Math.floor(T.oldest.age)}, ${T.oldest.weeks} wks)` : '')) },
+    { title: 'Fan Boy', info: 'awFan', detail: fanDetail, logo: T => T.fan.teams[0].team, list: ranked('fanShare', 1, T => `${Math.round(T.fanShare * 100)}% ${T.fan.teams[0].team}`, T => `${T.fan.teams[0].n} of ${T.fan.n} starts`) },
+    { title: 'Old', info: 'awUnc', detail: uncDetail, face: T => T.oldest, list: ranked('age', 1, T => `${fmt(T.age, 1)} yrs`, T => (T.oldest ? `oldest regular: ${T.oldest.name} (${Math.floor(T.oldest.age)}, ${T.oldest.weeks} wks)` : '')) },
   ].filter(a => a.list.length);
+}
+
+// Sharing them (shareWith, share.js): the awards on screen as drawn last (viewAwards), each award's winner a card in
+// the picture (shareCanvas) with the player behind it (Fan Boy: his real team's logo); the text and a link that opens the
+// tab (&awards=1 tells the link's preview card what it is, hosting/preview.js: the part after # never reaches a server)
+let awardsShown = null;
+function awardsShare(S) {
+  const { L, awards, done, season, year } = S;
+  const title = `${year ? `${year} ` : ''}Season awards`;
+  const items = awards.map(a => {
+    const win = a.list[0], who = a.face ? a.face(win.T) : null, logo = a.logo ? a.logo(win.T) : null;
+    return { label: a.title, html: `<b>${esc(win.T.name)}</b> ${esc(win.txt)}`, aside: win.note ? esc(win.note) : '', text: `${win.T.name} (${win.txt}${win.note ? `; ${win.note}` : ''})`,
+      faces: who && who.nba != null ? [{ nbaId: who.nba, name: who.name }] : [], logos: logo ? [logo] : [] };
+  });
+  const slug = L.name.replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'league';
+  const through = !season && done ? `Through week ${done}` : '';
+  return {
+    title, name: `${L.name} · ${title}`, what: 'Awards', link: 'All the awards', alt: `${title} for ${L.name}`,
+    text: [`${L.name} · ${title}${through ? ` (${through.toLowerCase()})` : ''}`, ...items.map(x => `${x.label}: ${x.text}`)].join('\n\n'),
+    url: `${location.origin}${location.pathname}?league=${encodeURIComponent(L.id)}&awards=1#awards${season ? `/${encodeURIComponent(season)}` : ''}`,
+    file: `${slug}-${year ? `${year}-` : ''}awards.png`,
+    draw: () => shareCanvas({ kicker: title.toUpperCase(), title: L.name, date: through, items }),
+  };
 }
 
 // The season underway: the same awards, from this season's weekly lineups and box scores so far
@@ -978,11 +1001,12 @@ function viewAwardsSoFar() {
   return viewingLeague(L2, state.fxTeam, () => {
     const known = slpEstimated(L) ? C.weeks.filter(w => periodOver(w) && slpWeekPts(L2, w.n)).length : done;
     const slp = known < done ? ` Best manager, Week of the Year and Heartbreak Hotel count ${known ? `the ${known} week${known === 1 ? '' : 's'} whose Sleeper scores the site has seen` : 'only weeks whose Sleeper scores the site has seen: none yet'} ${infoBtn('slpScores')}` : '';
-    return `<p class="page-sub">So far: ${done} finished week${done === 1 ? '' : 's'}${done < 3 ? ', so these will move a lot' : ''} (the week underway counts toward everything but Best manager).${slp}</p>${viewAwards()}`;
+    return viewAwards(`So far: ${done} finished week${done === 1 ? '' : 's'}${done < 3 ? ', so these will move a lot' : ''} (the week underway counts toward everything but Best manager).${slp}`, done);
   });
 }
 
-function viewAwards() {
+// sub: the line over the awards (this season's: how many weeks are in), done: this season's finished weeks
+function viewAwards(sub = '', done = 0) {
   if (seasonCtx && !seasonCtx.basis) {
     return `<div class="card"><div class="empty"><strong>No awards for this season</strong>No ${SPORT.name} stats are saved for this season (the site has 2016-17 on), and every award needs that season's numbers.</div></div>`;
   }
@@ -995,6 +1019,7 @@ function viewAwards() {
   const me = myTeamId();
   const awards = seasonAwards();
   awardDetails.clear();
+  awardsShown = awards ? { L: { id: L.id, name: L.name }, awards, done, season: ui.season, year: seasonCtx ? seasonCtx.label : '' } : null;
   if (!awards) return `<div class="card"><div class="empty"><strong>No awards for this season</strong>Awards need Fantrax's weekly lineups and that season's ${SPORT.name} game logs (the site has 2016-17 on).</div></div>`;
   // awards with a breakdown: each team's name opens what made its number (written now, in this season's context)
   const name = (a, x, place) => {
@@ -1003,7 +1028,7 @@ function viewAwards() {
     awardDetails.set(key, { title: `${a.title}: ${place}. ${x.T.name}`, html: a.detail(x.T, x.txt) });
     return `<button type="button" class="link-btn aw-team" data-action="award-team" data-key="${esc(key)}">${esc(x.T.name)}</button>`;
   };
-  return `
+  return `<div class="page-sub-row aw-head">${sub ? `<p class="page-sub">${sub}</p>` : ''}${shareBtn('awards-share')}</div>
   <div class="awards">${awards.map(a => {
     const [win, ...rest] = a.list;
     return `<div class="card award">

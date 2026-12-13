@@ -118,6 +118,13 @@ test('Awards: a team name in Waiver Wire Wizard and Old opens its breakdown', as
   const keys = [...html.matchAll(/data-action="award-team" data-key="([^"]+)"/g)].map(m => m[1].replace(/&#39;/g, "'").replace(/&amp;/g, '&'));
   assert.ok(keys.some(k => k.startsWith('Waiver Wire Wizard|')) && keys.some(k => k.startsWith('Old|')));
   assert.ok(keys.some(k => k.startsWith('Street Clothes|')));
+  // Share: each award's winner, its link opening this season's Awards (&awards: the link's preview card, hosting/preview.js)
+  assert.match(html, /data-action="awards-share"/);
+  const S = app.awardsShare(app.get('awardsShown'));
+  assert.equal(S.title, '2025-26 Season awards');
+  assert.match(S.url, /\?league=[^&]+&awards=1#awards\/czqgnyozmf2tbr93$/);
+  assert.match(S.text, /\n\nBest draft: .+ \(−?\d+\.\d VAL; best: /);
+  assert.match(S.text, /\n\nFan Boy: .+ \(\d+% [A-Z]{3}/);
   const dr = [...app.get('awardDetails').entries()].find(([k]) => k.startsWith('Best draft|'));
   assert.ok(dr, 'Best draft has one');
   assert.ok(/Best picks/.test(dr[1].html) && /Rd \d+, #\d+ · \d+ G/.test(dr[1].html), 'the picks that did most, with round and pick');

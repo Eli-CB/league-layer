@@ -2027,6 +2027,7 @@ tr.me-row td { background: var(--accent-soft); }
 }
 
 /* ---------- Awards ---------- */
+.aw-head .btn { margin-left: auto; } /* Awards: its Share on the right of the line over them */
 .awards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 16px; }
 .award { display: flex; flex-direction: column; gap: 4px; }
 .aw-title { font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }

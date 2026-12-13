@@ -22,5 +22,9 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
   tab's Season totals; keepers excluded), Week of the Year (best all-play week), Heartbreak Hotel (losses by one
   category; points: under 5% of the winner), Benchwarmer Blues (bench players' games), Fan Boy (biggest share of
   starts from one NBA team). Seasons never mix.
+- Awards' Share (Dec 13, 2026, for the season-end push to Sleeper football leagues): `awardsShare` (history.js), from what
+  `viewAwards` drew last (`awardsShown`): each award's winner a card in `shareCanvas`, with the player behind it (an award's
+  `face`; Fan Boy's `logo`, his real team), its link `?league=<id>&awards=1#awards[/<past season>]` (`awards` is for the
+  link's preview card, hosting/preview.js). A new award with a player behind it gets a `face` too.
 - An award's total over games (a team's, a pick's, a pickup's, in the lists and each breakdown) is written one way, `fmtAmount` (core.js):
   "1,234 FP" or "12.3 VAL" (the owner's pick, Nov 23, 2026; it had been written four ways).
