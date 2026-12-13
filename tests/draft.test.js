@@ -335,9 +335,16 @@ test("Draft awards: Trigger Finger and Clock Milker, from Fantrax's pick times (
   assert.deepEqual(Array.from(fastRows, x => x.match(/data-team="([^"]+)"/)[1]), [A, C, B], 'fastest first');
   assert.match(fastRows[2], />quickest: <button[^>]*>[^<]+<\/button>, 100s<\/div>/, "each team's quickest pick, not its longest");
   assert.ok(!/typical/.test(get('Trigger Finger').detail.html + get('Clock Milker').text), 'no typical pick any more');
+  // each team's draft card says how long each of its picks took (the owner's ask, Dec 2026), a long one in minutes
+  const card = tid => app.draftTeamCard(d, tid, picks.filter(p => p.teamId === tid)).html;
+  assert.match(card(B), /R1 · pick #2 · took 1m 40s</);
+  assert.match(card(B), /R3 · pick #8 · took 6m 40s</);
+  assert.match(card(A), /R1 · pick #1 · took 5s</, "the first pick's, from the draft's start");
+  assert.equal(app.fmtWait(4500), '1h 15m');
   // a draft whose picks all carry one time (Fantrax rewrites an old draft's): no pick clocks
   for (const p of picks) p.at = start + 1000;
   assert.ok(!app.draftAwards(d).some(x => x.label === 'Trigger Finger' || x.label === 'Clock Milker'));
+  assert.ok(!card(A).includes('took'), 'nor pick times on the cards');
   // no times at all (ESPN, Sleeper, Yahoo): none either
   for (const p of picks) p.at = null;
   assert.ok(!app.draftAwards(d).some(x => x.label === 'Trigger Finger'));

@@ -254,12 +254,28 @@ function draftAdpAwards(d, { out, plural, award, row, breakdown }) {
 // whose picks all carry one time (Fantrax rewrites an old draft's) has none. Each team's average pick time (the owner's
 // ask, Nov 2026: one number; the median beside the average read as a mistake), a pause in the draft (a break, the
 // commissioner's) included; with the winner's quickest pick (Trigger Finger) or longest (Clock Milker) on its card.
-function draftClockAwards(d, { plural, who, row, teamWho, teamAward, standout, best, tenth, byTeam }) {
+// Each pick's time on the clock: the wait since the pick before (the first, since the draft's start), from Fantrax's pick
+// times; [{ p, s }] in draft order, or null when the draft has none to tell (under half the picks timed, or a draft whose
+// picks share one time, as Fantrax rewrites old drafts). Trigger Finger, Clock Milker and each team's draft card use it.
+function draftPickWaits(d) {
   const timed = d.picks.filter(p => p.at).sort((a, b) => a.pick - b.pick);
-  if (timed.length < d.picks.length / 2 || new Set(timed.map(p => p.at)).size < timed.length / 2) return;
+  if (timed.length < d.picks.length / 2 || new Set(timed.map(p => p.at)).size < timed.length / 2) return null;
   const waits = [];
   let prev = d.start;
   for (const p of timed) { if (prev && p.at >= prev) waits.push({ p, s: (p.at - prev) / 1000 }); prev = p.at; }
+  return waits;
+}
+// a pick's time, as a person says it: 45s, 2m 05s, 1h 12m
+const fmtWait = s => {
+  const t = Math.round(s);
+  if (t < 60) return `${t}s`;
+  if (t < 3600) return `${Math.floor(t / 60)}m ${String(t % 60).padStart(2, '0')}s`;
+  const m = Math.round(t / 60);
+  return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`;
+};
+function draftClockAwards(d, { plural, who, row, teamWho, teamAward, standout, best, tenth, byTeam }) {
+  const waits = draftPickWaits(d);
+  if (!waits) return;
   const clocks = byTeam(waits).map(t => { const ss = t.xs.map(x => x.s); return { ...t, avg: sum(ss) / ss.length, quick: sortDesc(t.xs, x => -x.s)[0], long: sortDesc(t.xs, x => x.s)[0] }; });
   if (clocks.length < 2) return;
   const sec = s => `${Math.round(s)}s`;
@@ -416,7 +432,8 @@ function draftTeamCard(d, tid, ps, rank, of) {
   const row = (p, meta, right) => `<li><div class="bplayer">${headshot({ nbaId: p.nbaId, name: p.name }, hsPx(32, 28))}<div class="bmain">${p.nbaId ? `${playerBtn(p.nbaId, p.name)}` : `<span class="pname">${esc(p.name)}</span>`}<div class="muted small">${meta}</div></div></div>${right}</li>`;
   const ks = d.keepers[tid] || [], sorted = [...ps].sort((a, b) => a.pick - b.pick);
   const keeperMeta = k => (k.past ? 'Keeper' : `Keeper · graded as pick #${k.slot}${k.like ? ` · ${like} #${k.like}` : ''}`);
-  const pickMeta = p => `R${p.round} · pick #${p.pick}${d.graded && p.gp ? ` · ${like} #${p.rank}` : ''}`;
+  const took = new Map((draftPickWaits(d) || []).map(w => [w.p.pick, w.s])); // each pick's time on the clock, when Fantrax gives one
+  const pickMeta = p => `R${p.round} · pick #${p.pick}${took.has(p.pick) ? ` · took ${fmtWait(took.get(p.pick))}` : ''}${d.graded && p.gp ? ` · ${like} #${p.rank}` : ''}`;
   const keepers = ks.map(k => row(k, keeperMeta(k), k.past ? '' : gain(k.gain, k.gp))).join('');
   const picks = sorted.map(p => row(p, pickMeta(p), gain(p.gain, p.gp))).join('');
   const avg = sum(ps.map(p => p.gain)) / ps.length;
