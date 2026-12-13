@@ -176,7 +176,7 @@ test('changing sports: each league comes back as it was, and one that does not l
   assert.equal(a.get('state').sport, 'nba');
   assert.equal(a.fxLeague().id, CATS9);
   assert.equal(a.get('state').slots.length, 8);
-  assert.equal(a.tabList().length, 9);
+  assert.equal(a.tabList().length, 10);
   const nbaTeam = a.get('state').fxTeam;
   await a.switchLeague(HOCKEY);
   quiet(a);

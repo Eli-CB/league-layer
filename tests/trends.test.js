@@ -63,7 +63,7 @@ test("Trends: last 5 games against the usual one, per category, with the reason 
     // a tab of their own, after Players, with the league's teams; not under the Recap any more, and not in football
     app.set('BOX', { ...saved, cols: app.SPORT.boxCols, byPlayer });
     ui.trendDir = 'up';
-    assert.equal(app.tabList().map(t => t[0]).join(), 'dashboard,week,recap,players,trends,draft,standings,awards,trade');
+    assert.equal(app.tabList().map(t => t[0]).join(), 'dashboard,week,recap,players,trends,draft,standings,awards,builds,trade');
     const tab = app.viewTrends();
     assert.ok(tab.includes('<div class="card trends">') && /data-whose="(rostered|waivers)"[^>]*>(Rostered|Waivers)</.test(tab) && !tab.includes('All players') && !tab.includes('No league connected'));
     assert.ok(!app.SPORTS.nfl.soonTabs.includes('recap') && app.SPORTS.nfl.soonTabs.includes('trends'));

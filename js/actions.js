@@ -600,6 +600,17 @@ const actions = {
     nextSort(ui.totSort, key, key === 'team' ? -1 : 1);
     render();
   },
+  'build-sort'(el) { // (Builds: a team's name A to Z first, a number biggest first)
+    const k = el.dataset.key, key = /^\d+$/.test(k) ? +k : k;
+    nextSort(ui.buildSort, key, key === 'team' ? -1 : 1);
+    render();
+  },
+  // a swap from Builds' Trade fits, opened in Trades as a shared trade's would be (applyTradeLink)
+  'build-trade'(el) {
+    ui.tradeLink = { from: state.fxTeam, to: el.dataset.to, give: [el.dataset.give], get: [el.dataset.get], givePicks: [], getPicks: [] };
+    ui.tradeSeen = null;
+    location.hash = '#trade';
+  },
   'cw-sort'(el) { // (Categories won, on Standings: as Season totals)
     const k = el.dataset.key;
     const key = /^\d+$/.test(k) ? +k : k;

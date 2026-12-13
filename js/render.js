@@ -34,6 +34,7 @@ const TAB_ICONS = {
   trade: '<path d="M4 8h15.5L16 4.5M20 16H4.5L8 19.5"/>',
   rosters: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/>',
   trends: '<path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+  builds: '<path d="M12 3 20.5 9.2 17.3 19.5H6.7L3.5 9.2z"/><path d="M12 8l4 3.2-1.6 4.8H9.6L8 11.2z"/>',
   team: ICON_JERSEY_D, // (the sandbox's My team)
   watch: ICON_LIVE_D,
   more: '<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>',
@@ -151,14 +152,15 @@ function teamMenu() {
 // which knows one) and kept per league (keyed by Fantrax's league history id); a past season gets its own tabs.
 // Sleeper and ESPN basketball leagues name their past seasons themselves (L.pastSeasons); Yahoo's aren't read.
 // (the addresses keep the tabs' old names, dashboard and week, so saved links still work)
-const TABS_NOW = [['dashboard', 'Live'], ['week', 'Matchups'], ['recap', 'Recap'], ['players', 'Players'], ['trends', 'Trends'], ['draft', 'Draft'], ['standings', 'Standings'], ['awards', 'Awards'], ['trade', 'Trades']];
+const TABS_NOW = [['dashboard', 'Live'], ['week', 'Matchups'], ['recap', 'Recap'], ['players', 'Players'], ['trends', 'Trends'], ['draft', 'Draft'], ['standings', 'Standings'], ['awards', 'Awards'], ['builds', 'Builds'], ['trade', 'Trades']];
 const TABS_PAST = [['standings', 'Standings'], ['awards', 'Awards'], ['draft', 'Draft'], ['rosters', 'Rosters']];
 const TABS_BROWSE = [['team', 'My team'], ['watch', 'Live'], ['recap', 'Recap'], ['players', 'Players'], ['trends', 'Trends'], ['trade', 'Trades']]; // the sandbox: no league (sandbox.js)
 // (a roto league has no weekly matchups, so no Recap of one; Awards need every day's lineups: no tab where they aren't read,
 // nor Rosters of a past season)
 const pastTabs = () => { const P = pastSeason(); return P && !hasLineupHistory(P.league) ? TABS_PAST.filter(([k]) => k !== 'awards' && k !== 'rosters') : TABS_PAST; };
 const tabList = () => (ui.season ? pastTabs() : state.browse ? TABS_BROWSE : TABS_NOW.filter(([k]) => !SPORT.soonTabs.includes(k) && !(k === 'recap' && isRoto())
-  && !(k === 'awards' && fxLeague() && !hasLineupHistory(fxLeague()))));
+  && !(k === 'awards' && fxLeague() && !hasLineupHistory(fxLeague()))
+  && !(k === 'builds' && (isPoints() || isRoto())))); // (Builds: head-to-head category leagues only, builds.js)
 const seasonLabel = y => `${y}-${String(y + 1).slice(2)}`;
 const pastCache = {};
 let seasonCtx = null; // set while a past season renders: { basis, label }
@@ -404,8 +406,8 @@ function render() {
     return;
   }
   const early = preDraft();
-  if (early && ['week', 'dashboard', 'draft', 'standings', 'trade'].includes(ui.tab)) { $('#view').innerHTML = viewPreDraft(early); return; }
-  const views = { week: () => withViewedTeam(viewWeek, true), draft: viewDraft, players: viewPlayers, dashboard: () => withViewedTeam(viewDashboard), standings: viewStandings, awards: viewAwardsSoFar, trade: viewTrade, recap: viewRecap, trends: viewTrends };
+  if (early && ['week', 'dashboard', 'draft', 'standings', 'trade', 'builds'].includes(ui.tab)) { $('#view').innerHTML = viewPreDraft(early); return; }
+  const views = { week: () => withViewedTeam(viewWeek, true), draft: viewDraft, players: viewPlayers, dashboard: () => withViewedTeam(viewDashboard), standings: viewStandings, awards: viewAwardsSoFar, trade: viewTrade, recap: viewRecap, trends: viewTrends, builds: viewBuilds };
   if (state.browse) Object.assign(views, { team: viewSandboxTeam, watch: viewSandboxWatch, recap: viewSandboxRecap, trade: viewSandboxTrade }); // the sandbox's own (sandbox.js)
   // keep scroll position of inner lists (e.g. trade picker, performances) across re-renders
   const inner = '.pick-list, .perf-wrap.scroll, .perf-wrap.sb-wrap';

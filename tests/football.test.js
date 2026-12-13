@@ -348,7 +348,7 @@ test('football and the other sports leave each other alone', async () => {
   assert.equal(a.get('POSITIONS')[0], 'PG');
   assert.equal(a.dayOffset('2026-10-26'), 0, 'basketball weeks start on Monday');
   assert.equal(a.statVal({ fgPct: 0.5, fga: 10 }, 'fgm'), 5);
-  assert.equal(a.tabList().length, 9);
+  assert.equal(a.tabList().length, 10);
   await assert.rejects(a.connectLeague('999000000000000099'), /didn't find that league/);
   assert.equal(a.get('SPORT').key, 'nba');
   await a.switchLeague(FOOTBALL);

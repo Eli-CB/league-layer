@@ -138,6 +138,16 @@ const INFO = {
     <p><b>Totals.</b> Counting stats are added up from this season's box scores (a past season uses its saved NBA game logs, back to 2016-17). FG% and FT% are total makes ÷ total attempts.</p>
     <p><b>Colors.</b> Each column is shaded from best in the league (green) to worst (red); fewer turnovers counts as better. Hover a number for its rank. <b>Avg rank</b> is a team's average rank across the categories.</p>
     <p><b>Sorting.</b> Click a column to sort it best first, and again to flip it. Until then, teams follow the standings.</p>`],
+  builds: ['Category builds', () => `
+    <p>How each team is built: its best ${state.slots.length} players by their value this season, as many as a lineup starts (injured reserve left out), on the latest rosters.</p>
+    <p><b>A category's number</b> is the share of the league's other teams it would beat in that category in an average week, every team playing the same number of games: from its players' per-game averages and how much a week's numbers swing. Green is a strength, red a weakness. Hover one for the team's number a starter and its rank.</p>
+    <p><b>Cats</b> adds them up: the categories it would win in an average week against a team from the league.</p>
+    <p><b>Punting</b>: categories where it beats fewer than ${Math.round(BUILD_PUNT * 100)}% of the league, given up on or close to it.</p>`],
+  fits: ['Trade fits', () => `
+    <p>Every 1-for-1 swap between your team and each other team (no one on injured reserve), checked for both builds: each team's best ${state.slots.length} picked again after the swap, and the categories it would win in an average week against the league worked out again, as in Category builds.</p>
+    <p>A swap shows when it adds at least ${fmt(BUILD_GAIN, 2)} of those categories to <b>both</b> teams: <b>you</b> and <b>them</b> are how many. A category near the middle counts most; one a team already wins easily, or has given up on, counts little. So the same swap can help two differently built teams at once.</p>
+    <p>Up to ${BUILD_IDEAS} a team, the best for both first, no player in two of them; the teams whose swaps help most come first. Under each, the categories that move most for you. <b>Open in Trades</b> puts the swap in Trades, with each side's full numbers.</p>
+    <p>It doesn't say whether a trade is fair: only how it fits each team's build. Draft picks aren't counted.</p>`],
   catsWon: ['Categories won', `
     <p><b>What it counts.</b> Every finished regular-season week, each team against its opponent that week: the categories it won, lost and tied, added up. <b>Win %</b> is the share it won, a tie counting half. Playoff weeks aren't counted.</p>
     <p><b>Each category.</b> The weeks the team won and lost that category (and tied, when it has). Green: it usually takes that category; red: it usually gives it up. Hover a cell for the detail.</p>

@@ -133,7 +133,7 @@ const SPORTS = {
     espnTeams: { LA: 'LAK', NJ: 'NJD', SJ: 'SJS', TB: 'TBL' }, // ESPN's codes that aren't the NHL's
     game: { minutes: 60, periods: 3, tag: 'P', start: 'puck drop' },
     minutes: { label: 'Ice time', short: 'TOI', words: 'min of ice time', regular: 10, starter: 15, core: 18 },
-    soonTabs: [],
+    soonTabs: ['builds'], // (Builds: basketball's categories only so far)
     tableCols: [['min', 'TOI'], ['g', 'G'], ['a', 'A'], ['sog', 'SOG'], ['hit', 'HIT'], ['blk', 'BLK'], ['w', 'W'], ['so', 'SO'], ['svPct', 'SV%', 'sv', 'sa']],
     goalieCats: ['gs', 'w', 'l', 'otl', 'sol', 'so', 'ga', 'gaa', 'sv', 'sa', 'svPct'],
     // added to an (i) popup
@@ -214,7 +214,7 @@ const SPORTS = {
     espnTeams: { WSH: 'WAS' },
     game: { minutes: 60, periods: 4, tag: 'Q', start: 'kickoff' },
     weekShift: 1,
-    soonTabs: ['draft', 'trade', 'trends'], // (Trends: a week is one game, too few to trend)
+    soonTabs: ['draft', 'trade', 'trends', 'builds'], // (Trends: a week is one game, too few to trend)
     // How far a starter's week lands from his projection. A real league's 80 team-weeks missed by 7.8 (QB), 7.6 (RB), 7.8 (WR),
     // 6 (TE), 5.2 (K) and 6 (DEF); those are × 0.8 here, or a team's week would swing more than it did: matchup margins
     // missed by 24 points, where nine players moving independently make 30.

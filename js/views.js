@@ -35,9 +35,11 @@ const rawShown = (c, raw) => (c.shot ? shotVol(raw[c.made], raw[c.att]) : fmtRaw
 // Each team's best players by their season's value (seasonTotal), as many as the league starts (injured reserve left out):
 // an end-of-bench player, a one-off start or a game or two doesn't move it. Per category: the team's number, the league's
 // average, how far from it (in team-to-team spreads), its rank and every team on one line; a row opens to who helped and hurt
+// (also the Builds tab's: builds.js)
+const teamCore = (s, N = state.slots.length, rank = p => seasonTotal(nbaById.get(p.nbaId)).v) => { const il = new Set(s.il); return sortDesc(s.players.filter(p => !il.has(p.id)), rank).slice(0, N); };
 function teamStrengths(tid) {
   const N = state.slots.length;
-  const top = id => { const s = fxTeamSide(id), il = new Set(s.il); return sortDesc(s.players.filter(p => !il.has(p.id)), p => seasonTotal(nbaById.get(p.nbaId)).v).slice(0, N); };
+  const top = id => teamCore(fxTeamSide(id), N);
   const teams = fxPickable().map(t => { const ps = top(t.id); return { id: t.id, name: t.name, ps, raw: teamRaw(ps) }; }).filter(t => t.ps.length);
   const me = teams.find(t => t.id === tid), n = teams.length;
   if (!me || n < 2) return '';
