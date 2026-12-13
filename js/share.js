@@ -512,8 +512,9 @@ async function topGamesCanvas(H) {
 // picks in draft order, two to a row: each his round photo, his name, where he was taken and where he's playing (or
 // finished), and his +/− green or red. S: draftTeamCard's share
 async function draftTeamCanvas(S) {
-  const rowsOf = list => Math.ceil(list.length / 2), cellH = 112, gap = 16;
-  const K = await sharePad(900 + (rowsOf(S.keepers) + rowsOf(S.picks)) * (cellH + gap) + (S.keepers.length ? 100 : 0));
+  // (a pick's time on the clock, when Fantrax gives them, on a third line of its cell: the second has no room left)
+  const rowsOf = list => Math.ceil(list.length / 2), cellH = 112, pickH = S.picks.some(p => p.took) ? 146 : cellH, gap = 16;
+  const K = await sharePad(900 + rowsOf(S.keepers) * (cellH + gap) + rowsOf(S.picks) * (pickH + gap) + (S.keepers.length ? 100 : 0));
   const { C, inner, ctx, font, text, round, photo } = K;
   await K.prep([...S.keepers, ...S.picks], false);
   let y = K.top({ kicker: `${S.year ? `${S.year} ` : ''}DRAFT`.toUpperCase(), title: S.league, date: S.date ? fmtDay(S.date) : '' });
@@ -538,9 +539,9 @@ async function draftTeamCanvas(S) {
     y += 52;
   };
   const cw = (w - gap) / 2, pd = 76;
-  const cell = (p, x, cy) => {
-    round(x, cy, cw, cellH, 24, C.card);
-    photo(p, x + 20, cy + (cellH - pd) / 2, pd);
+  const cell = (p, x, cy, h) => {
+    round(x, cy, cw, h, 24, C.card);
+    photo(p, x + 20, cy + (h - pd) / 2, pd);
     const tx = x + 20 + pd + 18, right = x + cw - 22;
     // his +/− on the right of his name (a past keeper, or a draft with no stats: none)
     const g = p.gain == null ? '' : p.gp ? signed(p.gain, 0) : 'DNP';
@@ -550,13 +551,14 @@ async function draftTeamCanvas(S) {
     const room = right - tx - gw, name = ctx.measureText(p.name).width <= room ? p.name : fitText(ctx, shortName(p.name), room);
     text(name, tx, cy + 22, C.text);
     font(23, 500); text(fitText(ctx, `${p.at}${p.now ? ` · ${S.like} #${p.now}` : ''}`, right - tx), tx, cy + 66, C.muted);
+    if (p.took) text(`took ${p.took}`, tx, cy + 100, C.muted);
   };
-  const grid = list => list.forEach((p, i) => {
-    cell(p, x0 + (i % 2) * (cw + gap), y);
-    if (i % 2 || i === list.length - 1) y += cellH + gap;
+  const grid = (list, h) => list.forEach((p, i) => {
+    cell(p, x0 + (i % 2) * (cw + gap), y, h);
+    if (i % 2 || i === list.length - 1) y += h + gap;
   });
-  if (S.keepers.length) { heading('KEEPERS'); grid(S.keepers); y += 28; heading('PICKS'); }
-  grid(S.picks);
+  if (S.keepers.length) { heading('KEEPERS'); grid(S.keepers, cellH); y += 28; heading('PICKS'); }
+  grid(S.picks, pickH);
   return K.done(y - gap);
 }
 

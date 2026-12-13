@@ -448,7 +448,7 @@ function draftTeamCard(d, tid, ps, rank, of) {
     share: {
       league: L ? L.name : '', team, tid, year, like: seasonCtx ? 'finished' : 'now', date: d.date, graded: d.graded, avg: d.graded ? avg : null, n: ps.length, rank, of,
       keepers: ks.map(k => ({ nbaId: k.nbaId, name: k.name, at: k.past ? 'Keeper' : `Keeper · as #${k.slot}`, now: !k.past && k.like ? k.like : null, ...graded(k) })),
-      picks: sorted.map(p => ({ nbaId: p.nbaId, name: p.name, at: `R${p.round} · #${p.pick}`, round: p.round, pick: p.pick, now: d.graded && p.gp ? p.rank : null, ...graded(p) })),
+      picks: sorted.map(p => ({ nbaId: p.nbaId, name: p.name, at: `R${p.round} · #${p.pick}`, round: p.round, pick: p.pick, now: d.graded && p.gp ? p.rank : null, took: took.has(p.pick) ? fmtWait(took.get(p.pick)) : null, ...graded(p) })),
     },
   };
 }
@@ -459,7 +459,7 @@ const draftTeamText = S => {
   return [`${S.league ? `${S.league} · ` : ''}${S.team}: ${S.year ? `${S.year} ` : ''}draft`,
     ...(S.avg != null ? [`${signed(S.avg, 1)} a pick on average${S.rank ? `, ${ordinal(S.rank)} of ${S.of} teams` : ''}`] : []),
     ...(S.keepers.length ? [`Keepers: ${S.keepers.map(k => `${k.name}${g(k)}`).join(', ')}`] : []),
-    S.picks.map(p => `R${p.round} #${p.pick} ${p.name}${g(p)}`).join('\n')].join('\n\n');
+    S.picks.map(p => `R${p.round} #${p.pick} ${p.name}${g(p)}${p.took ? ` · took ${p.took}` : ''}`).join('\n')].join('\n\n');
 };
 function draftTeamShare(L, S) {
   const slug = t => t.replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase();

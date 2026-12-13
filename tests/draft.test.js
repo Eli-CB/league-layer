@@ -341,10 +341,15 @@ test("Draft awards: Trigger Finger and Clock Milker, from Fantrax's pick times (
   assert.match(card(B), /R3 · pick #8 · took 6m 40s</);
   assert.match(card(A), /R1 · pick #1 · took 5s</, "the first pick's, from the draft's start");
   assert.equal(app.fmtWait(4500), '1h 15m');
+  // and its Share: the text says each pick's time, the picture has it on each pick's cell
+  const shared = app.draftTeamCard(d, B, picks.filter(p => p.teamId === B)).share;
+  assert.deepEqual(Array.from(shared.picks, p => p.took), ['1m 40s', '1m 40s', '6m 40s']);
+  assert.match(app.draftTeamText(shared), new RegExp(`R3 #8 ${r[7].name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} · took 6m 40s$`));
   // a draft whose picks all carry one time (Fantrax rewrites an old draft's): no pick clocks
   for (const p of picks) p.at = start + 1000;
   assert.ok(!app.draftAwards(d).some(x => x.label === 'Trigger Finger' || x.label === 'Clock Milker'));
   assert.ok(!card(A).includes('took'), 'nor pick times on the cards');
+  assert.ok(!app.draftTeamText(app.draftTeamCard(d, A, picks.filter(p => p.teamId === A)).share).includes('took'), 'nor in their Share');
   // no times at all (ESPN, Sleeper, Yahoo): none either
   for (const p of picks) p.at = null;
   assert.ok(!app.draftAwards(d).some(x => x.label === 'Trigger Finger'));
