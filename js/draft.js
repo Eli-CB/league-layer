@@ -278,12 +278,12 @@ function draftClockAwards(d, { plural, who, row, teamWho, teamAward, standout, b
   if (!waits) return;
   const clocks = byTeam(waits).map(t => { const ss = t.xs.map(x => x.s); return { ...t, avg: sum(ss) / ss.length, quick: sortDesc(t.xs, x => -x.s)[0], long: sortDesc(t.xs, x => x.s)[0] }; });
   if (clocks.length < 2) return;
-  const sec = s => `${Math.round(s)}s`;
+  const sec = fmtWait; // (6m 40s, not 400s: the owner's ask, Dec 2026)
   // each award: its winners by their average, their quickest (or longest) pick, and every team's in the breakdown
   const give = (label, sign, word, end, order) => {
     const won = best(clocks, t => sign * tenth(t.avg));
     const rows = sortDesc(clocks, t => sign * t.avg).map(t => row(teamWho(t), `${word}: ${who(t[end].p)}, ${sec(t[end].s)}`, sec(t.avg))).join('');
-    const [said, more] = standout(`: their picks took ${plural(Math.round(won[0].avg), 'second')} on average`, won, word, t => ({ p: t[end].p, v: sec(t[end].s) }));
+    const [said, more] = standout(`: their picks took ${won[0].avg < 59.5 ? plural(Math.round(won[0].avg), 'second') : sec(won[0].avg)} on average`, won, word, t => ({ p: t[end].p, v: sec(t[end].s) }));
     teamAward(label, won, said, `Each team's average pick time, ${order} first. A pause in the draft counts as pick time.`, rows, more);
   };
   give('Trigger Finger', -1, 'quickest', 'quick', 'fastest');

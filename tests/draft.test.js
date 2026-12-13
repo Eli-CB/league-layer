@@ -321,7 +321,7 @@ test("Draft awards: Trigger Finger and Clock Milker, from Fantrax's pick times (
   const get = label => app.draftAwards(d).find(x => x.label === label);
   // by the average (the owner's ask: one number), the pause in it; the winner's quickest (longest) pick named and its face on the card
   assert.equal(get('Trigger Finger').text, `${app.fxTeamName(A)}: their picks took 5 seconds on average; quickest: ${app.lastName(r[0].name)} (5s)`);
-  assert.equal(get('Clock Milker').text, `${app.fxTeamName(B)}: their picks took 200 seconds on average; longest: ${app.lastName(r[7].name)} (400s)`);
+  assert.equal(get('Clock Milker').text, `${app.fxTeamName(B)}: their picks took 3m 20s on average; longest: ${app.lastName(r[7].name)} (6m 40s)`, 'minutes and seconds past a minute (the owner\'s ask)');
   // on the card the player has a line of his own under the award's, in the lighter text (the owner's ask)
   assert.ok(!get('Trigger Finger').html.includes('quickest'));
   assert.match(app.standoutCard(get('Trigger Finger')), new RegExp(`<div class="rx-text">[^]*</div><div class="rx-aside">Quickest: <button[^>]*data-nba="${r[0].id}"[^>]*>[^<]+</button> [(]5s[)]</div>`));
@@ -330,10 +330,10 @@ test("Draft awards: Trigger Finger and Clock Milker, from Fantrax's pick times (
   assert.ok(get('Clock Milker').aside.includes(`data-nba="${r[7].id}"`), 'his name (on the line under the award) opens his card');
   const rows = get('Clock Milker').detail.html.split('<li>').slice(1);
   assert.deepEqual(Array.from(rows, x => x.match(/data-team="([^"]+)"/)[1]), [B, C, A], 'slowest first');
-  assert.match(rows[0], new RegExp(`longest: <button[^>]*data-nba="${r[7].id}"[^>]*>[^<]+</button>, 400s</div>.*>200s</b>`));
+  assert.match(rows[0], new RegExp(`longest: <button[^>]*data-nba="${r[7].id}"[^>]*>[^<]+</button>, 6m 40s</div>.*>3m 20s</b>`));
   const fastRows = get('Trigger Finger').detail.html.split('<li>').slice(1);
   assert.deepEqual(Array.from(fastRows, x => x.match(/data-team="([^"]+)"/)[1]), [A, C, B], 'fastest first');
-  assert.match(fastRows[2], />quickest: <button[^>]*>[^<]+<\/button>, 100s<\/div>/, "each team's quickest pick, not its longest");
+  assert.match(fastRows[2], />quickest: <button[^>]*>[^<]+<\/button>, 1m 40s<\/div>/, "each team's quickest pick, not its longest");
   assert.ok(!/typical/.test(get('Trigger Finger').detail.html + get('Clock Milker').text), 'no typical pick any more');
   // each team's draft card says how long each of its picks took (the owner's ask, Dec 2026), a long one in minutes
   const card = tid => app.draftTeamCard(d, tid, picks.filter(p => p.teamId === tid)).html;
