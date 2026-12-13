@@ -107,9 +107,9 @@ million ms), 30 s of CPU a request (the free plan's 10 ms is why the injury watc
 Cache API calls and 10,000 subrequests a request (free: 50), a million KV writes a month (free: 1,000 a day). Nothing
 stops at a daily cap any more: a busy night costs cents instead. The owner's alone (Billing, in Cloudflare's dashboard):
 the plan, and any spending alert or limit (Billing, Spend Management). A spending limit stops every Worker on the
-account, this one included (the live feed, injury watch, error log, the data job's start), not the site, whose files are
-free static assets; the page falls back to ESPN directly. Requests to the site itself (`hosting/`) are free and count
-nowhere. The domain's own plan (the rate limiting rule, below) is apart, and still free. The live feed's 16 box scores a
+account, this one included (the live feed, injury watch, error log, the data job's start), and since Dec 12, 2026 the
+site's home page too, which runs `hosting/preview.js` (its other files are free static assets and keep working); the page
+falls back to ESPN directly. Home-page visits count as Worker requests; the site's other files count nowhere. The domain's own plan (the rate limiting rule, below) is apart, and still free. The live feed's 16 box scores a
 build (was 3) need the owner's `npx wrangler deploy` (written Nov 30, 2026).
 
 ## Requests from outside the site

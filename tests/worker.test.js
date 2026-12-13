@@ -412,3 +412,55 @@ test("the Worker's copies: one request rebuilds an old one, the others take it o
     assert.ok(realNow() - started < 200, `answered in ${realNow() - started} ms`);
   } finally { globalThis.fetch = realFetch; globalThis.caches = realCaches; Date.now = realNow; }
 });
+
+test("the site's link previews: a shared league link's card names the league and what it opens", async () => {
+  const site = (await import('../hosting/preview.js')).default;
+  const html = '<html><head><title>League Layer</title><meta property="og:title" content="x"></head></html>';
+  const store = new Map(), asked = [];
+  const real = { fetch: globalThis.fetch, caches: globalThis.caches, HTMLRewriter: globalThis.HTMLRewriter };
+  globalThis.caches = { default: { match: async r => (store.has(r.url) ? store.get(r.url).clone() : undefined), put: async (r, res) => { store.set(r.url, res); } } };
+  globalThis.fetch = async u => {
+    asked.push(String(u));
+    const s = String(u), body = s.includes('sleeper') ? { name: "Dan's League" } : s.includes('fantrax') ? { leagueName: 'Keepers and Creepers' }
+      : s.includes('/fba/') ? null : { settings: { name: 'Gridiron Pals' } };
+    return body ? new Response(JSON.stringify(body)) : new Response('', { status: 404 });
+  };
+  // (Cloudflare's HTMLRewriter isn't in Node: this one records what each tag is set to)
+  let seen;
+  globalThis.HTMLRewriter = class { constructor() { this.hs = []; } on(sel, h) { this.hs.push([sel, h]); return this; }
+    transform(res) { seen = {}; for (const [sel, h] of this.hs) h.element({ setAttribute: (k, v) => { seen[sel] = v; }, setInnerContent: v => { seen[sel] = v; }, append: v => { seen[sel] = v; } }); return res; } };
+  const env = { ASSETS: { fetch: async () => new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } }) } };
+  const open = async (q, headers = { 'user-agent': 'facebookexternalhit/1.1 Facebot Twitterbot/1.0' }) => {
+    const waits = [];
+    seen = null;
+    const res = await site.fetch(new Request(`https://leaguelayer.com/${q}`, { headers }), env, { waitUntil: p => waits.push(p) });
+    await Promise.all(waits);
+    return res;
+  };
+  try {
+    await open('?league=my19c8mwmoipvhon&period=7');
+    assert.equal(seen['meta[property="og:title"]'], 'Period 7 recap: Keepers and Creepers');
+    assert.equal(seen['meta[property="og:url"]'], 'https://leaguelayer.com/?league=my19c8mwmoipvhon&period=7', "the link's own address, not the home page's");
+    assert.match(seen.head, /noindex/);
+    await open('?league=my19c8mwmoipvhon&from=a&to=b&give=1&get=2');
+    assert.equal(seen['meta[property="og:title"]'], 'A trade in Keepers and Creepers');
+    assert.equal(asked.length, 1, "the league's name is kept: Fantrax asked once");
+    await open('?league=1336466264633135104&trend=down');
+    assert.equal(seen['meta[property="og:title"]'], 'Cooling off in Dan’s League', "a typed ' is a ’ (apps show &#39;)");
+    await open('?league=1388378031520772096&period=3&view=games');
+    assert.equal(seen['meta[property="og:title"]'], 'Period 3 top games: Dan’s League');
+    await open('?league=1715452380');
+    assert.equal(seen['meta[property="og:title"]'], 'Gridiron Pals: draft recap', "ESPN: football's season when basketball has no such league");
+    assert.ok(asked.some(u => u.includes('/fba/')) && asked.some(u => u.includes('/ffl/')));
+    globalThis.fetch = async () => { throw new Error('down'); };
+    await open('?league=zzzzzzzzzzzz&period=2');
+    assert.equal(seen['meta[property="og:title"]'], 'Period 2 recap', 'no name: the card still says what it opens');
+    const n = asked.length;
+    const r = await open('?league=my19c8mwmoipvhon&period=7', { 'user-agent': 'Mozilla/5.0 Chrome/140', 'sec-fetch-dest': 'document' });
+    assert.equal(seen, null, "a person's browser gets the page as it is, at once");
+    assert.equal(await r.text(), html);
+    await open('');
+    assert.equal(seen, null, 'the home page without a league: untouched');
+    assert.equal(asked.length, n);
+  } finally { Object.assign(globalThis, real); }
+});

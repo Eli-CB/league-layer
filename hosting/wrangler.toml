@@ -1,5 +1,6 @@
 # League Layer's site on Cloudflare (README.md beside this): the files the site workflow's deploy job gathers into _site,
-# served as they are. No script, so its requests are free and count nowhere (not against api.leaguelayer.com's 100,000 a day).
+# served as they are, free. One script, preview.js, runs for the home page alone (run_worker_first): a shared link's
+# preview card names its league (README.md, "Link previews"). Those requests count as Worker requests (Workers Paid).
 # The workflow deploys it (CLOUDFLARE_API_TOKEN secret, CLOUDFLARE_ACCOUNT_ID variable): never run wrangler here yourself.
 name = "leaguelayer-site"
 compatibility_date = "2026-10-01"
@@ -11,8 +12,12 @@ compatibility_date = "2026-10-01"
 routes = [{ pattern = "leaguelayer.com/*", zone_name = "leaguelayer.com" }]
 # no second copy at leaguelayer-site.<subdomain>.workers.dev (the test address before the move)
 workers_dev = false
+main = "preview.js"
 
 [assets]
 directory = "../_site"
+binding = "ASSETS"
+# the script only for the home page (where a shared ?league= link lands); every other file never reaches it
+run_worker_first = ["/"]
 # an address with no file: 404.html, answered 404 (as GitHub Pages did)
 not_found_handling = "404-page"
