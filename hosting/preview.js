@@ -10,8 +10,9 @@ const WAIT = 2500; // ms a league's site may take before the card goes out as th
 // (fantrax.js leagueSourceOf, kept the same)
 const sourceOf = id => (/^(nba|\d+)\.l\.\d+$/.test(id) ? 'yahoo' : /^\d{15,20}$/.test(id) ? 'sleeper' : /^\d+(-\d{4})?$/.test(id) ? 'espn' : 'fantrax');
 
+// (a user-agent of its own: a Worker's fetch sends none, and Fantrax answers 403 to that, seen Dec 13, 2026)
 const getJson = async url => {
-  const r = await fetch(url, { signal: AbortSignal.timeout(WAIT), headers: { accept: 'application/json' } });
+  const r = await fetch(url, { signal: AbortSignal.timeout(WAIT), headers: { accept: 'application/json', 'user-agent': 'LeagueLayer-LinkPreview/1.0 (+https://leaguelayer.com)' } });
   return r.ok ? r.json() : null;
 };
 
@@ -36,7 +37,7 @@ async function askName(id) {
 
 // ...kept in Cloudflare's cache, so a link pasted in a busy chat asks the league's site once a day
 async function leagueName(id, ctx) {
-  const cache = caches.default, key = new Request(`${SITE}/__preview-name/${encodeURIComponent(id)}`);
+  const cache = caches.default, key = new Request(`${SITE}/__preview-name/v2/${encodeURIComponent(id)}`);
   const kept = await cache.match(key);
   if (kept) return kept.text();
   const name = (await askName(id).catch(() => '')).trim().slice(0, 80);

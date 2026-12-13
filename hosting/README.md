@@ -51,7 +51,8 @@ every other file is still free; each home-page visit counts as a Worker request 
 - Only previewers get the rewrite (no `Sec-Fetch-Dest`, which every browser opening a page sends, or a bot's name): a
   person's visit is the file at once. A league's name comes from Fantrax, Sleeper or ESPN (basketball's season, then
   football's) and is kept a day in Cloudflare's cache (a miss an hour); a site that takes over 2.5 s gives the card
-  without the name. Yahoo's leagues are private: no name. These cards add `noindex`, so search keeps showing the home page.
+  without the name. Yahoo's leagues are private: no name. Its requests send a user-agent: a Worker's fetch has none by
+  default, and Fantrax answers that with 403 (every Fantrax card came without its name on the first deploy). These cards add `noindex`, so search keeps showing the home page.
 - What a link opens is read from after `?` only (the `#` part never reaches a server): `period` a recap, `from`+`to` a
   trade, `trend` Trends, nothing else the draft (`draftUrl`). A new kind of share link adds its line in `previewText`.
 - Check after a deploy: paste a recap link into Discord or a chat, or `curl -A Discordbot "https://leaguelayer.com/?league=my19c8mwmoipvhon&period=1" | grep og:title`.

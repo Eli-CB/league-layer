@@ -419,8 +419,9 @@ test("the site's link previews: a shared league link's card names the league and
   const store = new Map(), asked = [];
   const real = { fetch: globalThis.fetch, caches: globalThis.caches, HTMLRewriter: globalThis.HTMLRewriter };
   globalThis.caches = { default: { match: async r => (store.has(r.url) ? store.get(r.url).clone() : undefined), put: async (r, res) => { store.set(r.url, res); } } };
-  globalThis.fetch = async u => {
+  globalThis.fetch = async (u, o) => {
     asked.push(String(u));
+    assert.ok(o.headers['user-agent'], 'a user-agent: Fantrax answers 403 without one');
     const s = String(u), body = s.includes('sleeper') ? { name: "Dan's League" } : s.includes('fantrax') ? { leagueName: 'Keepers and Creepers' }
       : s.includes('/fba/') ? null : { settings: { name: 'Gridiron Pals' } };
     return body ? new Response(JSON.stringify(body)) : new Response('', { status: 404 });
