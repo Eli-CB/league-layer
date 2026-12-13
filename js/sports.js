@@ -279,3 +279,6 @@ const gamesTag = (n, tight, words) => (isHockey() && words ? `${n} game${n === 1
 const isGoalie = p => isHockey() && !!p && (p.pos || []).includes('G');
 // a category that isn't a player's kind: a skater has no saves, a goalie no goals (goalieCats: hockey's alone)
 const notHisCat = (c, goalie) => !!SPORT.goalieCats && SPORT.goalieCats.includes(c.key) !== goalie;
+// the categories some player in a list can have: a list with no goalie loses the goalie columns (W, OTL, SOL, SO...), one of
+// goalies alone the skaters' (they'd be blank on every row); fantasy points stay, and an empty list keeps them all
+const catsFor = (cats, players) => (SPORT.goalieCats && players.length ? cats.filter(c => c.fp || players.some(p => !notHisCat(c, isGoalie(p)))) : cats);

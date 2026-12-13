@@ -373,7 +373,7 @@ function perfTable(rows, picked, shown, W, { opp, who, teamOf, photo }) {
     return `<p class="muted small" style="margin:0">${live.at || live.error ? `No games have started yet.${first ? ` First ${SPORT.game.start} ${fmtTime(first.start)}.` : ''}` : "Loading today's games…"}</p>`;
   }
   if (!shown.length) return '<p class="muted small" style="margin:0">No players match these filters.</p>';
-  const pts = leaguePoints(), cats = lineCats().filter(c => !c.fp); // (a points league's shooting pair is one "10/19 FG")
+  const pts = leaguePoints(), cats = catsFor(lineCats().filter(c => !c.fp), shown.map(r => r.raw)); // (a points league's shooting pair is one "10/19 FG"; hockey: only the kinds of player shown)
   const badges = perfBadges(rows, W);
   const rank = new Map([...rows].sort((a, b) => b.v - a.v).map((r, i) => [r, i + 1]));
   const value = perfValueScale(W);

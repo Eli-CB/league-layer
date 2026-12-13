@@ -426,3 +426,28 @@ test('hockey: a skater and a goalie each show only what can be theirs, in hockey
   assert.doesNotMatch(INFO.watch[1](), /tip-off|floor/);
   assert.match(app.get('INFO').dots[1](), /foul trouble/, "basketball's keeps its yellow dot");
 });
+
+test('hockey: a list with no goalie has no goalie columns (W, OTL, SOL, SO), on Trades and Players', async () => {
+  const a = await hockeyApp();
+  await a.loadBoxes();
+  const players = a.get('NBA').players, goalieKeys = new Set(a.get('SPORT').goalieCats);
+  const goalie = players.find(p => p.pos.includes('G') && p.cur), [s1, s2] = players.filter(p => p.pos.includes('C') && p.cur);
+  assert.ok(a.scoreCats().some(c => c.key === 'otl') && a.scoreCats().some(c => c.key === 'sol'), 'the league scores them');
+  const [t1, t2] = a.fxPickable().map(t => t.id);
+  const keys = M => M.rows.map(r => r.key);
+  const skaters = a.tradeModel({ from: t1, to: t2, give: [String(s1.id)], get: [String(s2.id)] });
+  assert.ok(!keys(skaters).some(k => goalieKeys.has(k)), keys(skaters).join());
+  assert.ok(keys(skaters).includes('g') && keys(skaters).includes('fp'), 'skaters keep theirs, and FP');
+  const both = a.tradeModel({ from: t1, to: t2, give: [String(s1.id)], get: [String(goalie.id)] });
+  assert.ok(['w', 'otl', 'sol', 'so'].every(k => keys(both).includes(k)), keys(both).join());
+  // the Players table: centers alone, no goalie columns; goalies alone, no skater ones
+  const head = () => (a.viewPlayers().match(/<thead>[\s\S]*?<\/thead>/) || [''])[0];
+  const ui = a.get('ui');
+  ui.perfPos = ['C'];
+  assert.doesNotMatch(head(), /data-key="(w|otl|sol|so)"|>OTL<|>SOL</);
+  ui.perfPos = ['G'];
+  const g = head();
+  assert.match(g, />OTL</);
+  assert.doesNotMatch(g, />SOG</);
+  ui.perfPos = [];
+});

@@ -153,6 +153,7 @@ function tradeModel(T) {
     return { tid, sender, name: fxTeamName(tid) || 'Team', players, picks, sum: sum(players.map(value)), value: sum(players.map(over)), tot: totals(players) };
   };
   const A = side(T.from, T.get, T.getPicks, T.to), B = side(T.to, T.give, T.givePicks, T.from);
+  const cats = catsFor(dealCats(), [...A.players, ...B.players]); // (hockey: no goalie in the deal, no goalie stats)
   const row = (key, label, a, b, show, neg) => {
     const sa = show(a), sb = show(b);
     return { key, label, a, b, sa, sb, lead: a == null || b == null || sa === sb ? 0 : (neg ? a < b : a > b) ? 1 : -1 };
@@ -180,8 +181,8 @@ function tradeModel(T) {
   const P = playoffDays();
   if (P) for (const S of [A, B]) S.po = sum(S.players.map(p => playoffGames(p, P)));
   const rows = [row('value', valueLabel(), A.value, B.value, v => fmtValue(v)), ...(P ? [row('po', 'Playoff games', A.po, B.po, fmtGames)] : []),
-    ...dealCats().map(c => (c.shot ? pairRow(c) : c.pct && !c.rate ? shotRow(c) : row(c.key, c.label, catOf(A.tot, c), catOf(B.tot, c), v => dealShow(c, v), c.neg)))];
-  return { A, B, rows, P };
+    ...cats.map(c => (c.shot ? pairRow(c) : c.pct && !c.rate ? shotRow(c) : row(c.key, c.label, catOf(A.tot, c), catOf(B.tot, c), v => dealShow(c, v), c.neg)))];
+  return { A, B, rows, P, cats };
 }
 // The playoffs in words, for tips and notes: "weeks 19–23 (Mar 1 – Apr 11)"
 const playoffWeeks = P => `week${P.ps.length > 1 ? `s ${P.ps[0].n}–${P.ps[P.ps.length - 1].n}` : ` ${P.ps[0].n}`} (${fmtMonthDay(P.from)} – ${fmtMonthDay(P.to)})`;
@@ -198,7 +199,7 @@ function tradeCard(T, Y) {
   // the sides with something in the deal (Share once both have); totals compared only when both have players
   const sides = [[M.A, 1], [M.B, -1]].filter(([S]) => S.players.length || S.picks.length), shareable = sides.length === 2;
   const both = !!(M.A.players.length && M.B.players.length);
-  const cats = dealCats().filter(c => !c.fp), rowOf = new Map(M.rows.map(r => [r.key, r])), ncol = 5 + cats.length + (P ? 1 : 0);
+  const cats = M.cats.filter(c => !c.fp), rowOf = new Map(M.rows.map(r => [r.key, r])), ncol = 5 + cats.length + (P ? 1 : 0);
   // the playoffs' column (a league with playoffs to come): his games in them, each side's added up, your net
   const poTip = P ? `Games in the league's playoffs, ${playoffWeeks(P)}${P.started ? ', still to play' : ''}${isOneGame() ? ': the playoff weeks he plays in, as one game a week counts' : isHockey() ? ': a goalie\'s expected starts' : ''}` : '';
   const poCell = (v, cls = '') => (P ? `<td class="num tp-po${cls}">${v}</td>` : '');
