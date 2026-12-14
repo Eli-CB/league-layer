@@ -309,7 +309,7 @@ function sbBuildRecap(mon) {
       if (!days.has(d)) continue;
       if (!w) w = { p: playerFromRaw(raw), tid: sbOwns(id) ? SB_ME : null, line: {}, n: 0 }; // (one of yours: "My team")
       addLine(w.line, line); w.n++;
-      games.push({ p: w.p, tid: w.tid, line, v: lineValue(line), min: true }); // (a game's card shows his minutes: the owner's ask)
+      games.push({ p: w.p, tid: w.tid, line, v: lineValue(line) });
     }
     if (!w) continue;
     w.line.gp1 = w.n; w.v = lineValue(w.line); // (its games: a box line counts its own)

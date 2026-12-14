@@ -80,9 +80,10 @@ const INFO = {
     <p><b>Results</b>: the period's top team has its record in green and the bottom one in red: the record had it played every other team that period (9-0). In a category league they're the best and worst of those records; in a points league the most and fewest points. Hover one for the numbers.</p>
     <p>A finished period's standouts across the league, counted from that period's real lineups and the NBA box scores (as a finished period on the Matchups tab counts one matchup), then every matchup's result. Only starters count. Stat lines show your league's categories.</p>
     <ul><li><b>Best period:</b> the most value from a starter's games that period (categories won, or fantasy points in points leagues), with his per-game line.</li>
-    <li><b>Best game:</b> the best single game by a starter.</li>
+    <li><b>Best game:</b> the best single game by a starter, with his minutes.</li>
     <li><b>Worst period:</b> the starter who did the least a game over the period (2 or more games), with his per-game line.</li>
-    <li><b>Worst game:</b> the worst single game by a starter.</li>
+    <li><b>Worst game:</b> the worst single game by a starter, with his minutes.</li>
+    <li>A period's card (Best and Worst period, Above and Below his average) says how many of his NBA team's games he missed while starting.</li>
     <li><b>Street clothes:</b> the starter who missed the most of his NBA team's games while in a starting lineup that period (injury, rest or coach's decision; the box scores can't tell which).</li>
     <li><b>Bench regret:</b> the one bench-for-starter swap that would have changed a result most (see Bench swaps on the Matchups tab, for a finished period).</li>
     <li><b>Points leagues:</b> <b>Carried</b>, the starter with the biggest share of his team's points (a fifth or more); <b>Tough luck</b>, the best score that lost, when it was in the league's top half; <b>Lucky win</b>, the worst score that won, when it was in the bottom half.</li>

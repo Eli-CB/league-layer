@@ -38,11 +38,11 @@ function lineTiles(s, perGame) {
 }
 
 // what a standout's card shows of his line (the tab's, the picture's), kept short (the owner's ask, Nov 2026): not his
-// minutes (but a card that asks, min: the sandbox's Best / Worst game), and a week's percentages without makes/attempts a
+// minutes (but a card that asks, min: a Best / Worst game), and a week's percentages without makes/attempts a
 // game (a game's keep theirs: "17/30")
 const cardTiles = (tiles, per, min) => tiles.filter(t => min || t.k !== 'MIN').map(t => (per && t.made ? { ...t, made: '' } : t));
-// a card's numbers: cardTiles, then any games his team played that week without him, "1 MISSED" (the sandbox's: missed;
-// among the numbers, as the award's line has no room beside the next four's photos)
+// a card's numbers: cardTiles, then any games his team played that week without him, "1 MISSED" (missed; among the
+// numbers, as the award's line has no room beside the next four's photos)
 const cardLine = it => [...cardTiles(it.tiles, it.per, it.min), ...(it.missed ? [{ v: String(it.missed), k: 'MISSED' }] : [])];
 
 function buildRecap(L, P, period) {
@@ -107,6 +107,10 @@ function buildRecap(L, P, period) {
   // the starters who missed the most of their NBA team's games while in a starting lineup that week
   const missedBy = Object.entries(startersMissed({ ...L, weeks: rps, fidNba: currentFidNba() }, P.G) || {}).flatMap(([tid, ps]) => ps.filter(x => x.games).map(x => ({ ...x, tid })));
   const most = Math.max(0, ...missedBy.map(x => x.games));
+  // each starter's week says the games he missed while starting, as Street clothes counts them (the owner's ask, Dec 14,
+  // 2026: "1 MISSED" among a week's numbers, cardLine)
+  const missedOf = new Map(missedBy.map(x => [`${x.tid}|${x.nba}`, x.games]));
+  for (const w of weeks) w.missed = missedOf.get(`${w.tid}|${w.p.nbaId}`) || 0;
   // Points leagues: every team's score, ranked, for the luck of the draw: the best score that lost, the worst that won
   // (each only when it was on the wrong side of the league's middle), and the starter who carried his team (the biggest
   // share of its points). (The closest final is the Fantasy teams view's Closest win, any margin: nearest)
@@ -260,8 +264,8 @@ const catNum = (v, c) => (c.pct ? v.toFixed(3).replace(/^0/, '') : fmt(v, Math.a
 
 // The standouts as { label, html, text for sharing } (no emoji, the owner's ask); a player's instead { label, text, p, tid,
 // stats (his line in words), tiles (lineTiles), per (the games a week's line is a game of), score: [value or points, unit],
-// any aside (a line under his numbers); from the sandbox also missed (his team's games that week without him) and min
-// (his minutes among his numbers) }, drawn as a card with his photo; one naming players also { faces }. Names in a
+// any aside (a line under his numbers), missed (a week's games his team played without him, while starting in a league)
+// and min (his minutes among his numbers: a Best or Worst game's) }, drawn as a card with his photo; one naming players also { faces }. Names in a
 // line are plain links, in line with the text. Each also { key }: its award's name in make. view: one of RECAP_VIEWS
 // (keys: only these awards, in this order)
 function recapItems(X, view = 'all', keys = null) {
@@ -275,7 +279,7 @@ function recapItems(X, view = 'all', keys = null) {
     const parts = fullLine(x.line, perGame), head = perGame ? `${gamesTag(x.line.gp1)}${x.missed ? ` (${x.missed} missed)` : ''}, per game: ` : '';
     return it(label, '', `${who(x.p, x.tid)}: ${head}${parts.join(', ')}${aside ? ` (${aside})` : ''}`, { p: x.p, tid: x.tid, stats: `${head}${parts.join(' · ')}`,
       tiles: lineTiles(x.line, perGame), per: perGame ? x.line.gp1 : 0, score: [isPoints() && !perGame ? fmtFp(x.v) : fmtValue(x.v, perGame ? 1 : 2), unit], aside,
-      missed: perGame ? x.missed || 0 : 0, min: !!x.min });
+      missed: perGame ? x.missed || 0 : 0 });
   };
   // above or below his season: his value a game, beside his season's a game (the others show the period's whole value)
   // (short: what the Players view's short card shows, how far from his season)
@@ -292,9 +296,10 @@ function recapItems(X, view = 'all', keys = null) {
       const o = stand(`#${i + 1}`, x, false), vs = gameVs(x), day = `${fmtMonthDay(x.date)}${vs ? ` ${vs}` : ''}`;
       return { ...o, text: `${who(x.p, x.tid)}, ${day}: ${o.score.join(' ')}, ${fullLine(x.line, false).join(', ')}`, x, day };
     }),
-    game: () => X.game && stand('Best game', X.game, false),
+    // (a game's card shows his minutes: the owner's ask, Dec 14, 2026)
+    game: () => X.game && { ...stand('Best game', X.game, false), min: true },
     brick: () => X.brick && stand(X.week ? 'Worst week' : 'Worst period', X.brick, true),
-    dud: () => X.dud && stand('Worst game', X.dud, false),
+    dud: () => X.dud && { ...stand('Worst game', X.dud, false), min: true },
     above: () => X.above && versus('Above his average', X.above),
     below: () => X.below && versus('Below his average', X.below),
     atPos: () => (X.atPos || []).map(({ label, x }) => ({ ...stand(label, x, !isOneGame()), pos: label.replace(/^Best /, '') })),

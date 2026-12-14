@@ -45,6 +45,11 @@ test('weekly recap: every final of a finished week, the standouts, and a message
     assert.ok(!html.includes('rx-meta') && !mvpCard.includes('class="pt ') && !mvpCard.includes('data-action="sport-team"') && !mvpCard.includes(' MIN') && !/\d\/\d/.test(mvpCard), 'no NBA team, positions, minutes or a week\'s makes/attempts');
     const gameCard = players.slice(players.indexOf('Best game'), players.indexOf('</article>', players.indexOf('Best game')));
     assert.ok(gameCard.includes(` ${X.game.line.fgm}/${X.game.line.fga}`), "a game's makes/attempts kept");
+    // a game's card shows his minutes; a period's the games he missed while starting, as Street clothes counts them (the owner's ask, Dec 14, 2026)
+    assert.ok(gameCard.includes(`<b>${Math.round(X.game.line.min)}</b> MIN`), "a game's minutes");
+    const missedOf = new Map(X.missed.map(x => [`${x.tid}|${x.nba}`, x.games]));
+    assert.ok([X.mvp, ...X.mvpNext, X.brick, ...X.brickNext].every(x => Number.isInteger(x.missed) && x.missed >= 0 && x.missed <= 7 && (!missedOf.has(`${x.tid}|${x.p.nbaId}`) || x.missed === missedOf.get(`${x.tid}|${x.p.nbaId}`))), "a period's games missed while starting");
+    assert.equal(mvpCard.includes(' MISSED'), X.mvp.missed > 0);
     // the finals agree with Fantrax's standings (week 1 is the only finished week)
     for (const g of X.games) {
       const ra = L.standings.find(r => r.id === g.a);
