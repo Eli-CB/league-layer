@@ -442,6 +442,14 @@ test("the sandbox's Recap: a finished week's top players across the sport, My te
   assert.match(html, /rx-lead[\s\S]*?Above his average[\s\S]*?<b>\+[\d.]+<\/b> VAL/, 'its card leads with how far');
   const X = a.sbRecap('2026-10-19'), maxey = X.mvp.p.nbaId;
   assert.equal(X.mvp.line.gp1, 4, 'his games that week, each once');
+  // a week's card: the games his team played without him (the owner's ask); a game's card: his minutes
+  const teamGames = x => [0, 1, 2, 3, 4, 5, 6].filter(i => a.get('BOX').finals.has(`${a.addDays('2026-10-19', i)} ${a.nbaById.get(x.p.nbaId).team}`)).length;
+  assert.ok([X.mvp, ...X.mvpNext, X.brick, ...X.brickNext].filter(Boolean).every(x => x.missed === teamGames(x) - x.line.gp1), 'missed: his team\'s games less his');
+  const items = a.recapItems(X, 'players', a.SB_RECAP_KEYS), item = k => items.find(x => x.key === k);
+  assert.ok(a.cardTiles(item('game').tiles, 0, item('game').min).some(t => t.k === 'MIN') && a.cardTiles(item('dud').tiles, 0, item('dud').min).some(t => t.k === 'MIN'), 'a game shows his minutes');
+  assert.ok(!a.cardTiles(item('mvp').tiles, item('mvp').per, item('mvp').min).some(t => t.k === 'MIN'), 'a week doesn\'t');
+  assert.equal(a.cardLine({ tiles: [{ v: '30', k: 'MIN' }, { v: '20', k: 'PTS' }], per: 3, missed: 1 }).map(t => `${t.v} ${t.k}`).join(), '20 PTS,1 MISSED');
+  assert.equal(a.cardLine({ tiles: [{ v: '30', k: 'MIN' }, { v: '20', k: 'PTS' }], per: 0, min: true }).map(t => `${t.v} ${t.k}`).join(), '30 MIN,20 PTS');
   assert.ok(X.mvp.v >= Math.max(...X.mvpNext.map(x => x.v)) && new Set([X.game, ...X.gameNext].map(x => x.p.nbaId)).size === 5, 'the next four games are four other players');
   // one of yours: My team's best, his team in orange
   const other = X.mvpNext[0].p;

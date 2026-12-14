@@ -284,7 +284,7 @@ async function shareCanvas(H) {
   // on the right. Kept short (the owner's ask, Nov 2026): no NBA team or positions, no minutes
   const player = (it, y) => {
     const p = it.p, tx = x0 + 40, tw = x0 + w - 32 - fd - 32 - tx;
-    const units = it.tiles ? statUnits([{ v: it.score[0], k: it.score[1], hot: true }, ...cardTiles(it.tiles, it.per)]) : wordUnits([[it.stats || '', '']]);
+    const units = it.tiles ? statUnits([{ v: it.score[0], k: it.score[1], hot: true }, ...cardLine(it)]) : wordUnits([[it.stats || '', '']]);
     // (any aside on lines of its own under his numbers, gray: "+2.1 over his 3.4 VAL a game this season")
     const lines = lay(units, tw, 27, it.tiles ? 22 : undefined), aside = it.aside ? lay(wordUnits([[it.aside, 'm']]), tw, 27) : [];
     const h = Math.max(fd + 60, 147 + (lines.length + aside.length) * 40);
@@ -339,7 +339,7 @@ async function shareCanvas(H) {
   const gap = 22, hw = (w - gap) / 2, hd = 84, pad = 28, head = 26 + hd + 20;
   const halfLay = it => {
     const lead = it.short ? [{ v: it.short[0], k: it.short[1], hot: true }] : [];
-    const units = it.tiles ? statUnits([...lead, ...cardTiles(it.tiles, it.per)]) : [...statUnits(lead), ...wordUnits([[it.stats || '', '']])];
+    const units = it.tiles ? statUnits([...lead, ...cardLine(it)]) : [...statUnits(lead), ...wordUnits([[it.stats || '', '']])];
     return lay(units, hw - pad * 2, 24, 16);
   };
   const half = (it, x, y, h, worst, lines) => {
@@ -358,7 +358,7 @@ async function shareCanvas(H) {
   // cutout, else his round photo), the award, name and team, his stat line, then the next four's small photos stacked
   const ph = 230, nd = 60;
   const leadLay = it => { const lead = it.short ? [{ v: it.short[0], k: it.short[1], hot: true }] : []; // (above or below his average: how far first)
-    return lay(it.tiles ? statUnits([...lead, ...cardTiles(it.tiles, it.per)]) : [...statUnits(lead), ...wordUnits([[it.stats || '', '']])], hw - pad * 2, 24, 16); };
+    return lay(it.tiles ? statUnits([...lead, ...cardLine(it)]) : [...statUnits(lead), ...wordUnits([[it.stats || '', '']])], hw - pad * 2, 24, 16); };
   const leadH = (it, lines) => pad + ph + 22 + 30 + 44 + 40 + lines.length * 34 + ((it.next || []).length ? nd + 20 : 0) + 18;
   const lead = (it, x, y, h, worst, lines) => {
     round(x, y, hw, h, 28, C.card);

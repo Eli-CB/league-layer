@@ -309,9 +309,13 @@ function sbBuildRecap(mon) {
       if (!days.has(d)) continue;
       if (!w) w = { p: playerFromRaw(raw), tid: sbOwns(id) ? SB_ME : null, line: {}, n: 0 }; // (one of yours: "My team")
       addLine(w.line, line); w.n++;
-      games.push({ p: w.p, tid: w.tid, line, v: lineValue(line) });
+      games.push({ p: w.p, tid: w.tid, line, v: lineValue(line), min: true }); // (a game's card shows his minutes: the owner's ask)
     }
-    if (w) { w.line.gp1 = w.n; w.v = lineValue(w.line); every.push(w); } // (its games: a box line counts its own)
+    if (!w) continue;
+    w.line.gp1 = w.n; w.v = lineValue(w.line); // (its games: a box line counts its own)
+    // his team's finished games that week without him (the owner's ask, Dec 14, 2026: shown by the week's games)
+    w.missed = Math.max(0, [...days].filter(d => BOX.finals.has(`${d} ${raw.team}`)).length - w.n);
+    every.push(w);
   }
   const inTop = x => top.has(x.p.nbaId), weeks = every.filter(inTop), single = games.filter(inTop);
   if (!weeks.length) return null;

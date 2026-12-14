@@ -38,8 +38,12 @@ function lineTiles(s, perGame) {
 }
 
 // what a standout's card shows of his line (the tab's, the picture's), kept short (the owner's ask, Nov 2026): not his
-// minutes, and a week's percentages without makes/attempts a game (a game's keep theirs: "17/30")
-const cardTiles = (tiles, per) => tiles.filter(t => t.k !== 'MIN').map(t => (per && t.made ? { ...t, made: '' } : t));
+// minutes (but a card that asks, min: the sandbox's Best / Worst game), and a week's percentages without makes/attempts a
+// game (a game's keep theirs: "17/30")
+const cardTiles = (tiles, per, min) => tiles.filter(t => min || t.k !== 'MIN').map(t => (per && t.made ? { ...t, made: '' } : t));
+// a card's numbers: cardTiles, then any games his team played that week without him, "1 MISSED" (the sandbox's: missed;
+// among the numbers, as the award's line has no room beside the next four's photos)
+const cardLine = it => [...cardTiles(it.tiles, it.per, it.min), ...(it.missed ? [{ v: String(it.missed), k: 'MISSED' }] : [])];
 
 function buildRecap(L, P, period) {
   const pairs = L.matchups[String(period.n)].filter(m => m.length === 2);
@@ -256,7 +260,8 @@ const catNum = (v, c) => (c.pct ? v.toFixed(3).replace(/^0/, '') : fmt(v, Math.a
 
 // The standouts as { label, html, text for sharing } (no emoji, the owner's ask); a player's instead { label, text, p, tid,
 // stats (his line in words), tiles (lineTiles), per (the games a week's line is a game of), score: [value or points, unit],
-// any aside (a line under his numbers) }, drawn as a card with his photo; one naming players also { faces }. Names in a
+// any aside (a line under his numbers); from the sandbox also missed (his team's games that week without him) and min
+// (his minutes among his numbers) }, drawn as a card with his photo; one naming players also { faces }. Names in a
 // line are plain links, in line with the text. Each also { key }: its award's name in make. view: one of RECAP_VIEWS
 // (keys: only these awards, in this order)
 function recapItems(X, view = 'all', keys = null) {
@@ -267,9 +272,10 @@ function recapItems(X, view = 'all', keys = null) {
   const name = (p, bold) => playerBtn(p.nbaId, p.name, bold ? `<b>${esc(nameShown(p.name, p.nbaId))}</b>` : undefined);
   const unit = isPoints() ? 'FP' : 'VAL';
   const stand = (label, x, perGame, aside) => {
-    const parts = fullLine(x.line, perGame), head = perGame ? `${gamesTag(x.line.gp1)}, per game: ` : '';
+    const parts = fullLine(x.line, perGame), head = perGame ? `${gamesTag(x.line.gp1)}${x.missed ? ` (${x.missed} missed)` : ''}, per game: ` : '';
     return it(label, '', `${who(x.p, x.tid)}: ${head}${parts.join(', ')}${aside ? ` (${aside})` : ''}`, { p: x.p, tid: x.tid, stats: `${head}${parts.join(' · ')}`,
-      tiles: lineTiles(x.line, perGame), per: perGame ? x.line.gp1 : 0, score: [isPoints() && !perGame ? fmtFp(x.v) : fmtValue(x.v, perGame ? 1 : 2), unit], aside });
+      tiles: lineTiles(x.line, perGame), per: perGame ? x.line.gp1 : 0, score: [isPoints() && !perGame ? fmtFp(x.v) : fmtValue(x.v, perGame ? 1 : 2), unit], aside,
+      missed: perGame ? x.missed || 0 : 0, min: !!x.min });
   };
   // above or below his season: his value a game, beside his season's a game (the others show the period's whole value)
   // (short: what the Players view's short card shows, how far from his season)
@@ -432,9 +438,9 @@ function recapText(L, X, view = 'all') {
 // the lighter text (a team award's standout player: "Quickest: Hart (5s)"). Every face the small round photo on the right, a player award's too (the owner's ask, Nov
 // 2026; the share picture, shareCanvas, is laid out the same). label: the award's title as HTML (the Draft tab's opens its
 // breakdown)
-// a card's numbers: [value, label, class, tip] each "<b>7</b> REB"; a player's line in them (cardTiles: no minutes)
+// a card's numbers: [value, label, class, tip] each "<b>7</b> REB"; a player's line in them (cardLine: no minutes, but a game that asks)
 const tileSpans = list => list.map(([v, k, cls, tip]) => `<span${tip ? ` data-tip="${esc(esc(tip))}"` : ''}><b${cls ? ` class="${cls}"` : ''}>${esc(v)}</b> ${esc(k)}</span>`).join('');
-const lineSpans = x => cardTiles(x.tiles, x.per).map(t => [t.v, `${t.k}${t.made ? ` ${t.made}` : ''}`, '']);
+const lineSpans = x => cardLine(x).map(t => [t.v, `${t.k}${t.made ? ` ${t.made}` : ''}`, '']);
 const standoutFaces = faces => `<div class="rx-faces">${faces.map(f => headshot(f, hsPx(44, 36))).join('')}</div>`;
 function standoutCard(x, label = `<div class="rx-label"><span class="rx-award">${x.label}</span>${x.tiles && x.per ? ` <span class="rx-per">· ${gamesTag(x.per, false, true)}, per game</span>` : ''}</div>`) {
   if (!x.p) {

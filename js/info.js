@@ -184,7 +184,8 @@ const INFO = {
   sbRecap: ['Recap', () => `
     <p>A finished week's top and bottom players across the whole sport, Monday to Sunday, counted from the box scores and valued in the scoring picked (categories won, or fantasy points). Only the top ${SB_RECAP_TOP} players by value a game (in the scoring picked) count, and every game of theirs: there's no league, so no lineups. Each best is beside its worst, with the next four after each (hover one). The latest week first; the arrows step back through earlier ones.</p>
     <ul><li><b>Best week:</b> the most value from a player's games that week, with his per-game line. <b>Worst week:</b> the least a game, over 2 or more games, among regulars (${SPORT.minutes.regular}+ ${SPORT.minutes.words} a game this season).</li>
-    <li><b>Best game</b> and <b>Worst game</b> (a regular's), the next four each another player's.</li>
+    <li>A week's card says how many of his team's games he missed that week.</li>
+    <li><b>Best game</b> and <b>Worst game</b> (a regular's) with his minutes, the next four each another player's.</li>
     <li><b>Above</b> and <b>Below his average:</b> furthest over or under his season's value a game (2 or more games that week, 3 or more this season), never the Best or Worst week again.</li>
     <li><b>My team's best:</b> the best week by one of yours (in the top ${SB_RECAP_TOP} or not), when the Best week isn't already.</li></ul>
     <p>Share sends it as a picture, or the text with a link to the site.</p>`],
