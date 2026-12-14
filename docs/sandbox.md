@@ -14,7 +14,7 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
   a day's player sitting out (Out, not starting, a final without him) dimmed after those playing, as the Live tab's day; full screen, the owner's
   ask Nov 20, 2026: the Live tab's own, `dashFull`/`dashFullBtn`/`dashPhoto`, with no count, search or ✕), Players, Trends
   (My team / Everyone else lists; My team's own list and card don't tag each row "My team"), Recap (`#recap`, `viewSandboxRecap`, the owner's ask, Dec 2, 2026: a generic
-  recap of last week's top players: no league means no lineups, so every game of a finished Monday-to-Sunday week counts, from the box scores, in the scoring picked; "week" in its words,
+  recap of last week's top players: no league means no lineups, so every game of a finished Monday-to-Sunday week counts, from the box scores, in the scoring picked, but only the sport's top 150 by value a game (`SB_RECAP_TOP`, `sbRecapPool`, the owner's ask, Dec 14, 2026; My team's players count for My team's best whatever their rank); "week" in its words,
   not the league Recap's "period". `sbBuildRecap`: each best beside its worst, all lead cards with the next four (the owner's ask, Dec 2, 2026): Best / Worst week, Best / Worst game
   (the next four games each another player's), Above / Below his average (never the Best / Worst week again, compared by player: its rows are copies); the worst are regulars'
   (season minutes a game, `SPORT.minutes.regular`); then My team's best (only when the Best week isn't yours), hockey's hat tricks; no Best at each position (the owner's ask, Dec 2, 2026). Drawn and shared with the league Recap's pieces: `recapItems`, `recapNext`,

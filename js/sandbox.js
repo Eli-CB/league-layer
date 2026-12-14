@@ -272,12 +272,13 @@ function viewSandboxWatch() {
 
 // ----- Recap: a finished week's top players across the sport -----
 // No league, so no lineups: every player's games that week count (Monday to Sunday, as Live's Week), from the saved box
-// scores, valued in the scoring picked. The league Recap's player awards kept to the top (the owner's ask, Dec 2026: a
+// scores, valued in the scoring picked; the sport's top 150 players only (SB_RECAP_TOP). The league Recap's player awards
+// kept to the top (the owner's ask, Dec 2026: a
 // generic recap of last week's top players): each best beside its worst, the next four after
 // each: Best / Worst week, Best / Worst game (each game another player's), Above / Below his average; My team's best
 // (when the Best week isn't already one of yours), hockey's hat
 // tricks. Drawn and shared with the league Recap's cards and picture (recap.js, share.js). The latest week first.
-const sbRecaps = new Map(); // "sport|monday|scoring|My team" -> the week's recap, or null with no games
+const sbRecaps = new Map(); // "sport|monday|stats used|scoring|My team" -> the week's recap, or null with no games
 keep('box players sport', () => sbRecaps.clear());
 // the finished weeks with games, by their Monday, oldest first (this week's isn't over)
 function sbRecapWeeks() {
@@ -286,25 +287,33 @@ function sbRecapWeeks() {
 }
 const sbWeekName = mon => `${fmtMonthDay(mon)} – ${fmtMonthDay(addDays(mon, 6))}`;
 function sbRecap(mon) {
-  const key = `${SPORT.key}|${mon}|${sbScoringKey()}|${JSON.stringify(sbPoints())}|${sbState().roster.join()}`;
+  const key = `${SPORT.key}|${mon}|${basisNow()}|${sbScoringKey()}|${JSON.stringify(sbPoints())}|${sbState().roster.join()}`;
   if (!sbRecaps.has(key)) sbRecaps.set(key, sbBuildRecap(mon));
   return sbRecaps.get(key);
 }
+// Only the sport's top players count (the owner's ask, Dec 14, 2026): the SB_RECAP_TOP best by value a game in the scoring
+// picked (the Players tab's Value, Stats used as set), so a deep bench player's one hot week isn't an award. My team's
+// players count for My team's best whatever their rank.
+const SB_RECAP_TOP = 150;
+function sbRecapPool() {
+  return new Set(sortDesc(nbaPlayers().filter(p => p.gp), value).slice(0, SB_RECAP_TOP).map(p => p.nbaId));
+}
 function sbBuildRecap(mon) {
   const days = new Set(Array.from({ length: 7 }, (x, i) => addDays(mon, i)));
-  const weeks = [], single = [];
+  const top = sbRecapPool(), every = [], games = [];
   for (const [id, byDay] of BOX.day) {
     const raw = nbaById.get(id);
-    if (!raw) continue;
+    if (!raw || !(top.has(id) || sbOwns(id))) continue;
     let w = null;
     for (const [d, line] of byDay) {
       if (!days.has(d)) continue;
       if (!w) w = { p: playerFromRaw(raw), tid: sbOwns(id) ? SB_ME : null, line: {}, n: 0 }; // (one of yours: "My team")
       addLine(w.line, line); w.n++;
-      single.push({ p: w.p, tid: w.tid, line, v: lineValue(line) });
+      games.push({ p: w.p, tid: w.tid, line, v: lineValue(line) });
     }
-    if (w) { w.line.gp1 = w.n; w.v = lineValue(w.line); weeks.push(w); } // (its games: a box line counts its own)
+    if (w) { w.line.gp1 = w.n; w.v = lineValue(w.line); every.push(w); } // (its games: a box line counts its own)
   }
+  const inTop = x => top.has(x.p.nbaId), weeks = every.filter(inTop), single = games.filter(inTop);
   if (!weeks.length) return null;
   const best = (list, f) => list.reduce((a, b) => (!a || f(b) > f(a) ? b : a), null);
   // each award's first and the next four after it (games: each another player's)
@@ -328,7 +337,7 @@ function sbBuildRecap(mon) {
   const not = w => x => !w || x.p.nbaId !== w.p.nbaId;
   const [above, aboveNext] = firstFive(vs.filter(x => x.diff > 0).filter(not(mvp)), x => x.diff);
   const [below, belowNext] = firstFive(vs.filter(x => x.diff < 0).filter(not(brick)), x => -x.diff);
-  const mine = mvp.tid ? null : best(weeks.filter(x => x.tid), x => x.v);
+  const mine = mvp.tid ? null : best(every.filter(x => x.tid), x => x.v);
   return {
     week: mon, mvp, mvpNext, game, gameNext, brick, brickNext, dud, dudNext, above, aboveNext, below, belowNext, mine,
     hats: isHockey() ? single.filter(x => !(x.line.sa || x.line.gs) && lineStat(x.line, 'g') >= 3) : [],

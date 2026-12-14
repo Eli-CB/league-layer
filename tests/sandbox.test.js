@@ -456,6 +456,18 @@ test("the sandbox's Recap: a finished week's top players across the sport, My te
   const S = a.sbRecapShare('2026-10-19');
   assert.ok(S.text.startsWith('NBA week recap · Oct 19 – Oct 25') && /Best week: Tyrese Maxey \(My team\): 4 G, per game/.test(S.text) && !S.text.includes('()'));
   assert.equal(S.url, `${a.location.origin}${a.location.pathname}`);
+  // the sport's top 150 by value a game only (the owner's ask): no one else is on any card, but one of yours outside them
+  // is still My team's best
+  const top = a.sbRecapPool(), awarded = R => ['mvp', 'brick', 'game', 'dud', 'above', 'below'].flatMap(k => [R[k], ...R[k + 'Next']]).filter(Boolean);
+  assert.equal(top.size, a.SB_RECAP_TOP);
+  assert.ok(awarded(X).every(x => top.has(x.p.nbaId)), 'every award from the top 150');
+  const deep = [...a.get('BOX').day].find(([id, byDay]) => !top.has(id) && a.nbaById.has(id) && [...byDay.keys()].some(d => d >= '2026-10-19' && d <= '2026-10-25'));
+  assert.ok(deep, 'someone outside the top 150 played that week');
+  a.actions['sb-drop']({ dataset: { id: String(maxey) } });
+  a.actions['sb-drop']({ dataset: { id: String(other.nbaId) } });
+  a.actions['sb-add']({ dataset: { id: String(deep[0]) } });
+  const D = a.sbRecap('2026-10-19');
+  assert.ok(D.mine && D.mine.p.nbaId === deep[0] && !awarded(D).some(x => x.p.nbaId === deep[0]), 'yours, outside the top 150: only My team\'s best');
   // in points: fantasy points
   a.sbSetScoring('espn');
   assert.match(a.viewSandboxRecap(), /data-tip="2nd: [^"]+ FP, \d G"/);
