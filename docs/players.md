@@ -8,6 +8,9 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
 - A row's injury (O out, D day-to-day: one letter, the owner's ask, Nov 27, 2026) and rookie (a blue R, the owner's pick) badges always sit
   on the name's line, phones too, the name cut with "…" to make room (the owner's ask, Nov 27, 2026; before, they dropped to the line under a
   cut name).
+- Whose a player is (`rosterOwners`, also the player card, Trends and a team card's free agents): this period's rosters, then for one on
+  none of them next period's (`L.nextRosters`, its `soon` set): a pickup since the lock, Fantrax status already "T", named by the team he
+  joins with no lineup dot (tip and card: "from next period"). Before, he was a "Taken" badge naming no one (Dec 14, 2026).
 - A rostered row's lineup spot is one small gray dot (`lineupBadge` in `perfOwners`), never a word: filled starter, ring bench, dotted
   injured reserve, half filled taxi (the owner's ask, Nov 27, 2026: IR and Taxi were badges; then no red, as the O/D badge already is,
   and a dashed taxi ring read as IR's dotted one). On computers it sits on the photo's corner (`photo`, `.hs-spot`), on phones (≤640px,

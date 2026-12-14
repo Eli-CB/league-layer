@@ -215,6 +215,8 @@ test('performances: filter by my team, the opponent, waivers and other teams', a
   const day = app.perfDays().day;
   const owned = new Map(Object.entries(L.rosters).flatMap(([tid, r]) => r.filter(x => x.nba).map(x => [x.nba, tid])));
   const spot = new Map(Object.values(L.rosters).flat().filter(x => x.nba).map(x => [x.nba, x.st]));
+  // picked up since the lock: next period's team (no lineup spot yet)
+  for (const [tid, r] of Object.entries((L.nextRosters || {}).rosters || {})) for (const x of r) if (x.nba && !owned.has(x.nba)) owned.set(x.nba, tid);
   // my team: whoever has the most players in that day's games
   const played = app.perfRows([day]);
   const per = {};
@@ -509,4 +511,25 @@ test("a points league's shooting pairs are one column on the Players tab, the te
     assert.ok(dd.length && dd.every(v => /^\d+\.\d$/.test(v)), `DD a game to one decimal: ${dd}`);
     assert.ok(text(app.lineChips({ min: 30, pts: 20, reb: 11, fgm: 8, fga: 15, dd: 1, gp1: 1 })).includes(' 1 DD '), 'a game: "1 DD", not "1.00"');
   } finally { L.points = was; ui.perfRange = range; ui.perfPer = false; }
+});
+
+test("a player picked up since the lock names the team he joins next period, not just Taken", async () => {
+  const L = await app.useLeague(CATS9), next = L.nextRosters;
+  const now = new Set(Object.values(L.rosters).flat().map(x => x.nba));
+  const raw = app.NBA.players.find(r => r.fx && !now.has(r.id) && !Object.values(next.rosters).flat().some(x => x.nba === r.id));
+  const tid = L.teams[1].id, was = raw.fx.st;
+  try {
+    L.nextRosters = { ...next, rosters: { ...next.rosters, [tid]: [...next.rosters[tid], { fid: raw.fx.id, nba: raw.id, name: raw.name, slot: 'F', st: 'ACTIVE' }] } };
+    raw.fx.st = 'T';
+    const { owner, spot, soon } = app.rosterOwners(L);
+    assert.equal(owner.get(raw.id), tid, "next period's team owns him");
+    assert.ok(soon.has(raw.id) && !spot.has(raw.id), 'in no lineup yet');
+    const who = app.perfOwners().who(raw.id);
+    assert.ok(who.includes('perf-owner') && who.includes(`${app.esc(app.fxTeamName(tid))}: on the roster from next period`) && !who.includes('badge fa'), who);
+    assert.ok(!who.includes('lu-ico'), 'no lineup dot');
+    assert.match(app.cardOwner(raw), /From next period/);
+    // still on this period's roster: this period's team, as before
+    const cur = Object.values(L.rosters).flat().find(x => x.nba);
+    assert.ok(!app.rosterOwners(L).soon.has(cur.nba));
+  } finally { L.nextRosters = next; raw.fx.st = was; }
 });

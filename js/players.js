@@ -238,13 +238,20 @@ function perfWhenLine({ football, range, proj, avg, weekly, perWeek, dates, day 
 }
 
 // Who has each player now (today's rosters): owner, data id -> team id; spot, data id -> his roster item (st, slot). A
-// league's teams, or with no league the sandbox's My team (sandbox.js; no lineup, so no spot)
+// league's teams, or with no league the sandbox's My team (sandbox.js; no lineup, so no spot). soon: a player on no
+// team this period but on one next period's (L.nextRosters: picked up since the lock), owned by that team, with no spot
+// (he's in no lineup yet); before, the Players tab badged him "Taken" and named no one (Dec 14, 2026)
 function rosterOwners(L = fxLeague()) {
-  const owner = new Map(), spot = new Map();
+  const owner = new Map(), spot = new Map(), soon = new Set();
   for (const [tid, r] of Object.entries((L && L.rosters) || {})) for (const x of r) if (x.nba) { owner.set(x.nba, tid); spot.set(x.nba, x); }
+  for (const [tid, r] of Object.entries((L && L.nextRosters && L.nextRosters.rosters) || {})) {
+    for (const x of r) if (x.nba && !owner.has(x.nba)) { owner.set(x.nba, tid); soon.add(x.nba); }
+  }
   if (!L && state.browse) for (const id of sbState().roster) owner.set(id, SB_ME);
-  return { owner, spot };
+  return { owner, spot, soon };
 }
+// a team's name as its tip; one he joins next period says so
+const ownerTip = (tid, soon) => esc(soon ? `${fxTeamName(tid)}: on the roster from next period` : fxTeamName(tid));
 // A player on no team: his status on the league's site (free agent, waivers) as a badge; nothing with no league
 const faBadge = raw => (raw && raw.fx ? `<span class="badge fa">${FX_STATUS[raw.fx.st] || 'Free agent'}</span>` : '');
 // Whose he is, in a list: his fantasy team (yours in orange), else faBadge. owner: rosterOwners' map
@@ -256,7 +263,7 @@ const ownerTag = (owner, id, mine = myTeamId()) => {
 // Who rosters each player, and where in that team's lineup he is now (active or on the bench); yours, and this matchup's
 // opponent (the Dashboard's, whatever days are shown: the rosters are today's)
 function perfOwners() {
-  const L = fxLeague(), { owner, spot } = rosterOwners(L);
+  const L = fxLeague(), { owner, spot, soon } = rosterOwners(L);
   const mine = !L ? myTeamId() : ui.viewing ? ui.viewA : state.fxTeam;
   const opp = L && owner.size && mine ? fxOpponentFor(weekStartAt(0), mine) : null;
   // where a player is: in a team's starting lineup (active), on its bench (IR included), or on no roster (waivers)
@@ -277,7 +284,7 @@ function perfOwners() {
     const tid = owner.get(id);
     // every rostered player names his team: yours in orange, this matchup's opponent in bold (a long name is cut short
     // with "…": its whole name is its tip). The sandbox's My team has no lineup
-    if (tid) return `<span class="perf-owner${tid === mine ? ' mine' : opp && tid === opp.id ? ' opp' : ''}" title="${esc(fxTeamName(tid))}">${teamLink(tid)}</span>${spot.has(id) ? ` ${lineupBadge(id)}` : ''}`;
+    if (tid) return `<span class="perf-owner${tid === mine ? ' mine' : opp && tid === opp.id ? ' opp' : ''}" title="${ownerTip(tid, soon.has(id))}">${teamLink(tid)}</span>${spot.has(id) ? ` ${lineupBadge(id)}` : ''}`;
     return faBadge(nbaById.get(id));
   };
   // whose a row's player is: yours ('me'), the opponent's, another team's, or nobody's (null: waivers)
@@ -439,6 +446,9 @@ function cardOwner(raw) {
     const out = {}, how = cardHow(L, raw, tid, x.fid, out);
     return `<p class="pc-owner"><b>${teamLink(tid)}</b> <span class="badge ${x.st === 'ACTIVE' ? 'active' : x.st === 'INJURED_RESERVE' ? 'bad' : 'bench'}">${x.st === 'ACTIVE' ? 'Active' : x.st === 'INJURED_RESERVE' ? 'IR' : x.st === 'TAXI' ? 'Taxi' : 'Bench'}</span>${howBadge(how, out.from)}</p>`;
   }
+  // on no team this period, on one next period's (rosterOwners' soon)
+  const { owner, soon } = rosterOwners(L);
+  if (soon.has(raw.id)) return `<p class="pc-owner"><b>${teamLink(owner.get(raw.id))}</b> <span class="badge bench">From next period</span></p>`;
   const fa = faBadge(raw);
   return fa ? `<p class="pc-owner">${fa}</p>` : '';
 }
