@@ -83,7 +83,7 @@ const INFO = {
     <li><b>Best game:</b> the best single game by a starter, with his minutes.</li>
     <li><b>Worst period:</b> the starter who did the least a game over the period (2 or more games), with his per-game line.</li>
     <li><b>Worst game:</b> the worst single game by a starter, with his minutes.</li>
-    <li>A period's card (Best and Worst period, Above and Below his average) says how many of his NBA team's games he missed while starting.</li>
+    <li>A starter who missed some of his NBA team's games while starting has his period's games in red, played of scheduled (2/5 G), as on the Matchups tab.</li>
     <li><b>Street clothes:</b> the starter who missed the most of his NBA team's games while in a starting lineup that period (injury, rest or coach's decision; the box scores can't tell which).</li>
     <li><b>Bench regret:</b> the one bench-for-starter swap that would have changed a result most (see Bench swaps on the Matchups tab, for a finished period).</li>
     <li><b>Points leagues:</b> <b>Carried</b>, the starter with the biggest share of his team's points (a fifth or more); <b>Tough luck</b>, the best score that lost, when it was in the league's top half; <b>Lucky win</b>, the worst score that won, when it was in the bottom half.</li>
@@ -185,7 +185,7 @@ const INFO = {
   sbRecap: ['Recap', () => `
     <p>A finished week's top and bottom players across the whole sport, Monday to Sunday, counted from the box scores and valued in the scoring picked (categories won, or fantasy points). Only the top ${SB_RECAP_TOP} players by value a game (in the scoring picked) count, and every game of theirs: there's no league, so no lineups. Each best is beside its worst, with the next four after each (hover one). The latest week first; the arrows step back through earlier ones.</p>
     <ul><li><b>Best week:</b> the most value from a player's games that week, with his per-game line. <b>Worst week:</b> the least a game, over 2 or more games, among regulars (${SPORT.minutes.regular}+ ${SPORT.minutes.words} a game this season).</li>
-    <li>A week's card says how many of his team's games he missed that week.</li>
+    <li>A player who missed some of his team's games that week has his week's games in red, played of scheduled (2/5 G).</li>
     <li><b>Best game</b> and <b>Worst game</b> (a regular's) with his minutes, the next four each another player's.</li>
     <li><b>Above</b> and <b>Below his average:</b> furthest over or under his season's value a game (2 or more games that week, 3 or more this season), never the Best or Worst week again.</li>
     <li><b>My team's best:</b> the best week by one of yours (in the top ${SB_RECAP_TOP} or not), when the Best week isn't already.</li></ul>

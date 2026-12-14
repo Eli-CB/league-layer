@@ -49,7 +49,10 @@ test('weekly recap: every final of a finished week, the standouts, and a message
     assert.ok(gameCard.includes(`<b>${Math.round(X.game.line.min)}</b> MIN`), "a game's minutes");
     const missedOf = new Map(X.missed.map(x => [`${x.tid}|${x.nba}`, x.games]));
     assert.ok([X.mvp, ...X.mvpNext, X.brick, ...X.brickNext].every(x => Number.isInteger(x.missed) && x.missed >= 0 && x.missed <= 7 && (!missedOf.has(`${x.tid}|${x.p.nbaId}`) || x.missed === missedOf.get(`${x.tid}|${x.p.nbaId}`))), "a period's games missed while starting");
-    assert.equal(mvpCard.includes(' MISSED'), X.mvp.missed > 0);
+    // one who missed games: played of scheduled, in red, as the Matchups tab's finished periods (the owner's ask)
+    assert.equal(mvpCard.includes(`<span class="rx-miss" data-tip="Played ${X.mvp.line.gp1} of his team&amp;#39;s ${X.mvp.line.gp1 + X.mvp.missed} games while starting">${X.mvp.line.gp1}/${X.mvp.line.gp1 + X.mvp.missed} G</span>`), X.mvp.missed > 0);
+    assert.equal(app.perTag({ per: 2, missed: 3 }), '2/5 G');
+    assert.equal(app.perTag({ per: 4, missed: 0 }), '4 G');
     // the finals agree with Fantrax's standings (week 1 is the only finished week)
     for (const g of X.games) {
       const ra = L.standings.find(r => r.id === g.a);

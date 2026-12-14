@@ -273,10 +273,18 @@ async function shareCanvas(H) {
     ...items.flatMap(it => it.logos || []).map(t => logoImg(t).then(im => { if (im) clubIms.set(t, im); }))]);
   const x0 = C.pad, w = inner, fd = 104; // (every photo one size, a player's as a note's faces, as on the page)
   // the award in orange; a week's games after it, gray ("PLAYER OF THE PERIOD · 4 G, PER GAME")
+  // " · 4 G" after an award, gray, when it fits; one who missed games "2/5 G" in red (perTag, recap.js)
+  const drawPer = (it, x, y, room, upper, after = '') => {
+    if (!(it.tiles && it.per)) return;
+    const dot = ' · ', g = upper ? perTag(it).toUpperCase() : perTag(it);
+    if (ctx.measureText(dot + g + after).width > room) return;
+    const dw = ctx.measureText(dot).width, gw = ctx.measureText(g).width;
+    text(dot, x, y, C.muted); text(g, x + dw, y, it.missed ? C.bad : C.muted);
+    if (after) text(after, x + dw + gw, y, C.muted);
+  };
   const labelText = (it, x, y, max) => {
     font(22, 700, 2); const t = fitText(ctx, it.label.toUpperCase(), max); text(t, x, y, C.accent);
-    const per = it.p && it.tiles && it.per ? ` · ${gamesTag(it.per, false, true).toUpperCase()}, PER GAME` : '', lw = ctx.measureText(t).width;
-    if (per && lw + ctx.measureText(per).width <= max) text(per, x + lw, y, C.muted);
+    if (it.p) { const lw = ctx.measureText(t).width; drawPer(it, x + lw, y, max - lw, true, ', PER GAME'); }
   };
 
   // A player, as the page's card (standoutCard, recap.js): the award; his name (one initial) and his fantasy team after it;
@@ -284,7 +292,7 @@ async function shareCanvas(H) {
   // on the right. Kept short (the owner's ask, Nov 2026): no NBA team or positions, no minutes
   const player = (it, y) => {
     const p = it.p, tx = x0 + 40, tw = x0 + w - 32 - fd - 32 - tx;
-    const units = it.tiles ? statUnits([{ v: it.score[0], k: it.score[1], hot: true }, ...cardLine(it)]) : wordUnits([[it.stats || '', '']]);
+    const units = it.tiles ? statUnits([{ v: it.score[0], k: it.score[1], hot: true }, ...cardTiles(it.tiles, it.per, it.min)]) : wordUnits([[it.stats || '', '']]);
     // (any aside on lines of its own under his numbers, gray: "+2.1 over his 3.4 VAL a game this season")
     const lines = lay(units, tw, 27, it.tiles ? 22 : undefined), aside = it.aside ? lay(wordUnits([[it.aside, 'm']]), tw, 27) : [];
     const h = Math.max(fd + 60, 147 + (lines.length + aside.length) * 40);
@@ -339,7 +347,7 @@ async function shareCanvas(H) {
   const gap = 22, hw = (w - gap) / 2, hd = 84, pad = 28, head = 26 + hd + 20;
   const halfLay = it => {
     const lead = it.short ? [{ v: it.short[0], k: it.short[1], hot: true }] : [];
-    const units = it.tiles ? statUnits([...lead, ...cardLine(it)]) : [...statUnits(lead), ...wordUnits([[it.stats || '', '']])];
+    const units = it.tiles ? statUnits([...lead, ...cardTiles(it.tiles, it.per, it.min)]) : [...statUnits(lead), ...wordUnits([[it.stats || '', '']])];
     return lay(units, hw - pad * 2, 24, 16);
   };
   const half = (it, x, y, h, worst, lines) => {
@@ -348,8 +356,7 @@ async function shareCanvas(H) {
     const tx = x + pad + hd + 20, tw = x + hw - pad - tx, dy = H.anon ? 14 : 0; // (no team line: the award and name centered on the photo)
     font(20, 700, 2); const lab = fitText(ctx, it.label.toUpperCase(), tw), lw = ctx.measureText(lab).width;
     text(lab, tx, y + 30 + dy, worst ? C.muted : C.accent);
-    const per = it.tiles && it.per ? ` · ${gamesTag(it.per, false, true)}` : '';
-    if (per && lw + ctx.measureText(per).width <= tw) text(per, tx + lw, y + 30 + dy, C.muted);
+    drawPer(it, tx + lw, y + 30 + dy, tw - lw);
     font(32, 700, -0.5); text(fitText(ctx, shortName(it.p.name), tw), tx, y + 58 + dy, C.text);
     font(22, 600); text(fitText(ctx, teamOf(it.tid), tw), tx, y + 98, C.soft);
     drawLay(lines, x + pad, y + head, 24, 34);
@@ -358,7 +365,7 @@ async function shareCanvas(H) {
   // cutout, else his round photo), the award, name and team, his stat line, then the next four's small photos stacked
   const ph = 230, nd = 60;
   const leadLay = it => { const lead = it.short ? [{ v: it.short[0], k: it.short[1], hot: true }] : []; // (above or below his average: how far first)
-    return lay(it.tiles ? statUnits([...lead, ...cardLine(it)]) : [...statUnits(lead), ...wordUnits([[it.stats || '', '']])], hw - pad * 2, 24, 16); };
+    return lay(it.tiles ? statUnits([...lead, ...cardTiles(it.tiles, it.per, it.min)]) : [...statUnits(lead), ...wordUnits([[it.stats || '', '']])], hw - pad * 2, 24, 16); };
   const leadH = (it, lines) => pad + ph + 22 + 30 + 44 + 40 + lines.length * 34 + ((it.next || []).length ? nd + 20 : 0) + 18;
   const lead = (it, x, y, h, worst, lines) => {
     round(x, y, hw, h, 28, C.card);
@@ -367,8 +374,7 @@ async function shareCanvas(H) {
     const tw = hw - pad * 2;
     font(20, 700, 2); const lab = fitText(ctx, it.label.toUpperCase(), tw), lw = ctx.measureText(lab).width;
     text(lab, x + pad, ty, worst ? C.muted : C.accent);
-    const per = it.tiles && it.per ? ` · ${gamesTag(it.per, false, true)}` : '';
-    if (per && lw + ctx.measureText(per).width <= tw) text(per, x + pad + lw, ty, C.muted);
+    drawPer(it, x + pad + lw, ty, tw - lw);
     ty += 30; font(34, 700, -0.5); text(fitText(ctx, shortName(it.p.name), tw), x + pad, ty, C.text);
     ty += 44; font(22, 600); text(fitText(ctx, teamOf(it.tid), tw), x + pad, ty, C.soft);
     ty += 40; drawLay(lines, x + pad, ty, 24, 34); ty += lines.length * 34;

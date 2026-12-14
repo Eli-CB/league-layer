@@ -620,7 +620,8 @@ label [data-photo], #detailBody [data-photo] { cursor: inherit; }
 .rx-half .rx-stats { margin-top: 4px; }
 
 .rx-ltop { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.rx-ltop > .rx-label { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* (the room the award leaves opens the photos up; short of it, the award gives way) */
+.rx-ltop > .rx-label { flex: 0 1 auto; min-width: 0; } /* (the room the award leaves opens the photos up; short of it, the games go under the award, "2/5 G" never cut, and the award gives way) */
+.rx-ltop > .rx-label > .rx-award { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
 .rx-ltop > .rx-next { flex: 1 1 auto; justify-content: flex-end; }
 .rx-ltop .rx-next-faces { justify-content: flex-end; }
 .rx-next { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
@@ -1262,6 +1263,7 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: .85em; backgro
 .pw-table tbody tr.pw-pad:hover { background: none; } /* (a blank row lining up the Week totals: nothing to point at) */
 .pw-table .pw-total + tbody tr:first-child td { border-top: 16px solid var(--surface); } /* (room between Projected and the bench; a border, so shaded cells don't stretch into it) */
 .stab td.pw-miss { color: var(--bad); font-weight: 600; }
+.rx-miss { color: var(--bad); font-weight: 600; } /* a week's games, played of his team's: "2/5 G" (perHtml, recap.js) */
 .pw-ou { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 28px; }
 .pw-ou-sum { margin: 0 0 4px; font-variant-numeric: tabular-nums; }
 .pw-ou-h { margin: 12px 0 2px; font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }

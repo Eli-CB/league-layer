@@ -41,9 +41,10 @@ function lineTiles(s, perGame) {
 // minutes (but a card that asks, min: a Best / Worst game), and a week's percentages without makes/attempts a
 // game (a game's keep theirs: "17/30")
 const cardTiles = (tiles, per, min) => tiles.filter(t => min || t.k !== 'MIN').map(t => (per && t.made ? { ...t, made: '' } : t));
-// a card's numbers: cardTiles, then any games his team played that week without him, "1 MISSED" (missed; among the
-// numbers, as the award's line has no room beside the next four's photos)
-const cardLine = it => [...cardTiles(it.tiles, it.per, it.min), ...(it.missed ? [{ v: String(it.missed), k: 'MISSED' }] : [])];
+// a week's games beside its award, "4 G" (hockey "4 games"); one who missed some of his team's (while starting, in a
+// league), played of scheduled: "2/5 G", in red as the Matchups tab's finished periods (the owner's ask, Dec 14, 2026)
+const perTag = x => gamesTag(x.per, false, true).replace(/^\d+/, x.missed ? `${x.per}/${x.per + x.missed}` : String(x.per));
+const perHtml = x => (x.missed ? `<span class="rx-miss" data-tip="${esc(esc(`Played ${x.per} of his team's ${x.per + x.missed} games${fxLeague() ? ' while starting' : ''}`))}">${perTag(x)}</span>` : perTag(x));
 
 function buildRecap(L, P, period) {
   const pairs = L.matchups[String(period.n)].filter(m => m.length === 2);
@@ -108,7 +109,7 @@ function buildRecap(L, P, period) {
   const missedBy = Object.entries(startersMissed({ ...L, weeks: rps, fidNba: currentFidNba() }, P.G) || {}).flatMap(([tid, ps]) => ps.filter(x => x.games).map(x => ({ ...x, tid })));
   const most = Math.max(0, ...missedBy.map(x => x.games));
   // each starter's week says the games he missed while starting, as Street clothes counts them (the owner's ask, Dec 14,
-  // 2026: "1 MISSED" among a week's numbers, cardLine)
+  // 2026: "2/5 G" in red by the award, perTag)
   const missedOf = new Map(missedBy.map(x => [`${x.tid}|${x.nba}`, x.games]));
   for (const w of weeks) w.missed = missedOf.get(`${w.tid}|${w.p.nbaId}`) || 0;
   // Points leagues: every team's score, ranked, for the luck of the draw: the best score that lost, the worst that won
@@ -276,7 +277,7 @@ function recapItems(X, view = 'all', keys = null) {
   const name = (p, bold) => playerBtn(p.nbaId, p.name, bold ? `<b>${esc(nameShown(p.name, p.nbaId))}</b>` : undefined);
   const unit = isPoints() ? 'FP' : 'VAL';
   const stand = (label, x, perGame, aside) => {
-    const parts = fullLine(x.line, perGame), head = perGame ? `${gamesTag(x.line.gp1)}${x.missed ? ` (${x.missed} missed)` : ''}, per game: ` : '';
+    const parts = fullLine(x.line, perGame), head = perGame ? `${x.missed ? `${x.line.gp1}/${x.line.gp1 + x.missed} ${gamesTag(1).replace(/^\d+ /, '')}` : gamesTag(x.line.gp1)}, per game: ` : '';
     return it(label, '', `${who(x.p, x.tid)}: ${head}${parts.join(', ')}${aside ? ` (${aside})` : ''}`, { p: x.p, tid: x.tid, stats: `${head}${parts.join(' · ')}`,
       tiles: lineTiles(x.line, perGame), per: perGame ? x.line.gp1 : 0, score: [isPoints() && !perGame ? fmtFp(x.v) : fmtValue(x.v, perGame ? 1 : 2), unit], aside,
       missed: perGame ? x.missed || 0 : 0 });
@@ -443,9 +444,9 @@ function recapText(L, X, view = 'all') {
 // the lighter text (a team award's standout player: "Quickest: Hart (5s)"). Every face the small round photo on the right, a player award's too (the owner's ask, Nov
 // 2026; the share picture, shareCanvas, is laid out the same). label: the award's title as HTML (the Draft tab's opens its
 // breakdown)
-// a card's numbers: [value, label, class, tip] each "<b>7</b> REB"; a player's line in them (cardLine: no minutes, but a game that asks)
+// a card's numbers: [value, label, class, tip] each "<b>7</b> REB"; a player's line in them (cardTiles: no minutes, but a game that asks)
 const tileSpans = list => list.map(([v, k, cls, tip]) => `<span${tip ? ` data-tip="${esc(esc(tip))}"` : ''}><b${cls ? ` class="${cls}"` : ''}>${esc(v)}</b> ${esc(k)}</span>`).join('');
-const lineSpans = x => cardLine(x).map(t => [t.v, `${t.k}${t.made ? ` ${t.made}` : ''}`, '']);
+const lineSpans = x => cardTiles(x.tiles, x.per, x.min).map(t => [t.v, `${t.k}${t.made ? ` ${t.made}` : ''}`, '']);
 const standoutFaces = faces => `<div class="rx-faces">${faces.map(f => headshot(f, hsPx(44, 36))).join('')}</div>`;
 function standoutCard(x, label = `<div class="rx-label"><span class="rx-award">${x.label}</span>${x.tiles && x.per ? ` <span class="rx-per">· ${gamesTag(x.per, false, true)}, per game</span>` : ''}</div>`) {
   if (!x.p) {
@@ -476,7 +477,7 @@ function standoutHalf(x) {
   const stats = x.tiles ? tileSpans([...lead, ...lineSpans(x)]) : `${tileSpans(lead)}<span class="rx-words">${esc(x.stats)}</span>`;
   // (as the lead card, with the small photo: his team after his name, the stats under them, all from the top: the owner's ask)
   return `<article class="rx-card rx-half"><div class="rx-body"><div class="rx-hrow">${headshot(x.p, hsPx(44, 36))}<div class="rx-ltxt">`
-    + `<div class="rx-label"><span class="rx-award">${x.label}</span>${x.tiles && x.per ? ` <span class="rx-per">· ${gamesTag(x.per, false, true)}</span>` : ''}</div>`
+    + `<div class="rx-label"><span class="rx-award">${x.label}</span>${x.tiles && x.per ? ` <span class="rx-per">· ${perHtml(x)}</span>` : ''}</div>`
     + `<div class="rx-name">${cardName(x)}<span class="rx-team">${teamLink(x.tid)}</span></div><div class="rx-stats">${stats}</div></div></div></div></article>`;
 }
 // Combined's lead card (the owner's ask, Nov 28, 2026): the player card's big photo (playerPhoto: him before his team's
@@ -492,7 +493,7 @@ function standoutLead(x) {
     x.next.map((n, i) => `<span data-tip="${esc(esc(n.tip))}" style="z-index:${x.next.length - i}">${headshot(n.p, hsPx(36, 28))}</span>`).join('')}</span></div>` : '';
   // (on a desktop the small photos sit right of the award, so the words fit the big photo's height; on a phone, last)
   return `<article class="rx-card rx-half rx-lead"><div class="rx-body">${photo}<div class="rx-ltxt"><div class="rx-ltop">`
-    + `<div class="rx-label"><span class="rx-award">${x.label}</span>${x.tiles && x.per ? ` <span class="rx-per">· ${gamesTag(x.per, false, true)}</span>` : ''}</div>${next}</div>`
+    + `<div class="rx-label"><span class="rx-award">${x.label}</span>${x.tiles && x.per ? ` <span class="rx-per">· ${perHtml(x)}</span>` : ''}</div>${next}</div>`
     + `<div class="rx-name">${cardName(x)}<span class="rx-team">${teamLink(x.tid)}</span></div><div class="rx-stats">${stats}</div></div></div></article>`;
 }
 // The best at each position, in one card, a column each in one row: his photo, the position in its color (posTags), his
