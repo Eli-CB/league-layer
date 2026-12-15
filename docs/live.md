@@ -42,3 +42,4 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
   was in the tip and the player card (`injWhen`). Not on the Live tab: nothing goes under its card (docs/matchup.md). Football isn't read again (its own job).
   A player listed questionable who then plays loses the tag once he's played on or after his entry's date (`playedSince`/`dropPlayedInjuries`, nba.js:
   saved box scores, or ESPN's live lines of tonight's game).
+- A live update's redraw waits while a menu or text box in `#view` is in use (`fieldInUse`, render.js: focused and touched within 20 s), then is drawn when the focus leaves. Focus alone used to hold it: a phone keeps it on the Players search box or a menu long after, across leaving the app, and scores stopped updating on screen (Dec 14, 2026, the owner's report). `pageshow`/`focus` also call `startLive`, for phones whose home-screen app doesn't send `visibilitychange` on opening again.

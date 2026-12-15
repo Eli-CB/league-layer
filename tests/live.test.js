@@ -661,3 +661,19 @@ test("ESPN failing again and again reaches the error log, a visitor's own connec
   await plane.poll(3);
   assert.equal(plane.sent.length, 0, 'offline');
 });
+
+test("a live update waits for a menu or text box only while it's in use, and is drawn once the focus leaves", () => {
+  const doc = app.get('document'), field = app.get('field'), was = doc.activeElement;
+  const box = { tagName: 'INPUT', closest: sel => (sel === '#view' ? {} : null) };
+  try {
+    doc.activeElement = box;
+    const now = app.get('Date').now();
+    field.used = now - 5e3;
+    assert.equal(app.fieldInUse(), true, 'typed in 5 s ago: the update waits (a phone\'s picker or typing not cut off)');
+    field.used = now - 25e3;
+    assert.equal(app.fieldInUse(), false, 'focused but untouched for 25 s (the keyboard put away, the app left and opened again): the update is drawn');
+    doc.activeElement = { tagName: 'INPUT', closest: () => null };
+    field.used = now;
+    assert.equal(app.fieldInUse(), false, "a box outside the page's view (a popup's) never holds it back");
+  } finally { doc.activeElement = was; field.used = 0; }
+});

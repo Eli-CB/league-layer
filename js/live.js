@@ -456,6 +456,9 @@ function startLive() {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { clearTimeout(live.timer); live.timer = null; clearTimeout(injFeed.timer); injFeed.timer = null; } else { startLive(); refreshInjuries(); }
 });
+// also on the page coming back without that event (a page restored from the browser's back-forward cache, a home-screen
+// app opened again on a phone that doesn't send it): startLive asks only when an update is due
+if (typeof window.addEventListener === 'function') for (const ev of ['pageshow', 'focus']) window.addEventListener(ev, () => { if (!document.hidden) startLive(); });
 
 // minutes of a game still to be played: all of them before the start, less the game clock's progress (none left in overtime)
 function gameMinLeft(g) {

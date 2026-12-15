@@ -367,12 +367,25 @@ function dropOldPicks() {
   if (picks.watch && picks.watch.at !== today) { ui.watchRange = null; savePick('watch'); } // (the sandbox's Live: its default, once, for the new day's games)
 }
 
+// A live update waits while a menu or a text box on the page is in use: redrawing would close the menu (a phone's picker
+// shuts and the choice is lost) or drop the typing. In use = it has the focus and was touched or typed in within
+// FIELD_BUSY: on a phone a box or menu keeps the focus long after (the keyboard put away, the picker closed, the app left
+// and opened again), and every live update was fetched and never drawn until a tap elsewhere (Dec 14, 2026, the owner's
+// report: scores not updating on opening the app). An update held back is drawn once the focus leaves (fieldOwed).
+const FIELD_BUSY = 20e3;
+const field = { used: 0, owed: false };
+const pageField = el => !!(el && el.closest && el.closest('#view') && /^(SELECT|INPUT|TEXTAREA)$/.test(el.tagName));
+if (typeof document.addEventListener === 'function') {
+  for (const ev of ['pointerdown', 'keydown', 'input', 'change', 'focusin']) document.addEventListener(ev, e => { if (pageField(e.target)) field.used = Date.now(); }, true);
+  document.addEventListener('focusout', () => setTimeout(() => { if (field.owed && !pageField(document.activeElement)) { field.owed = false; render(); } }, 0));
+  document.addEventListener('visibilitychange', () => { if (document.hidden) field.used = 0; }); // (no picker stays open while the page is away)
+}
+const fieldInUse = () => pageField(document.activeElement) && Date.now() - field.used < FIELD_BUSY;
+
 function render() {
   if (ui.hold) return; // changing sports: the league isn't in place yet
-  // a live update waits while a menu or a text box on the page is in use: redrawing would close the menu (a phone's
-  // picker shuts and the choice is lost) or drop the typing; the next update, or the choice itself, redraws
-  const busy = document.activeElement;
-  if (live.hold && busy && busy.closest && busy.closest('#view') && /^(SELECT|INPUT|TEXTAREA)$/.test(busy.tagName)) return;
+  if (live.hold && fieldInUse()) { field.owed = true; return; } // (above)
+  field.owed = false;
   planAheadWeek();
   dropOldPicks();
   const landing = needsLanding();
