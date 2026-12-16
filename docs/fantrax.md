@@ -31,6 +31,9 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
   sets `fxClosed`, which stops a visit's automatic Fantrax reads (`autoReadable`); leagues are drawn from the copies kept on each device, the site's
   own from the daily file's last good read (`readAt`, judged by `siteReadAt`; a link or the league menu falls back to it, `getLeague`, `siteFx`); a league with no copy that can't be read keeps your team
   under it (`leagueStates`, `loadNba`) for its next read. Dropping the pick and saving sent every visitor to the landing page that day.
+  Fantrax's guidelines for key holders (Dec 16, 2026): a User-Agent naming the program and version on every request (a blank one may
+  be refused; `FX_HEADERS` in update_data.py, never the browser-like `HEADERS`), a low call rate with caching, players by Fantrax ID.
+  A multiple-league key works only from registered server IPs, and the form won't submit without one: the Worker and Actions have no fixed IP.
 - The page never waits on a league it has kept (Nov 21, 2026): one past `READ_PACE`'s open minutes is drawn from the device and read again
   behind it (`readLeagueBehind`, opening the page or picking it in the league menu; if its site fails, the copy stays and a toast says its age).
   Waiting made a day's first visit ~4 s: a Fantrax league is 4-5 requests one after another. Every league goes this way; basketball's site

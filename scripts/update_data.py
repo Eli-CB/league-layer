@@ -60,6 +60,8 @@ COUNTRY_ISO = {
     'Kazakhstan': 'KZ', 'Armenia': 'AM', 'Ireland': 'IE', 'Guadeloupe': 'GP', 'Martinique': 'MQ', 'Lithuania ': 'LT',
 }
 FX = 'https://www.fantrax.com/fxea/general/'
+# Fantrax asks every caller to name itself (Dec 16, 2026: a blank User-Agent may be refused), not pass as a browser
+FX_HEADERS = {'User-Agent': 'LeagueLayer/1.0 (+https://leaguelayer.com)', 'Accept': 'application/json'}
 BASE_POS = ['PG', 'SG', 'SF', 'PF', 'C']
 
 HEADERS = {
@@ -118,7 +120,8 @@ def fetch_json(url, tries, timeout, headers=None):
 def fx_get(endpoint, params=None):
     """One of Fantrax's public API answers. Fantrax answers a refusal 200 OK with {error: {code, message}}: a failure
     here, never data (Dec 16, 2026: "This API requires an API key" emptied the player lists and dropped the league)."""
-    j = get_json(FX + endpoint, params)
+    url = FX + endpoint + ('?' + urllib.parse.urlencode(params) if params else '')
+    j = fetch_json(url, 3, 40, FX_HEADERS)
     if isinstance(j, dict) and j.get('error'):
         raise RuntimeError(f"Fantrax {endpoint}: {(j['error'] or {}).get('message') or j['error']}")
     return j
