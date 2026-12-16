@@ -779,10 +779,10 @@ function autoReloadMarks(L = fxLeague()) {
 // When the league here was read from its site (the site's own league: this morning's file, or a reload since)
 function leagueReadAt(id) {
   const c = readLeagueCache()[id], site = NBA && NBA.siteLeague && NBA.siteLeague.id === id;
-  return Math.max(c ? c.at : 0, site ? Date.parse(NBA.updated || 0) || 0 : 0);
+  return Math.max(c ? c.at : 0, site ? siteReadAt() : 0);
 }
 // Automatic reads are for your own league as it is now
-const autoReadable = L => !!(L && state.fxTeam && !state.demo && !state.browse && !ui.season);
+const autoReadable = L => !!(L && state.fxTeam && !state.demo && !state.browse && !ui.season && !(fxClosed && leagueSourceOf(L.id) === 'fantrax'));
 // The moment passed since the league was read, if any
 function autoReloadDue(now = Date.now()) {
   const L = fxLeague();

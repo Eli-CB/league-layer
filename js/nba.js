@@ -121,6 +121,9 @@ async function fetchSport(key, fresh = false) {
     raw.basePos = NBA_POS_MAP[raw.nbaPos] || raw.pos;
     if (raw.fx && raw.fx.adp) raw.adp = raw.fx.adp; // (the daily file's consensus ADP, Fantrax's: kept for a league on any site)
   }
+  // the site's own league as the file matched it, before another league's positions go on the players: what getLeague
+  // falls back to when Fantrax can't be read
+  if (data.league) data.siteFx = Object.fromEntries(data.players.filter(raw => raw.fx).map(raw => [raw.id, { pos: raw.pos, ...raw.fx }]));
   if (key === 'nfl') { // football's stats are whatever Sleeper scores: the file names them
     const T = SPORTS.nfl, keys = data.statKeys.slice(1);
     T.playerKeys = keys;
@@ -172,13 +175,20 @@ async function loadNba(fresh = false) {
     // below), else from its site. The site's own league, made yours: this morning's file, read again the same way
     const siteId = !sb && !state.demo && !state.fxLeagueId && state.fxTeam && NBA.siteLeague && NBA.league && NBA.league.id === NBA.siteLeague.id ? NBA.league.id : null;
     const behind = other && !state.demo && leagueStale(state.fxLeagueId) ? state.fxLeagueId : siteId && siteLeagueStale(siteId) ? siteId : null;
+    // (your league, when it can't be read and none of it is kept here: its team and lineup wait under it, leagueStates, and
+    // come back the first time it's read again. Dropped and saved, they sent everyone to the landing page, Dec 16, 2026)
+    let unread = null;
     if (other) {
       try {
         await refreshLeague(false, true);
       } catch (e) {
-        toast(`Couldn't load your ${SOURCE_NAME[leagueSourceOf(state.fxLeagueId)]} league right now. Showing ${NBA.league ? NBA.league.name : 'the site league'}.`);
+        unread = state.fxLeagueId;
+        toast(`${e.plain ? e.message : `Couldn't load your ${SOURCE_NAME[leagueSourceOf(unread)]} league right now.`} Showing ${NBA.league ? NBA.league.name : 'the site league'}.`);
       }
     }
+    if (unread) stashLeague(unread);
+    const waiting = other && !unread && !state.fxTeam && state.leagueStates && state.leagueStates[state.fxLeagueId];
+    if (waiting && waiting.fxTeam && NBA.league.teams.some(t => t.id === waiting.fxTeam)) Object.assign(state, JSON.parse(JSON.stringify(waiting)));
     if (!sb && state.fxTeam && !(NBA.league && NBA.league.teams.some(t => t.id === state.fxTeam))) state.fxTeam = null;
     if (!sb && state.fxTeam) syncLeagueRules();
     if (state.demo && fxLeague()) { demoNames(fxLeague()); adoptTeam(state.fxTeam || demoTeam()); } // back in the demo: its names, today's rosters

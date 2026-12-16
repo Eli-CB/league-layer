@@ -175,3 +175,54 @@ test("read again, a Fantrax league asks only for what can change: a finished dra
 });
 
 function forgetLeague(id) { const all = app.readLeagueCache(); delete all[id]; app.localStorage.setItem(app.FX_CACHE_KEY, JSON.stringify(all)); }
+
+test("Fantrax asking for an API key (Dec 16, 2026): said plainly, no automatic reads after, and your league's team waits for its next read", async () => {
+  const { loadApp } = require('./harness');
+  const a = loadApp(); await a.ready();
+  const realFetch = a.fetch;
+  const refused = JSON.stringify({ error: { onScreen: false, code: 'WARNING', message: 'This API requires an API key. Request one at https://www.fantrax.com/developer' } });
+  const close = () => { a.fetch = (url, init) => (String(url).includes('fantrax.com') ? Promise.resolve({ ok: true, status: 200, text: async () => refused }) : realFetch(url, init)); };
+  await a.switchLeague(POINTS);
+  const team = a.fxLeague().teams[1].id;
+  a.adoptTeam(team); a.commit();
+  assert.ok(a.autoReadable(a.fxLeague()));
+  // the league not kept on this device, and Fantrax refusing: the site league is shown, your team kept under your league
+  const all = a.readLeagueCache(); delete all[POINTS]; a.localStorage.setItem(a.FX_CACHE_KEY, JSON.stringify(all));
+  close();
+  const err = await a.fxGet(`getLeagueInfo?leagueId=${POINTS}`).then(() => null, e => e);
+  assert.equal(err && err.message, a.FX_CLOSED, 'said plainly, not "Fantrax didn\'t find that league"');
+  assert.equal(a.leagueError(POINTS, err).message, a.FX_CLOSED);
+  // the site's own league, opened from a link on a device with no copy: the daily file's; a read asked for still fails
+  const site = a.get('sportFiles').nba.siteLeague;
+  const res = await a.getLeague(site.id, false, true);
+  assert.ok(res.league === site && Object.keys(res.fxPlayers).length, "the daily file's copy, its players matched");
+  await assert.rejects(a.getLeague(site.id, true));
+  await a.loadNba(true); // (the page opened again: the data file's league first, then yours)
+  assert.equal(a.get('state').fxTeam, null);
+  assert.equal(a.get('state').leagueStates[POINTS].fxTeam, team, 'the pick waits under its league');
+  // Fantrax back: the next load reads the league and your team is back
+  a.fetch = realFetch;
+  a.set('fxClosed', false);
+  await a.loadNba(true);
+  assert.equal(a.get('state').fxLeagueId, POINTS);
+  assert.equal(a.get('state').fxTeam, team, 'your team again, not the landing page');
+  // once Fantrax has refused, this visit doesn't read it on its own (↻ Reload still asks)
+  a.set('fxClosed', true);
+  assert.ok(!a.autoReadable(a.fxLeague()));
+});
+
+test("the site's own league kept by the daily job on a day Fantrax didn't answer is judged by when it was read (readAt), not by the file's time", async () => {
+  const site = app.get('NBA').siteLeague;
+  const was = site.readAt;
+  try {
+    site.readAt = new Date(app.Date.now() - 2 * 864e5).toISOString();
+    assert.equal(app.siteReadAt(), Date.parse(site.readAt));
+    const kept = app.readLeagueCache();
+    app.localStorage.removeItem(app.FX_CACHE_KEY); // (no read of it on this device)
+    assert.equal(app.leagueReadAt(site.id), Date.parse(site.readAt));
+    assert.ok(app.siteLeagueStale(site.id), 'two days old: read again behind the page');
+    app.localStorage.setItem(app.FX_CACHE_KEY, JSON.stringify(kept));
+    delete site.readAt;
+    assert.equal(app.siteReadAt(), Date.parse(app.get('NBA').updated));
+  } finally { if (was) site.readAt = was; }
+});

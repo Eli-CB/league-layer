@@ -32,6 +32,11 @@ function parseLeagueId(text) {
 const BAD_LEAGUE_ID = "That doesn't look like a league ID. Paste your league's address from Fantrax, ESPN or Sleeper, or just its ID.";
 // A league that can't be read, said plainly: leagueError shows a plainError's message as it is
 const plainError = msg => Object.assign(new Error(msg), { plain: true });
+// Fantrax closed its public API to anyone without a key (Dec 16, 2026: every request answers 200 OK with { error: { message:
+// 'This API requires an API key...' } }). Once it says so, this visit stops reading Fantrax on its own (autoReadable): each
+// Fantrax league is drawn from the copy kept here (the site's own, the daily file's last good one: readAt), and says why
+const FX_CLOSED = "Fantrax now asks sites for an API key, so Fantrax leagues can't be read for now. Sleeper and ESPN leagues still work.";
+let fxClosed = false;
 // The sports each site's leagues are read for (Yahoo's sign-in shows once Yahoo approves it: yahooOn)
 const SITE_SPORTS = { Fantrax: ['basketball', 'hockey'], ESPN: ['basketball', 'football'], Sleeper: ['basketball', 'football'], Yahoo: ['basketball'] };
 // A league of a sport the site doesn't read on that site, and the sites that sport works with
@@ -64,6 +69,7 @@ async function getJson(url, site, init, tries = 3, wait = 0) {
     } finally { clearTimeout(timer); }
     if (r && r.ok) {
       const j = JSON.parse(text); // Fantrax serves JSON as text/plain
+      if (site === 'Fantrax' && j && j.error && /API key/i.test(j.error.message || '')) { fxClosed = true; throw plainError(FX_CLOSED); }
       if (!(j && j.error && j.error.code === 'RATE_LIMITED')) return j;
       if (i >= tries - 1) throw new Error(`${site} is busy (too many requests)`);
       await pause((+(String(j.error.message || '').match(/every (\d+) seconds?/) || [])[1] || 5) * 1000 + 250);
@@ -291,6 +297,7 @@ async function fxListsFile(sport) {
 }
 async function fxListsAsked(sport) {
   const [all, adp] = await Promise.all([fxGet(`getPlayerIds?sport=${SPORTS[sport].fantrax}`), fxGet(`getAdp?sport=${SPORTS[sport].fantrax}`).catch(() => [])]);
+  if (!all || all.error) throw new Error((all && all.error && all.error.message) || 'Fantrax sent no players');
   const ids = Object.fromEntries(Object.entries(all).filter(([, v]) => sport === 'nba' || (v.team && v.team !== '(N/A)'))
     .map(([k, v]) => [k, { name: v.name, team: v.team, position: v.position }]));
   return { at: Date.now(), ids, adp: (Array.isArray(adp) ? adp : []).filter(a => a && a.id).map(a => ({ id: a.id, ADP: a.ADP })) };
@@ -576,12 +583,15 @@ const LEAGUE_OLD_MS = 6 * 36e5;
 // is still drawn at once (anyAge) and read again from its site behind it (readLeagueBehind).
 const FX_CACHE_KEY = 'league-layer-fantrax-v2';
 const readLeagueCache = () => store.json(FX_CACHE_KEY, {});
+// When the daily file's copy of the site's own league was read from Fantrax: the file's time, or, a day Fantrax didn't
+// answer the job, the last good read it kept (readAt, update_data.py)
+const siteReadAt = () => Date.parse((NBA && NBA.siteLeague && NBA.siteLeague.readAt) || (NBA && NBA.updated) || 0) || 0;
 function cachedLeague(id, anyAge = false) {
   const c = readLeagueCache()[id];
   if (!c || !c.res) return null;
   if (c.res.league.scoring === 'ROTO' && !c.res.league.roto) return null; // (an ESPN roto league kept before the site read roto: read again)
   const site = NBA && NBA.siteLeague && NBA.siteLeague.id === id, open = readPace(id).open;
-  return (site ? c.at > Date.parse(NBA.updated || 0) : anyAge || !open || Date.now() - c.at < open * 60e3) ? c.res : null;
+  return (site ? c.at > siteReadAt() : anyAge || !open || Date.now() - c.at < open * 60e3) ? c.res : null;
 }
 // kept here, but past READ_PACE's open minutes: drawn as it is while it's read again
 const leagueStale = id => !cachedLeague(id) && !!cachedLeague(id, true);
@@ -603,7 +613,10 @@ async function getLeague(id, force, anyAge = false) {
     leagueReads.set(id, readLeague(id).finally(() => { leagueReads.delete(id); stampNow(); }));
     stampNow(); // (the stamp beside the team picker: "reading")
   }
-  return leagueReads.get(id);
+  // (the site's own league, opened from a link or the league menu while Fantrax can't be read: the daily file's copy.
+  // A read asked for (force: ↻ Reload, a read behind the page) fails as it is)
+  const site = sportFiles.nba && sportFiles.nba.siteLeague;
+  return site && site.id === id && !force ? leagueReads.get(id).catch(() => ({ league: site, fxPlayers: sportFiles.nba.siteFx || {} })) : leagueReads.get(id);
 }
 // A league's read as it's compared: what a later read may change (not its future picks, read apart on the Trades tab, nor
 // when this week's points were read, slpWeek.at: Sleeper's and ESPN football's, which made every read look new)
@@ -615,7 +628,7 @@ async function readLeague(id) {
   // morning's file is newer): same, so an automatic read leaves the page as it is, its odds and memos too, and only the
   // stamp's time moves (Nov 24, 2026: reads became frequent, and redrawing under someone mid-trade for nothing is worse)
   const site = NBA && NBA.siteLeague && NBA.siteLeague.id === id;
-  res.same = !!(was && was.res && !(site && was.at <= Date.parse(NBA.updated || 0)) && leagueSig(was.res) === leagueSig(res));
+  res.same = !!(was && was.res && !(site && was.at <= siteReadAt()) && leagueSig(was.res) === leagueSig(res));
   if (res.same && was.res.league.futurePicks) res.league.futurePicks = was.res.league.futurePicks;
   if (!res.league.draftFailed) saveLeague(id, res); // a league missing its draft is asked for again next time
   if (!res.same) changed('league', id); // its lineups, matchups and rosters may have changed: whatever was worked out from them goes
@@ -691,7 +704,9 @@ function readLeagueBehind(id) {
     commit();
     return true;
   }, () => {
-    if (currentLeagueId() === id && at && Date.now() - at > LEAGUE_OLD_MS) toast(`Couldn't reach ${SOURCE_NAME[leagueSourceOf(id)]} just now. Showing your league from ${ago(at)}.`);
+    if (currentLeagueId() !== id || !at) return false;
+    if (fxClosed && leagueSourceOf(id) === 'fantrax') toast(`Fantrax now asks sites for an API key. Showing your league from ${ago(at)}.`);
+    else if (Date.now() - at > LEAGUE_OLD_MS) toast(`Couldn't reach ${SOURCE_NAME[leagueSourceOf(id)]} just now. Showing your league from ${ago(at)}.`);
     return false;
   }));
 }

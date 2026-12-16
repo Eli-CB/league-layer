@@ -115,6 +115,15 @@ def fetch_json(url, tries, timeout, headers=None):
     raise RuntimeError(f'{url[:90]}... failed: {last!r}')
 
 
+def fx_get(endpoint, params=None):
+    """One of Fantrax's public API answers. Fantrax answers a refusal 200 OK with {error: {code, message}}: a failure
+    here, never data (Dec 16, 2026: "This API requires an API key" emptied the player lists and dropped the league)."""
+    j = get_json(FX + endpoint, params)
+    if isinstance(j, dict) and j.get('error'):
+        raise RuntimeError(f"Fantrax {endpoint}: {(j['error'] or {}).get('message') or j['error']}")
+    return j
+
+
 def per_game(v):
     """A stat as the data files keep it: two decimals, a whole number without any."""
     v = round(v, 2)
@@ -660,13 +669,13 @@ def fantrax_lists(sport, path, on_team=False):
     (fxPlayerLists, js/fantrax.js): every visitor's browser used to ask Fantrax for the same two large lists each day.
     on_team: only players on a team (the NHL's list holds everyone it has ever listed, over 1 MB). ADP that doesn't
     come keeps the last file's."""
-    ids = get_json(FX + 'getPlayerIds', {'sport': sport})
+    ids = fx_get('getPlayerIds', {'sport': sport})
     if not isinstance(ids, dict) or not ids:
         raise RuntimeError('Fantrax sent no players')
     players = {fid: {k: v[k] for k in FX_LIST_KEYS if v.get(k) is not None} for fid, v in ids.items()
                if isinstance(v, dict) and (not on_team or v.get('team') not in (None, '', '(N/A)'))}
     try:
-        adp = [{'id': a['id'], 'ADP': a.get('ADP')} for a in get_json(FX + 'getAdp', {'sport': sport}) if isinstance(a, dict) and a.get('id')]
+        adp = [{'id': a['id'], 'ADP': a.get('ADP')} for a in fx_get('getAdp', {'sport': sport}) if isinstance(a, dict) and a.get('id')]
     except Exception:
         adp = []
     if not adp and os.path.exists(path):
@@ -685,12 +694,12 @@ def fantrax_lists(sport, path, on_team=False):
 
 def fantrax(league_id, index, saved_league=None):
     """League positions, rosters and matchups from Fantrax's public league API."""
-    ids = get_json(FX + 'getPlayerIds', {'sport': 'NBA'})
-    info = get_json(FX + 'getLeagueInfo', {'leagueId': league_id})
+    ids = fx_get('getPlayerIds', {'sport': 'NBA'})
+    info = fx_get('getLeagueInfo', {'leagueId': league_id})
     if info.get('error') or not info.get('teamInfo'):
         msg = (info.get('error') or {}).get('message') or 'no teams returned'
         raise RuntimeError(f'Fantrax league {league_id}: {msg}')
-    rosters = get_json(FX + 'getTeamRosters', {'leagueId': league_id})
+    rosters = fx_get('getTeamRosters', {'leagueId': league_id})
     weekly = (roster_period_days(info.get('rosterPeriods') or []) or 0) >= 2
     # Fantrax hands out a new period's rosters from midnight, though the period starts at its first game: until then the
     # period just played is this one, and the new one's lineups are next week's (as fetchFantraxLeague, js/fantrax.js)
@@ -700,7 +709,7 @@ def fantrax(league_id, index, saved_league=None):
     rp_at = fx_ms(rp.get('startDate')) if weekly and rp and cur_n > 1 else None
     if rp_at and time.time() * 1000 < rp_at:
         try:
-            prev = get_json(FX + 'getTeamRosters', {'leagueId': league_id, 'period': cur_n - 1})
+            prev = fx_get('getTeamRosters', {'leagueId': league_id, 'period': cur_n - 1})
             if prev.get('period') == cur_n - 1:
                 early, rosters = rosters, prev
         except Exception:
@@ -712,21 +721,21 @@ def fantrax(league_id, index, saved_league=None):
         next_rosters = early
     elif rosters.get('period') and weekly and any(p.get('number') == next_n for p in info.get('rosterPeriods') or []):
         try:
-            next_rosters = get_json(FX + 'getTeamRosters', {'leagueId': league_id, 'period': next_n})
+            next_rosters = fx_get('getTeamRosters', {'leagueId': league_id, 'period': next_n})
             if next_rosters.get('period') != next_n:
                 next_rosters = None
         except Exception:
             next_rosters = None
     try:  # Fantrax-wide average draft position, used to order keepers
-        adp = {a['id']: a.get('ADP') for a in get_json(FX + 'getAdp', {'sport': 'NBA'}) if a.get('id')}
+        adp = {a['id']: a.get('ADP') for a in fx_get('getAdp', {'sport': 'NBA'}) if a.get('id')}
     except Exception:
         adp = {}
     try:
-        draft = get_json(FX + 'getDraftResults', {'leagueId': league_id})
+        draft = fx_get('getDraftResults', {'leagueId': league_id})
     except Exception:
         draft = {}
     try:
-        standings = get_json(FX + 'getStandings', {'leagueId': league_id})
+        standings = fx_get('getStandings', {'leagueId': league_id})
     except Exception:
         standings = []
 
@@ -912,13 +921,24 @@ def main():
         past_ids = [x.strip() for x in cfg.get('pastSeasons', []) if x.strip()]
     if league_id:
         fx_players, league = optional('Fantrax league', lambda: fantrax(league_id, index, saved.get('league')), ({}, None))
-    if league and past_ids:
+    kept = saved.get('league') if league_id and not league else None
+    if kept and kept.get('id') == league_id:
+        # Fantrax didn't answer: the last copy read stays, saying when it was read (readAt, which the page judges its age
+        # by), and each player keeps the league's positions and ids from it. Without it the site's own league vanished and
+        # every visitor on it was sent to the landing page (Dec 16, 2026)
+        league = kept
+        league['readAt'] = kept.get('readAt') or saved.get('updated')
+        fx_players = {p['id']: {'pos': p['pos'], **p['fx']} for p in saved.get('players', []) if p.get('fx')}
+        log(f"  keeping the copy read at {league['readAt']}")
+    elif league and past_ids:
         def past_seasons():
+            was = {s['id']: s for s in (saved.get('league') or {}).get('pastSeasons') or []}
             out = []
             for pid in past_ids:
-                info = get_json(FX + 'getLeagueInfo', {'leagueId': pid})
-                if not info.get('error'):
-                    out.append({'id': pid, 'year': info.get('seasonYear')})
+                try:
+                    out.append({'id': pid, 'year': fx_get('getLeagueInfo', {'leagueId': pid}).get('seasonYear')})
+                except Exception:
+                    if pid in was: out.append(was[pid])
             return out
         league['pastSeasons'] = optional('Fantrax past seasons', past_seasons, [])
 

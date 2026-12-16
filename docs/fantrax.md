@@ -24,6 +24,13 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
   visitors each asking Fantrax for the same large lists daily, all from leaguelayer.com, is what gets a site noticed); the daily job saves them.
 
 ## Gotchas
+- Fantrax's public API wants a key since Dec 16, 2026 (between 08:00 Dec 15 and 04:25 Dec 16 UTC): every request answers 200 OK with
+  `{ error: { code: 'WARNING', message: 'This API requires an API key. Request one at https://www.fantrax.com/developer' } }`. Requesting a key
+  is the owner's step; a key can't sit in the page's code, so reads would go through the Worker, which pools everyone's per-IP limit (CLAUDE.md:
+  asked from each browser on purpose). Until then (the stopgap): `getJson` turns that answer into `FX_CLOSED` (said as it is, `plainError`) and
+  sets `fxClosed`, which stops a visit's automatic Fantrax reads (`autoReadable`); leagues are drawn from the copies kept on each device, the site's
+  own from the daily file's last good read (`readAt`, judged by `siteReadAt`; a link or the league menu falls back to it, `getLeague`, `siteFx`); a league with no copy that can't be read keeps your team
+  under it (`leagueStates`, `loadNba`) for its next read. Dropping the pick and saving sent every visitor to the landing page that day.
 - The page never waits on a league it has kept (Nov 21, 2026): one past `READ_PACE`'s open minutes is drawn from the device and read again
   behind it (`readLeagueBehind`, opening the page or picking it in the league menu; if its site fails, the copy stays and a toast says its age).
   Waiting made a day's first visit ~4 s: a Fantrax league is 4-5 requests one after another. Every league goes this way; basketball's site

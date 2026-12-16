@@ -136,6 +136,7 @@ line in the notes pointing to it. `docs/` isn't published: the deploy copies onl
   theirs (or `--autostash`): every session shares one stash list, and another's pop or drop took a stashed Trends edit (Nov 18, 2026; got back from
   `git fsck --unreachable`). There: `git fetch`; origin/main already in HEAD (`git merge-base --is-ancestor origin/main HEAD`): push; else rebase in a temporary worktree.
   Commit messages end with the Co-Authored-By line.
+- Fantrax's public API wants a key since Dec 16, 2026: Fantrax leagues show only the copies kept on each device and the daily file's last good read, until the owner gets one (docs/fantrax.md).
 - The repo stays public: Actions minutes are free only there, and making it private deletes the GitHub Pages site, which no longer serves
   the site but still redirects the old github.io links (docs/hosting.md).
 - The preview browser sometimes loses localStorage on restart (back to the landing page): reconnect the

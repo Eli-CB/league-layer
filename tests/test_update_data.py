@@ -93,6 +93,18 @@ class FantraxLists(unittest.TestCase):
             D.fantrax_lists('NBA', path)
         self.assertFalse(os.path.exists(path))
 
+    def test_a_refusal_is_a_failure_that_keeps_the_last_file(self):
+        # Fantrax answers 200 OK with {error: ...} (Dec 16, 2026: an API key required): not a list of one player named "error"
+        path = os.path.join(tempfile.mkdtemp(), 'fantrax.json')
+        self.answer(self.IDS, lambda: [{'id': 'a1', 'ADP': 2.5}])
+        D.fantrax_lists('NBA', path)
+        was = self.read(path)
+        refused = {'error': {'code': 'WARNING', 'message': 'This API requires an API key.'}}
+        self.answer(refused, lambda: refused)
+        with self.assertRaisesRegex(RuntimeError, 'API key'):
+            D.fantrax_lists('NBA', path)
+        self.assertEqual(self.read(path), was)
+
 
 class Small(unittest.TestCase):
     def test_season_names(self):

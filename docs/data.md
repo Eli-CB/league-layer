@@ -16,6 +16,9 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
   the opponent ("ORL" at home, "@ORL" away, "" for an NBA Cup knockout game listed before its teams are), read as `teamVs`/`vsOn` (nba.js).
 
 ## Gotchas
+- Fantrax refuses in a 200 OK answer (`{error: {...}}`): every Fantrax request in the job goes through `fx_get`, which makes that a failure.
+  A league that doesn't come keeps the last file's (`readAt`: when it was really read), its players their Fantrax positions and ids; the
+  player lists keep the last file. Before (Dec 16, 2026) a refusal wrote `league: null` and lists of no one, and the site's league vanished.
 - cdn.nba.com answers GitHub runners 403: `get_json` falls back to the same files on NBA's S3 storage (`CDN_MIRROR`), so box
   scores stay NBA.com's (official; ESPN keeps stats the NBA later takes away, Fantrax follows the NBA). The last 3 days'
   games are downloaded again each run for stat corrections; ESPN copies are dropped once the NBA copy is cached.
