@@ -114,6 +114,25 @@ class Fetching(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 N.report('skater/summary', '2026-11-17', '2026-11-19')
 
+    def test_requests_are_written_as_nhl_coms_own_pages_write_them(self):
+        """Since Dec 17, 2026 its stats API answers any other form 400, "Unsupported request (CANONICAL_ORDER)" and the like."""
+        asked = {}
+
+        def api(url, params, timeout):
+            asked[url[len(N.REST):]] = params
+            return {'data': [], 'total': 0}
+        with mock.patch.object(N, 'get_json', api):
+            N.game_lines('2026-12-17', '2026-12-20')
+            N.bios(20262027)
+        games = [asked.pop(n) for n in ('skater/summary', 'skater/realtime', 'skater/faceoffwins', 'goalie/summary')]
+        for p in games:
+            self.assertEqual(p['cayenneExp'], 'gameDate<="2026-12-20 23:59:59" and gameDate>="2026-12-17" and gameTypeId=2')
+            self.assertEqual((p['isAggregate'], p['isGame']), ('false', 'true'))
+        self.assertEqual(sorted(asked), ['goalie/bios', 'skater/bios'])
+        for p in asked.values():
+            self.assertEqual(p['cayenneExp'], 'gameTypeId=2 and seasonId<=20262027 and seasonId>=20262027')
+            self.assertEqual((p['isAggregate'], p['isGame']), ('false', 'false'))
+
     def test_a_game_is_complete_with_both_teams_skaters_and_goalies(self):
         game = lambda rows: {'home': 'A', 'away': 'B', 'rows': rows}
         self.assertTrue(N.complete(game(side(1, 'A', 18) + side(1, 'B', 15))))

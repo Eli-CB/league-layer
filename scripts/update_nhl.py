@@ -68,15 +68,23 @@ def get_json(url, params=None, tries=3, timeout=40):
     return fetch_json(url, tries, timeout, HEADERS)
 
 
-def rest_rows(name, params, key):
+def rest_params(conds, key, start, game):
+    """A stats request in the one form NHL.com's API takes since Dec 17, 2026, its own stats pages' (anything else is a 400,
+    "Unsupported request (...)"): isAggregate and isGame both said, a sort, and the conditions in alphabetical order, so a
+    range's end comes before its start."""
+    sort = json.dumps([{'property': k, 'direction': 'ASC'} for k in key], separators=(',', ':'))
+    return {'isAggregate': 'false', 'isGame': 'true' if game else 'false', 'sort': sort, 'start': start, 'limit': PAGE,
+            'cayenneExp': ' and '.join(sorted(conds))}
+
+
+def rest_rows(name, conds, key, game=False):
     """Every row of a stats report, a page at a time. Since Nov 17, 2026 NHL.com sends at most PAGE rows a request
     whatever `limit` asks (limit=-1 used to send all of them), with the full count in `total`. The pages need a sort on
     a key unique to a row, or they repeat some rows and skip others. A short or repeated answer fails the job rather
     than saving part of a day as if it were all of it."""
-    sort = json.dumps([{'property': k, 'direction': 'ASC'} for k in key])
     rows = []
     while True:
-        page = get_json(REST + name, {**params, 'start': len(rows), 'limit': PAGE, 'sort': sort}, timeout=60)
+        page = get_json(REST + name, rest_params(conds, key, len(rows), game), timeout=60)
         rows += page['data']
         if not page['data'] or len(rows) >= page['total']:
             break
@@ -87,8 +95,8 @@ def rest_rows(name, params, key):
 
 def report(name, start, end):
     """One stats report's rows, a row per player per game."""
-    exp = f'gameDate>="{start}" and gameDate<="{end}" and gameTypeId=2'
-    return rest_rows(name, {'isGame': 'true', 'cayenneExp': exp}, ('gameId', 'playerId'))
+    conds = [f'gameDate>="{start}"', f'gameDate<="{end} 23:59:59"', 'gameTypeId=2']
+    return rest_rows(name, conds, ('gameId', 'playerId'), game=True)
 
 
 def merge_lines(summary, realtime, faceoffs, goalies):
@@ -428,8 +436,8 @@ def bios(season_id):
     """Player id -> first NHL season's start year, flag and birth date, for everyone who's played this season."""
     out = {}
     for kind in ('skater', 'goalie'):
-        exp = f'seasonId={season_id} and gameTypeId=2'
-        for r in rest_rows(f'{kind}/bios', {'cayenneExp': exp}, ('playerId',)):
+        conds = [f'seasonId>={season_id}', f'seasonId<={season_id}', 'gameTypeId=2']  # (a plain seasonId= is refused)
+        for r in rest_rows(f'{kind}/bios', conds, ('playerId',)):
             out[r['playerId']] = {'first': (r.get('firstSeasonForGameType') or 0) // 10000, 'nat': COUNTRY_ISO.get(r.get('birthCountryCode') or ''), 'born': r.get('birthDate') or '',
                                   # his NHL draft [year, overall pick] for the player card (0: undrafted)
                                   'dft': [r['draftYear'], r['draftOverall']] if r.get('draftYear') and r.get('draftOverall') else 0}
