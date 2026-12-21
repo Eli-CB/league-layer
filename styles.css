@@ -175,6 +175,10 @@ a { color: var(--accent); }
   max-width: 1200px; margin: 0 auto; padding-block: 20px 32px; outline: none;
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
+/* a site-wide notice strip at the very top (index.html), for outages like Fantrax's API key (Dec 2026) */
+.site-notice { background: var(--warn-soft); color: var(--text); border-bottom: 1px solid var(--border); font-size: .85rem; line-height: 1.45; }
+.site-notice-inner { max-width: 1200px; margin: 0 auto; padding: 8px max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px)); }
+.site-notice b { color: var(--warn); }
 /* the small print under every page: not affiliated, and what's kept and sent */
 .site-foot { max-width: 640px; margin: 0 auto; padding: 0 16px 32px; text-align: center; font-size: .75rem; line-height: 1.5; color: var(--muted); }
 .site-foot p { margin: 0 0 4px; }
@@ -255,7 +259,7 @@ body:has(#view > .boot, #view > .card:only-child > .loading) .site-foot { visibi
 .mu-full-btn { display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0; margin: -4px -6px -4px 6px; border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: pointer; flex: none; }
 .mu-full-btn:hover { background: var(--surface-2); color: var(--text); }
 .mu-full-ico { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-body:has(.mu-card.full) :is(.head, .topbar, #ctxBar, .site-foot) { display: none; }
+body:has(.mu-card.full) :is(.site-notice, .head, .topbar, #ctxBar, .site-foot) { display: none; }
 body:has(.mu-card.full) { padding-bottom: env(safe-area-inset-bottom, 0px); } /* (phones: no tab bar to make room for) */
 body:has(.mu-card.full) .container { padding-top: max(12px, env(safe-area-inset-top, 0px)); }
 /* the Dashboard's matchup: a scoreboard, who leads each category, then both lineups slot by slot (you on the left) */
