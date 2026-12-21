@@ -55,9 +55,10 @@ class FantraxLists(unittest.TestCase):
     }
 
     def answer(self, ids, adp):
-        real = D.get_json
-        D.get_json = lambda url, params=None, **kw: ids if 'getPlayerIds' in url else adp()
-        self.addCleanup(setattr, D, 'get_json', real)
+        # fx_get asks through fetch_json (with Fantrax's own User-Agent): faking get_json let these tests reach the real Fantrax
+        real = D.fetch_json
+        D.fetch_json = lambda url, *a, **kw: ids if 'getPlayerIds' in url else adp()
+        self.addCleanup(setattr, D, 'fetch_json', real)
 
     def read(self, path):
         with open(path, encoding='utf-8') as f:
