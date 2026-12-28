@@ -39,6 +39,8 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
   that is only a placeholder until the key arrives (no public address yet). Its outgoing IPs, all three to be registered: 162.220.232.250, 152.55.176.240, 152.55.177.181; moving it to another
   region (it's in US West) or turning Static IPs off changes them, and other Railway customers may share them. The key goes in as a Railway variable, never in the repo or a chat. The relay must cache
   and share reads: all visitors would use its limit. Not Oracle Cloud (free tier out of capacity, account closed): its 163.192.60.46 must not be registered.
+  The key was requested Dec 28, 2026 (multiple leagues, those three IPs); Fantrax answers the owner by email. It goes in each request as `apiKey` (URL or POST body). The request promised: one server for every
+  call (so the daily job's reads go through the relay too), answers cached and shared, User-Agent `LeagueLayer/1.0`, read-only. Its terms: nothing that competes with Fantrax or copies a league to another host.
 - The page never waits on a league it has kept (Nov 21, 2026): one past `READ_PACE`'s open minutes is drawn from the device and read again
   behind it (`readLeagueBehind`, opening the page or picking it in the league menu; if its site fails, the copy stays and a toast says its age).
   Waiting made a day's first visit ~4 s: a Fantrax league is 4-5 requests one after another. Every league goes this way; basketball's site
