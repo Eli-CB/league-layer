@@ -37,7 +37,7 @@ line in the notes pointing to it. `docs/` isn't published: the deploy copies onl
 | `theme.js`, `sports.js`, `core.js`, `info.js`, `render.js`, `actions.js`, styles.css (the look, positions, picks that hold), `nicknames.js` (Player names) | docs/core.md |
 | the player card, a sport team's or a fantasy team's card | docs/cards.md |
 | `nba.js`: data load, projections, value, the category model, Stats used | docs/model.md |
-| `fantrax.js`, anything that asks Fantrax | docs/fantrax.md |
+| `fantrax.js`, anything that asks Fantrax, `relay/` | docs/fantrax.md, relay/README.md |
 | `espn.js`, `roto.js`: ESPN basketball, football and roto | docs/espn.md |
 | `sleeper.js`: one game a week, taxi, rookie drafts, real results | docs/sleeper.md |
 | `yahoo.js` (blocked on Yahoo's approval) | docs/yahoo.md, worker/README.md |
@@ -72,7 +72,7 @@ line in the notes pointing to it. `docs/` isn't published: the deploy copies onl
   positions only through `posTags` (colors only from `slotColor`). Details: docs/core.md.
 - What a football week is like is said once, in its sport table (sports.js: `weekLineup`, `gameLocks` + `spotLocked`, `oneNumber`,
   `samePosDrops`; hockey's `steadyMinutes`): other pages read those traits, and branch on `isFootball()` only to call football's own functions.
-- Other folders: `scripts/` the daily data jobs (docs/data.md), `worker/` the Cloudflare Worker at api.leaguelayer.com (worker/README.md), `hosting/` the site's Cloudflare hosting (its README),
+- Other folders: `scripts/` the daily data jobs (docs/data.md), `worker/` the Cloudflare Worker at api.leaguelayer.com (worker/README.md), `relay/` the Fantrax relay on Railway (its README), `hosting/` the site's Cloudflare hosting (its README),
   `data/` what the jobs write, `icons/`, `fonts/`.
 - `tests/`: `node --test "tests/*.test.js"` (Node built-ins only; one area: `node --test tests/espn.test.js`). `harness.js` loads the js files in a vm
   in page order with fake fetch (fixtures) and a fixed clock (2026-10-26 20:00 ET). One test file an area, named as its `docs/` file
@@ -104,8 +104,8 @@ line in the notes pointing to it. `docs/` isn't published: the deploy copies onl
   fantrax, espn, sleeper and yahoo, all `{ open: 30, back: 5, start: true, daily: true }` since Nov 24, 2026. When the owner asks to read a
   site less (say it questions the requests), change only that row: raise `open` (minutes before opening the page reads again; 360 was the
   old 6 hours) or `back` (minutes before coming back to the page reads again), or set `start` (around each period's lock) or `daily` (each
-  game day, daily-lineup leagues) to false; 0 turns a minutes field off. Then tests, land, and note the new values here. ↻ Reload by hand always works. Fantrax and Sleeper are asked straight from each browser on
-  purpose: their limits are per IP, and a proxy would pool everyone's.
+  game day, daily-lineup leagues) to false; 0 turns a minutes field off. Then tests, land, and note the new values here. ↻ Reload by hand always works. Sleeper is asked straight from each browser on
+  purpose: its limits are per IP, and a proxy would pool everyone's. Fantrax goes through the relay, whose shared answers keep the pace.
 - A matchup's span is a "period" in labels (This / Last / Next period), not a week.
 - Makes and attempts are always written with a slash, "10/19 FG", never a dash (the owner's ask, Nov 2026; a dash is for records and scores). How pairs are drawn and sorted: docs/core.md.
 - Static explanations go in (i) popups; on-screen text stays short and specific.
@@ -136,7 +136,7 @@ line in the notes pointing to it. `docs/` isn't published: the deploy copies onl
   theirs (or `--autostash`): every session shares one stash list, and another's pop or drop took a stashed Trends edit (Nov 18, 2026; got back from
   `git fsck --unreachable`). There: `git fetch`; origin/main already in HEAD (`git merge-base --is-ancestor origin/main HEAD`): push; else rebase in a temporary worktree.
   Commit messages end with the Co-Authored-By line.
-- Fantrax's public API wants a key since Dec 16, 2026: Fantrax leagues show only the copies kept on each device and the daily file's last good read, until the owner gets one (docs/fantrax.md).
+- Fantrax is read only through the relay (`relay/`, on Railway): its key works from no other IP (docs/fantrax.md, relay/README.md). Never put the key in the repo or a log.
 - The repo stays public: Actions minutes are free only there, and making it private deletes the GitHub Pages site, which no longer serves
   the site but still redirects the old github.io links (docs/hosting.md).
 - The preview browser sometimes loses localStorage on restart (back to the landing page): reconnect the

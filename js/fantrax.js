@@ -3,11 +3,11 @@
 'use strict';
 
 // ----- Any visitor's Fantrax league, fetched in the browser -----
-// The daily data file carries NBA stats for everyone plus the site's default league. Fantrax's
-// public league API allows requests from any site, so a visitor's own league can be loaded here.
+// The daily data file carries NBA stats for everyone plus the site's default league. A visitor's own league is
+// loaded here through League Layer's relay (relay/index.js), which asks Fantrax with the site's key: the same calls and answers.
 // Public ESPN leagues load the same way (js/espn.js) into the same league shape, so the rest of the
 // site doesn't care where a league came from; "fx" names (fxLeague, raw.fx, fxTeamSide) cover both.
-const FX_API = 'https://www.fantrax.com/fxea/general/';
+const FX_API = 'https://fantrax-relay-production-52907a3b.up.railway.app/fxea/general/';
 const NBA_POS_MAP = { G: ['PG', 'SG'], F: ['SF', 'PF'], C: ['C'], 'G-F': ['SG', 'SF'], 'F-G': ['SG', 'SF'], 'F-C': ['PF', 'C'], 'C-F': ['PF', 'C'] };
 const FX_SLOT_MAP = { PG: 'PG', SG: 'SG', G: 'G', SF: 'SF', PF: 'PF', F: 'F', C: 'C', Flx: 'FLX', Util: 'FLX', UT: 'FLX' };
 
@@ -33,7 +33,7 @@ const BAD_LEAGUE_ID = "That doesn't look like a league ID. Paste your league's a
 // A league that can't be read, said plainly: leagueError shows a plainError's message as it is
 const plainError = msg => Object.assign(new Error(msg), { plain: true });
 // Fantrax closed its public API to anyone without a key (Dec 16, 2026: every request answers 200 OK with { error: { message:
-// 'This API requires an API key...' } }). Once it says so, this visit stops reading Fantrax on its own (autoReadable): each
+// 'This API requires an API key...' } }). Since Dec 28, 2026 the relay has one; should it stop working, that's the answer again. Once it says so, this visit stops reading Fantrax on its own (autoReadable): each
 // Fantrax league is drawn from the copy kept here (the site's own, the daily file's last good one: readAt), and says why
 const FX_CLOSED = "Fantrax now asks sites for an API key, so Fantrax leagues can't be read for now. Sleeper and ESPN leagues still work.";
 let fxClosed = false;

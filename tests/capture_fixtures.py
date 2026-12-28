@@ -10,8 +10,8 @@ import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'tests', 'fixtures')
-FX = 'https://www.fantrax.com/fxea/general/'
-HEADERS = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36'}
+FX = 'https://fantrax-relay-production-52907a3b.up.railway.app/fxea/general/'
+HEADERS = {'User-Agent': 'LeagueLayer/1.0 (+https://leaguelayer.com)'}  # (the relay answers only this name)
 
 # one league per format we support
 LEAGUES = {

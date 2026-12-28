@@ -18,13 +18,13 @@ from update_nhl import goalie_shares  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FIX = os.path.join(ROOT, 'tests', 'fixtures')
 OUT = os.path.join(FIX, 'fantrax', 'hockeyfixture01')
-API = 'https://www.fantrax.com/fxea/general/'
+API = 'https://fantrax-relay-production-52907a3b.up.railway.app/fxea/general/'
 PERIOD = 5  # the test clock (2026-10-26 20:00 ET) is in this week
 LAST_DAY = '2026-10-26'
 
 
 def get(path):
-    return json.load(urllib.request.urlopen(urllib.request.Request(API + path, headers={'User-Agent': 'Mozilla/5.0'}), timeout=40))
+    return json.load(urllib.request.urlopen(urllib.request.Request(API + path, headers={'User-Agent': 'LeagueLayer/1.0 (+https://leaguelayer.com)'}), timeout=40))
 
 
 def put(folder, name, data):

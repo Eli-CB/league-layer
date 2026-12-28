@@ -20,7 +20,7 @@ const getJson = async url => {
 async function askName(id) {
   const src = sourceOf(id);
   if (src === 'sleeper') return ((await getJson(`https://api.sleeper.app/v1/league/${id}`)) || {}).name || '';
-  if (src === 'fantrax') return ((await getJson(`https://www.fantrax.com/fxea/general/getLeagueInfo?leagueId=${encodeURIComponent(id)}`)) || {}).leagueName || '';
+  if (src === 'fantrax') return ((await getJson(`https://fantrax-relay-production-52907a3b.up.railway.app/fxea/general/getLeagueInfo?leagueId=${encodeURIComponent(id)}`)) || {}).leagueName || '';
   if (src === 'espn') {
     // its ID doesn't say the sport: basketball's season is named for the year it ends, football's for the year it starts
     // (espn.js); a past season's ID ends in its year (espnPastOf)

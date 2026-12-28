@@ -394,14 +394,14 @@ test('a league kept past its open minutes (READ_PACE) is drawn at once and read 
   for (const fails of [false, true]) {
     const b = loadApp(saved), real = b.fetch, held = [], toasts = [];
     const answer = (u, i) => (fails ? Promise.resolve({ ok: false, status: 404 }) : real(u, i));
-    b.fetch = (u, i) => (String(u).includes('fantrax.com') ? new Promise(r => held.push(() => r(answer(u, i)))) : real(u, i));
+    b.fetch = (u, i) => (String(u).includes('/fxea/general/') ? new Promise(r => held.push(() => r(answer(u, i)))) : real(u, i));
     b.toast = m => toasts.push(m);
     try {
       assert.equal(await Promise.race([b.ready(), new Promise(r => setTimeout(r, 2000, 'waited'))]), true, "the page doesn't wait for Fantrax...");
       assert.equal(b.fxLeague().name, 'As kept', "...it's drawn from the device's copy");
       assert.equal(held.length, 1, 'and Fantrax is asked behind it');
       const team = b.get('state').fxTeam;
-      b.fetch = (u, i) => (String(u).includes('fantrax.com') ? answer(u, i) : real(u, i));
+      b.fetch = (u, i) => (String(u).includes('/fxea/general/') ? answer(u, i) : real(u, i));
       held.splice(0).forEach(f => f());
       assert.equal(await b.get('leagueBehind'), !fails);
       if (!fails) {
@@ -409,7 +409,7 @@ test('a league kept past its open minutes (READ_PACE) is drawn at once and read 
         assert.equal(b.readLeagueCache()[POINTS].at, b.Date.now(), 'kept again from now');
         assert.deepEqual(toasts, []);
         // the other league, picked in the league menu: on screen at once too, then read again
-        b.fetch = (u, i) => (String(u).includes('fantrax.com') ? new Promise(r => held.push(() => r(real(u, i)))) : real(u, i));
+        b.fetch = (u, i) => (String(u).includes('/fxea/general/') ? new Promise(r => held.push(() => r(real(u, i)))) : real(u, i));
         await b.switchLeague(DAILY);
         assert.equal(b.fxLeague().name, 'As kept');
         b.fetch = real;

@@ -279,7 +279,8 @@ const INFO = {
   // the footer's Privacy link (its own words were the footer's line until Nov 27, 2026, the owner's ask: what's sent is
   // reportError's body and the Web Analytics beacon, docs/hosting.md; keep this in step with them)
   privacy: ['Privacy', `
-    <p><b>Your leagues stay in your browser.</b> The leagues you add and your settings are saved on this device. There's no account, and League Layer keeps no copy of them.</p>
+    <p><b>Your leagues stay in your browser.</b> The leagues you add and your settings are saved on this device. There's no account.</p>
+    <p><b>Fantrax leagues are read through League Layer's server,</b> which asks Fantrax for them and holds the answers in memory for a few minutes to a few hours, so Fantrax is asked less. ESPN and Sleeper leagues are read straight from their sites.</p>
     <p><b>Visits are counted without cookies</b> (Cloudflare Web Analytics): how many people visit and which pages, nothing that follows you from site to site.</p>
     <p><b>If a page breaks,</b> the error is sent so it can be fixed: the error message, the page, the league's ID and your browser and device type. Reports are kept for 30 days.</p>`],
 };

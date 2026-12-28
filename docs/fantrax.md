@@ -24,23 +24,16 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
   visitors each asking Fantrax for the same large lists daily, all from leaguelayer.com, is what gets a site noticed); the daily job saves them.
 
 ## Gotchas
-- Fantrax's public API wants a key since Dec 16, 2026 (between 08:00 Dec 15 and 04:25 Dec 16 UTC): every request answers 200 OK with
-  `{ error: { code: 'WARNING', message: 'This API requires an API key. Request one at https://www.fantrax.com/developer' } }`. Requesting a key
-  is the owner's step; a key can't sit in the page's code, so reads would go through the Worker, which pools everyone's per-IP limit (CLAUDE.md:
-  asked from each browser on purpose). Until then (the stopgap): `getJson` turns that answer into `FX_CLOSED` (said as it is, `plainError`) and
-  sets `fxClosed`, which stops a visit's automatic Fantrax reads (`autoReadable`); leagues are drawn from the copies kept on each device, the site's
-  own from the daily file's last good read (`readAt`, judged by `siteReadAt`; a link or the league menu falls back to it, `getLeague`, `siteFx`); a league with no copy that can't be read keeps your team
-  under it (`leagueStates`, `loadNba`) for its next read. Dropping the pick and saving sent every visitor to the landing page that day.
-  A notice strip at the top of every page says so (`.site-notice`, index.html, Dec 21, 2026): take it out once Fantrax reads work again.
-  Fantrax's guidelines for key holders (Dec 16, 2026): a User-Agent naming the program and version on every request (a blank one may
-  be refused; `FX_HEADERS` in update_data.py, never the browser-like `HEADERS`), a low call rate with caching, players by Fantrax ID.
-  A multiple-league key works only from registered server IPs, and the form won't submit without one: the Worker and Actions have no fixed IP.
-  So a relay runs on Railway (the owner's pick, Dec 28, 2026; Pro plan, $20/month, for the fixed IPs): project `league-layer-relay`, service `fantrax-relay`, a Railway Function
-  that is only a placeholder until the key arrives (no public address yet). Its outgoing IPs, all three to be registered: 162.220.232.250, 152.55.176.240, 152.55.177.181; moving it to another
-  region (it's in US West) or turning Static IPs off changes them, and other Railway customers may share them. The key goes in as a Railway variable, never in the repo or a chat. The relay must cache
-  and share reads: all visitors would use its limit. Not Oracle Cloud (free tier out of capacity, account closed): its 163.192.60.46 must not be registered.
-  The key was requested Dec 28, 2026 (multiple leagues, those three IPs); Fantrax answers the owner by email. It goes in each request as `apiKey` (URL or POST body). The request promised: one server for every
-  call (so the daily job's reads go through the relay too), answers cached and shared, User-Agent `LeagueLayer/1.0`, read-only. Its terms: nothing that competes with Fantrax or copies a league to another host.
+- Every Fantrax request goes through the relay (`relay/index.js`, since Dec 28, 2026: how it runs and is deployed is relay/README.md): the page (`FX_API`), the daily
+  job (`FX`, update_data.py), link previews (hosting/preview.js) and the capture scripts. Fantrax's public API has wanted a key since Dec 16, 2026, and the owner's (multiple
+  leagues) works only from the relay's three fixed IPs. The relay answers the site's own address and callers named `LeagueLayer...` only, takes only the calls in its `CALLS`
+  (a new Fantrax call or parameter must be added there and deployed first), and keeps answers: 90 s for what changes, 6 h for finished drafts, finished periods and player lists.
+  What the key's request promised Fantrax: one server for every call, answers cached and shared, User-Agent `LeagueLayer/1.0`, read-only. Its terms: nothing that competes
+  with Fantrax or copies a league to another host.
+- Without a working key Fantrax (and the relay) answers 200 OK with `{ error: { code: 'WARNING', message: 'This API requires an API key...' } }`: `getJson` turns that into
+  `FX_CLOSED` (said as it is, `plainError`) and sets `fxClosed`, which stops a visit's automatic Fantrax reads (`autoReadable`); leagues are drawn from the copies kept on each
+  device, the site's own from the daily file's last good read (`readAt`, judged by `siteReadAt`; a link or the league menu falls back to it, `getLeague`, `siteFx`); a league with
+  no copy that can't be read keeps your team under it (`leagueStates`, `loadNba`) for its next read. Dropping the pick and saving sent every visitor to the landing page on Dec 16.
 - The page never waits on a league it has kept (Nov 21, 2026): one past `READ_PACE`'s open minutes is drawn from the device and read again
   behind it (`readLeagueBehind`, opening the page or picking it in the league menu; if its site fails, the copy stays and a toast says its age).
   Waiting made a day's first visit ~4 s: a Fantrax league is 4-5 requests one after another. Every league goes this way; basketball's site

@@ -47,7 +47,7 @@ function fakeFetch(url) {
   else if (u.pathname.endsWith('/data/players.json')) body = readFixture('players.json');
   else if (u.pathname.endsWith('/data/boxscores.json')) body = readFixture('boxscores.json');
   else if (u.pathname.includes('/data/seasons/')) body = readFixture('seasons/' + u.pathname.split('/').pop());
-  else if (u.hostname === 'www.fantrax.com') {
+  else if (u.pathname.startsWith('/fxea/general/')) {
     const ep = u.pathname.split('/').pop();
     const id = u.searchParams.get('leagueId');
     const period = u.searchParams.get('period');

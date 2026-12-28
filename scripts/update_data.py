@@ -59,7 +59,8 @@ COUNTRY_ISO = {
     'Ethiopia': 'ET', 'Chad': 'TD', 'Central African Republic': 'CF', 'Slovakia': 'SK', 'Belarus': 'BY',
     'Kazakhstan': 'KZ', 'Armenia': 'AM', 'Ireland': 'IE', 'Guadeloupe': 'GP', 'Martinique': 'MQ', 'Lithuania ': 'LT',
 }
-FX = 'https://www.fantrax.com/fxea/general/'
+# through League Layer's relay (relay/index.js), which has Fantrax's key; it answers only callers named LeagueLayer (FX_HEADERS)
+FX = 'https://fantrax-relay-production-52907a3b.up.railway.app/fxea/general/'
 # Fantrax asks every caller to name itself (Dec 16, 2026: a blank User-Agent may be refused), not pass as a browser
 FX_HEADERS = {'User-Agent': 'LeagueLayer/1.0 (+https://leaguelayer.com)', 'Accept': 'application/json'}
 BASE_POS = ['PG', 'SG', 'SF', 'PF', 'C']

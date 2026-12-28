@@ -181,7 +181,7 @@ test("Fantrax asking for an API key (Dec 16, 2026): said plainly, no automatic r
   const a = loadApp(); await a.ready();
   const realFetch = a.fetch;
   const refused = JSON.stringify({ error: { onScreen: false, code: 'WARNING', message: 'This API requires an API key. Request one at https://www.fantrax.com/developer' } });
-  const close = () => { a.fetch = (url, init) => (String(url).includes('fantrax.com') ? Promise.resolve({ ok: true, status: 200, text: async () => refused }) : realFetch(url, init)); };
+  const close = () => { a.fetch = (url, init) => (String(url).includes('/fxea/general/') ? Promise.resolve({ ok: true, status: 200, text: async () => refused }) : realFetch(url, init)); };
   await a.switchLeague(POINTS);
   const team = a.fxLeague().teams[1].id;
   a.adoptTeam(team); a.commit();
@@ -225,4 +225,85 @@ test("the site's own league kept by the daily job on a day Fantrax didn't answer
     delete site.readAt;
     assert.equal(app.siteReadAt(), Date.parse(app.get('NBA').updated));
   } finally { if (was) site.readAt = was; }
+});
+
+// ----- the relay (relay/index.js): Fantrax asked from the server whose IPs its key is for -----
+async function relayWith(answerOf, opts = {}) {
+  const { makeRelay } = await import('../relay/index.js');
+  const t = { now: 1e12, asked: [], agents: [] };
+  const relay = makeRelay({
+    key: () => ('key' in opts ? opts.key : 'sekret'), now: () => t.now, sleep: async ms => { t.now += ms; },
+    fetch: async (url, init) => { t.asked.push(String(url)); t.agents.push(init.headers['User-Agent']); const a = answerOf(String(url), t.asked.length); return new Response(typeof a === 'string' ? a : JSON.stringify(a.body), { status: a.status || 200 }); },
+  });
+  const get = async (path, headers = { Origin: 'https://leaguelayer.com' }, method = 'GET') => {
+    const r = await relay(new Request(`https://relay.test${path}`, { headers, method }));
+    return { status: r.status, text: await r.text(), cors: r.headers.get('Access-Control-Allow-Origin') };
+  };
+  return { t, get };
+}
+const FXP = '/fxea/general/';
+
+test("the relay asks Fantrax with the key and the site's name, shares the answer, and never gives the key out", async () => {
+  const { t, get } = await relayWith(url => `{"leagueName":"L","echo":"${url}"}`);
+  const [a, b] = await Promise.all([get(`${FXP}getLeagueInfo?leagueId=${POINTS}`), get(`${FXP}getLeagueInfo?leagueId=${POINTS}&x=1`)]);
+  assert.equal(a.status, 200);
+  assert.equal(a.cors, 'https://leaguelayer.com');
+  assert.equal(b.text, a.text);
+  assert.deepEqual(t.asked, [`https://www.fantrax.com/fxea/general/getLeagueInfo?leagueId=${POINTS}&apiKey=sekret`], 'two visitors at once: one request, only the parameters the call takes');
+  assert.match(t.agents[0], /^LeagueLayer\/1\.0/);
+  assert.ok(!a.text.includes('sekret'), 'the key is cut from whatever Fantrax says back');
+  await get(`${FXP}getLeagueInfo?leagueId=${POINTS}`);
+  assert.equal(t.asked.length, 1, 'a third, from memory');
+  t.now += 91e3;
+  await get(`${FXP}getLeagueInfo?leagueId=${POINTS}`);
+  assert.equal(t.asked.length, 2, 'asked again after a minute and a half: a reload by hand is always new');
+});
+
+test("the relay answers the site's pages and jobs only, and only the calls they make", async () => {
+  const { t, get } = await relayWith(() => '{}');
+  const info = `${FXP}getLeagueInfo?leagueId=${POINTS}`;
+  assert.equal((await get(info, { Origin: 'https://evil.example' })).status, 403);
+  assert.equal((await get(info, { 'User-Agent': 'curl/8' })).status, 403);
+  assert.equal((await get(info, {}, 'POST')).status, 403);
+  assert.equal((await get(info, undefined, 'POST')).status, 405);
+  for (const bad of ['getSecrets?leagueId=abcdef', 'constructor?leagueId=abcdef', 'getLeagueInfo', 'getLeagueInfo?leagueId=a%26b%3Dcdef', 'getTeamRosters?leagueId=abcdef&period=x', 'getAdp?sport=MLB'])
+    assert.ok([400, 404].includes((await get(FXP + bad)).status), bad);
+  assert.equal(t.asked.length, 0, 'none of them reached Fantrax');
+  assert.equal((await get(info, { 'User-Agent': 'LeagueLayer/1.0 (+https://leaguelayer.com)' })).status, 200, 'the daily job');
+  assert.equal((await get(info, { 'User-Agent': 'LeagueLayer-LinkPreview/1.0' })).status, 200, 'the link previews');
+  let last; for (let i = 0; i < 260; i++) last = await get(info);
+  assert.equal(last.status, 429, 'one visitor asking without end');
+});
+
+test('the relay keeps what no longer changes for hours: a finished draft, finished periods', async () => {
+  const { t, get } = await relayWith(url => (url.includes('getDraftResults') ? '{"draftState":"completed"}' : url.includes('period=') ? '{"period":3}' : '{"period":10}'));
+  const ask = async p => { const n = t.asked.length; await get(FXP + p); return t.asked.length > n; };
+  const R = `getTeamRosters?leagueId=${POINTS}`;
+  assert.ok(await ask(R));
+  for (const p of [`getDraftResults?leagueId=${POINTS}`, `${R}&period=3`, `${R}&period=9`, `${R}&period=11`]) assert.ok(await ask(p));
+  t.now += 5 * 60e3;
+  assert.ok(!await ask(`getDraftResults?leagueId=${POINTS}`));
+  assert.ok(!await ask(`${R}&period=3`));
+  assert.ok(await ask(`${R}&period=9`), 'the one just before may still be on until its first game');
+  assert.ok(await ask(`${R}&period=11`), "next week's lineups are being set");
+});
+
+test("the relay waits out Fantrax's limits, spaces drafts, and says plainly when it can't", async () => {
+  const limited = '{"error":{"code":"RATE_LIMITED","message":"may be called at most once every 5 seconds per IP address."}}';
+  let r = await relayWith((url, n) => (n === 1 ? limited : '{"draftState":"completed"}'));
+  assert.match((await r.get(`${FXP}getDraftResults?leagueId=${POINTS}`)).text, /completed/, 'asked again once the wait is over');
+  r = await relayWith(() => '{"draftState":"completed"}');
+  const from = r.t.now;
+  await r.get(`${FXP}getDraftResults?leagueId=aaaaaa`); await r.get(`${FXP}getDraftResults?leagueId=bbbbbb`);
+  assert.ok(r.t.now - from >= 5000, "two leagues' drafts, 5 seconds apart");
+  r = await relayWith(() => limited);
+  assert.match((await r.get(`${FXP}getDraftResults?leagueId=${POINTS}`)).text, /RATE_LIMITED.*every 5 seconds/, 'as Fantrax says it: the page waits and asks again');
+  r = await relayWith(() => ({ status: 503, body: {} }));
+  assert.equal((await r.get(`${FXP}getStandings?leagueId=${POINTS}`)).status, 502);
+  assert.equal(r.t.asked.length, 2, 'a server error: once more, then given up');
+  await r.get(`${FXP}getStandings?leagueId=${POINTS}`);
+  assert.equal(r.t.asked.length, 4, 'a failure is never kept');
+  r = await relayWith(() => '{}', { key: '' });
+  assert.match((await r.get(`${FXP}getStandings?leagueId=${POINTS}`)).text, /API key/, 'without its key: what the page knows as closed (FX_CLOSED)');
+  assert.equal(r.t.asked.length, 0);
 });
