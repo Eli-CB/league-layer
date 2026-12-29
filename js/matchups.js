@@ -662,6 +662,13 @@ function pastZ(x, c, per) {
   return (c.neg ? -d : d) / (BASE[c.key][1] * n);
 }
 
+// How a finished week came out, in words
+const RES_VERB = { W: 'won', L: 'lost', T: 'tied' }; // (the league site's own result, where it gives one)
+const weekOutcome = sc => Math.sign(Math.round((sc.me - sc.opp) * 10));
+const weekVerb = o => (o > 0 ? 'won' : o < 0 ? 'lost' : 'tied');
+const gamesWord = n => `${fmt(n, 0)} game${n === 1 ? '' : 's'}`;
+
+// A finished week, each part of it a function below: they share W (pastWeekOf), and the board's own V (pastLineups)
 function pastWeekCard(start, top = '', nav = top) {
   const L = fxLeague(), period = fxPeriodFor(start);
   if (!L || !period || !hasWeekLineups(L) || !periodOver(period)) return '';
@@ -681,161 +688,153 @@ function pastWeekCard(start, top = '', nav = top) {
   }
   const R = pastReplays.get(key);
   if (!R) return note(`${sourceName(L)} hasn't shared this week's lineups.`);
+  const W = pastWeekOf(R, period);
+  return `${pastScoreboard(W, nav)}
+  ${pastLineups(W)}
+  ${pastOverUnder(W)}
+  ${pastSwaps(W)}`;
+}
 
+// What the parts share: the two teams (A, yours or the one viewed, and B: weekVsAverages), the final, and the odds going in
+function pastWeekOf([A, B], period) {
   const pts = leaguePoints();
-  const cats = pts ? [{ label: 'FP' }] : scoreCats();
-  const name = tid => teamLink(tid);
-  const [A, B] = R;
   // Sleeper basketball: the result is Sleeper's own; a week whose real scores the site hasn't seen is estimated from its
   // final lineups (benchSwaps): marked ≈, and no bench swaps (they'd hang on the estimate)
-  const est = weekEstimated(R);
-  const scoreTxt = sc => (est ? '≈ ' : '') + (pts ? `${fmtFp(sc.me)}–${fmtFp(sc.opp)}` : `${sc.me}–${sc.opp}${sc.ties ? `–${sc.ties}` : ''}`);
-  const outcome = sc => Math.sign(Math.round((sc.me - sc.opp) * 10));
-  const verb = o => (o > 0 ? 'won' : o < 0 ? 'lost' : 'tied');
-  const RES_VERB = { W: 'won', L: 'lost', T: 'tied' };
-  const final = weekScore(A.tot, B.tot);
-  const side = (S, O) => {
-    const base = weekScore(S.tot, O.tot), o = outcome(base);
-    const margin = sc => sc.me - sc.opp;
-    // the swaps that do better, best first, one per bench player
-    const better = S.swaps.map(w => ({ w, sc: weekScore(w.tot, O.tot) })).filter(x => margin(x.sc) > margin(base) + 1e-9)
-      .sort((x, y) => margin(y.sc) - margin(x.sc));
-    const seen = new Set();
-    const top = better.filter(x => !seen.has(x.w.inP.fid) && seen.add(x.w.inP.fid)).slice(0, 3);
-    // categories that change hands: + now won, = now tied, − now lost
-    const changed = x => cats.map((c, i) => ({ c, now: x.sc.lead[i], was: base.lead[i] })).filter(y => y.now !== y.was)
-      .map(y => `<span class="${y.now > 0 ? 'pos-good' : y.now < 0 ? 'pos-bad' : 'muted'}" title="${y.now > 0 ? 'won' : y.now < 0 ? 'lost' : 'tied'} instead of ${y.was > 0 ? 'won' : y.was < 0 ? 'lost' : 'tied'}">${y.now > 0 ? '+' : y.now < 0 ? '−' : '='}${esc(y.c.label)}</span>`).join(' ');
-    const item = x => {
-      const flip = outcome(x.sc) > o;
-      return `<li class="alert${flip ? ' good' : ''}"><span class="dot"></span><span class="grow">Start ${inlinePlayer(x.w.inP, `<b>${esc(x.w.inP.name)}</b>`)} for ${inlinePlayer(x.w.outP, esc(x.w.outP.name))}<br>
-        <span class="small">${flip ? `<b>Would have ${verb(outcome(x.sc))} ${scoreTxt(x.sc)}</b>` : `${scoreTxt(x.sc)}`}${pts ? '' : ` · ${changed(x)}`}</span></span></li>`;
-    };
-    return `<h3 class="sub">${name(S.tid)} <span class="muted small">${RES_VERB[S.res] || verb(o)} ${scoreTxt(base)}</span></h3>
-      ${top.length ? `<ul class="alerts">${top.map(item).join('')}</ul>` : `<p class="muted small" style="margin:0 0 4px">No bench swap would have done better.</p>`}`;
-  };
-
+  const est = weekEstimated([A, B]);
   // The projection going in: each team's starters' averages before the week over their games that week (weekVsAverages),
   // as this week's board projects one: each category's chance, and the week's
   const projOk = A.proj.games > 0 && B.proj.games > 0;
   const pc = projOk ? compareCats(A.proj, B.proj) : [], odds = projOk ? matchOdds(pc) : null;
-  const valOf = line => lineValue(line);
-  const vFmt = v => (pts ? fmt(v, 1) : fmtValue(v, 2));
-  const unitWord = pts ? 'FP' : 'VAL';
+  const long = fxTime(period.endAt) - fxTime(period.lock) > 8 * 864e5; // (a period longer than a week: dates, not days)
+  const dayName = d => (long ? fmtMonthDay(d) : fmtWeekday(d));
+  return { A, B, pts, est, final: weekScore(A.tot, B.tot), projOk, pc, odds, dayName, unitWord: pts ? 'FP' : 'VAL' };
+}
+// a score as the week's parts write it, "5–4" or "812.4–790.1", ≈ before an estimate
+const pastScoreTxt = (W, sc) => (W.est ? '≈ ' : '') + (W.pts ? `${fmtFp(sc.me)}–${fmtFp(sc.opp)}` : `${sc.me}–${sc.opp}${sc.ties ? `–${sc.ties}` : ''}`);
 
-  // The scoreboard: each team's final and who won, the week's picker under it as on this week's, the projection going in
-  const resWord = RES_VERB[A.res] || verb(outcome(final)), resCls = resWord === 'won' ? 'good' : resWord === 'lost' ? 'bad' : '';
+// The scoreboard: each team's final and who won, the week's picker under it as on this week's, the projection going in
+function pastScoreboard({ A, B, pts, est, final, odds }, nav) {
+  const resWord = RES_VERB[A.res] || weekVerb(weekOutcome(final)), resCls = resWord === 'won' ? 'good' : resWord === 'lost' ? 'bad' : '';
   const big = me => `${est ? '≈' : ''}${pts ? fmtFp(me ? final.me : final.opp) : me ? final.me : final.opp}`;
   const projTxt = !odds ? '' : pts ? `${fmt(odds.expected, 0)}–${fmt(odds.opp, 0)}` : `${fmt(odds.expected, 1)}–${fmt(odds.n - odds.expected, 1)}`;
-  const scoreboard = `<div class="card scoreboard pw-board">
+  return `<div class="card scoreboard pw-board">
     <div class="sb-main">
-      <div class="sb-side"><div class="sb-label">${name(A.tid)}</div><div class="sb-score">${big(true)}</div></div>
+      <div class="sb-side"><div class="sb-label">${teamLink(A.tid)}</div><div class="sb-score">${big(true)}</div></div>
       <div class="pw-result"><span class="badge ${resCls}">${resWord[0].toUpperCase() + resWord.slice(1)}</span>${!pts && final.ties ? `<span class="muted small">${final.ties} tied</span>` : ''}</div>
-      <div class="sb-side right"><div class="sb-label">${name(B.tid)}</div><div class="sb-score">${big(false)}</div></div>
+      <div class="sb-side right"><div class="sb-label">${teamLink(B.tid)}</div><div class="sb-score">${big(false)}</div></div>
       ${nav}
     </div>
     ${odds ? `<div class="sb-foot"><span class="sb-foot-set"><span class="muted">Projected going in</span> <span class="sb-foot-n"><b>${projTxt}</b> ${pts ? 'points' : 'cats'} · <b>${pctTxt(odds.win)}</b> to win ${infoBtn('pastProj')}</span></span></div>` : ''}
   </div>`;
+}
 
-  // Each team's lineup that week: starters' games (what counted), the week's total and its projection, then the bench's
-  // games. Per game or Week total, each player shaded by how it went against his averages going in (pastZ); his games
-  // "3/4" where he missed some of his team's while starting. (A points league's shooting pair is one "8/17 FG": lineCats)
+// Each team's lineup that week: starters' games (what counted), the week's total and its projection, then the bench's
+// games. Per game or Week total, each player shaded by how it went against his averages going in (pastZ); his games
+// "3/4" where he missed some of his team's while starting. (A points league's shooting pair is one "8/17 FG": lineCats)
+function pastLineups(W) {
+  const { A, B, pts } = W;
   const per = ui.pastMode === 'game' && !SPORT.oneNumber; // (football: a week is one game)
   const cols = [...lineCats().filter(c => !c.fp), PAST_VAL];
-  const share = c => (c.shot ? 2.5 : c.val ? (pts ? 2 : 1.5) : 1);
-  const shares = sum(cols.map(share));
-  const width = c => (share(c) !== 1 ? ` style="width:${(63 * share(c) / shares).toFixed(1)}%"` : '');
-  const valLabel = pts ? (per ? 'FP/G' : 'FP') : 'VAL';
-  const long = fxTime(period.endAt) - fxTime(period.lock) > 8 * 864e5; // (a period longer than a week: dates, not days)
-  const dayName = d => (long ? fmtMonthDay(d) : fmtWeekday(d));
-  const gamesWord = n => `${fmt(n, 0)} game${n === 1 ? '' : 's'}`;
-  const pctShown = (c, v, d) => (c.rate ? fmt(v, 2) : fmtPct(v, d));
-  // a number as a cell shows it: k, the share of the line shown (per game: 1 ÷ games); kind: 'row' a player's, 'avg' his
-  // averages (and a tip's projection), 'tot' a week's real total, 'proj' its projection (whole numbers, as Projected week's)
-  const num = (s, c, k, kind) => {
-    const d = kind === 'avg' || (kind === 'row' && per) ? 1 : 0;
-    if (c.val) { const v = valOf(s) * k; return !pts ? fmtValue(v, 2) : d || kind === 'proj' ? fmt(v, d) : fmtFp(v); }
-    if (c.shot) return shotVol(lineStat(s, c.made) * k, lineStat(s, c.att) * k, d);
-    if (c.pct) return lineStat(s, c.att) ? pctShown(c, lineStat(s, c.made) / lineStat(s, c.att), kind === 'row' || kind === 'avg' ? 2 : 3) : '—';
-    return fmt(lineStat(s, c.key) * k, d && c.dec ? c.dec : d);
-  };
-  // the words behind a player's cell: what he did, against his averages going in (per game) or his projection (week total)
-  const was = x => (x.avgGames ? 'before the week' : 'his season average');
-  const tip = (x, c) => {
-    const g = x.line.gp1 || 0, label = c.val ? valLabel : c.label;
-    if (!g && per) return `${label}: no games`;
-    const avgTxt = x.avg ? num(x.avg, c, 1, 'avg') : null;
-    if (c.pct) return `${label}: ${lineStat(x.line, c.att) ? `${pctShown(c, lineStat(x.line, c.made) / lineStat(x.line, c.att), 3)} (${fmt(lineStat(x.line, c.made), 0)}/${fmt(lineStat(x.line, c.att), 0)})` : 'no attempts'}${x.avg && lineStat(x.avg, c.att) ? ` · ${pctShown(c, lineStat(x.avg, c.made) / lineStat(x.avg, c.att), 3)} ${was(x)}` : ''}`;
-    if (per) return `${label}: ${num(x.line, c, 1 / g, 'avg')} a game in ${gamesWord(g)}${avgTxt ? ` · ${avgTxt} ${was(x)}` : ''}`;
-    return `${label}: ${num(x.line, c, 1, 'tot')} in ${gamesWord(g)}${x.proj ? ` · ${num(x.proj, c, 1, 'avg')} projected (${avgTxt} a game × ${gamesWord(x.sched)})` : ''}`;
-  };
-  const gCell = (x, bench) => {
-    const g = x.line.gp1 || 0, miss = !bench && x.missed.length;
-    const t = miss ? `Played ${g} of his team's ${x.sched} games while starting: missed ${x.missed.map(dayName).join(', ')}` : bench ? `${gamesWord(g)} on the bench` : `${gamesWord(g)} while starting`;
-    return `<td class="num st-g${miss ? ' pw-miss' : ''}" title="${esc(t)}">${g}${miss ? `<span class="pw-of">/${x.sched}</span>` : ''}</td>`;
-  };
-  const row = (x, bench) => {
-    const g = x.line.gp1 || 0, k = per ? (g ? 1 / g : 0) : 1;
-    const cells = cols.map(c => {
-      const none = per && !g, z = none ? NaN : pastZ(x, c, per);
-      return `<td class="sc" style="${shade(z)}" title="${esc(tip(x, c))}">${none ? '—' : num(x.line, c, k, 'row')}</td>`;
-    }).join('');
-    return `<tr class="${bench ? 'bench' : ''}"><td class="st-name"><div class="bplayer">${headshot(x.p, hsPx(30, 24))}<div class="bmain"><div class="bname">${playerName(x.p)}</div></div></div></td>${gCell(x, bench)}${cells}</tr>`;
-  };
-  // A column's order, a tap on its head (starters and bench apart, the team's rows in place): the number shown, best first
-  // on the first tap, as this week's board sorts (fewer turnovers; a percentage by its makes over the league's average on its
-  // shots, so volume counts; a points league's shooting pair by its points)
-  const sortVal = (x, key) => {
-    const g = x.line.gp1 || 0, c = cols.find(y => y.key === key), s = x.line, k = per ? 1 / g : 1;
-    if (key === '#g') return g;
-    if (!c || (per && !g)) return null;
-    if (c.val) return valOf(s) * k;
-    if (c.shot) return shotFp(s, c) * k;
-    const sign = c.neg ? -1 : 1;
-    if (c.pct) { const att = lineStat(s, c.att); return att ? sign * (lineStat(s, c.made) - (BASE[c.key] || [0])[0] * att) * k : null; }
-    return sign * lineStat(s, c.key) * k;
-  };
-  const ps = ui.pastSort; // (no arrow on the first order, most games)
-  const th = (key, label, cls, attrs = '') => stabTh('past-sort', key, label, ps, { cls, attrs, arrow: key !== '#g' || ps.dir > 0 });
-  // The two teams' tables side by side keep their own heights (.pw-boards: stretched to the taller one, a table spreads the
-  // room over its rows, and the Week total rows stopped lining up), the side with fewer starters padded with blank rows of a
-  // player row's height (its photo's room, a line of name), so Week total and Projected line up and the benches start level
-  const nStarters = Math.max(A.starters.length, B.starters.length), px = hsPx(30, 24);
-  const padRow = `<tr class="pw-pad" aria-hidden="true"><td class="st-name"><div class="bplayer"><span class="hs" style="width:${px}px;height:${px}px;visibility:hidden"></span><div class="bmain"><div class="bname">&nbsp;</div></div></div></td><td class="num st-g"></td>${cols.map(() => '<td class="sc"></td>').join('')}</tr>`;
-  const table = (S, O) => {
-    const sc = weekScore(S.tot, O.tot), mine = S === A;
-    const lead = i => (sc.lead[i] > 0 ? ' pos-good' : sc.lead[i] < 0 ? ' pos-bad' : '');
-    const byG = list => [...list].sort((a, b) => (b.line.gp1 || 0) - (a.line.gp1 || 0) || valOf(b.line) - valOf(a.line));
-    const order = list => sortRows(byG(list), x => sortVal(x, ui.pastSort.key), ui.pastSort.dir); // (ties: most games, then VAL)
-    // the week's real total (green won, red lost); the projection going in, shaded by its chance (as this week's Projected week)
-    const totCell = c => {
-      if (c.val) return `<td class="sc${pts ? lead(0) : ''}" title="${esc(`${unitWord} of the starters' games${pts && S.fix ? `, with the rest of Sleeper's score` : ''}`)}">${est && pts ? '≈ ' : ''}${num(S.tot, c, 1, 'tot')}</td>`;
-      const j = pts ? -1 : cats.findIndex(x => x.key === c.key);
-      return `<td class="sc${j >= 0 ? lead(j) : ''}">${num(S.tot, c, 1, 'tot')}</td>`;
-    };
-    const projCell = c => {
-      const x = c.val ? (pts ? pc.find(y => y.fp) : null) : pc.find(y => y.key === c.key);
-      const p = c.shot ? shotChance(c, mine ? A.proj : B.proj, mine ? B.proj : A.proj) : x ? (mine ? x.p : 1 - x.p) : NaN;
-      return `<td class="sc" style="${Number.isFinite(p) ? shadeProb(p) : ''}"${Number.isFinite(p) ? ` title="${pctTxt(p)} to win it, going in"` : ''}>${num(S.proj.tot, c, 1, 'proj')}</td>`;
-    };
-    return `<table class="stab pw-table">
-      <thead><tr><th class="st-name">${name(S.tid)}</th>${th('#g', 'G', 'num st-g')}${cols.map(c => th(c.key, c.val ? valLabel : c.label, 'sc', width(c))).join('')}</tr></thead>
-      <tbody>${order(S.starters).map(x => row(x, false)).join('')}${padRow.repeat(nStarters - S.starters.length)}</tbody>
-      <tbody class="pw-total">${S.fix && Math.abs(S.fix) >= 0.05 ? `<tr class="bench"><td class="st-name" title="Sleeper's own score for the week, less these lineups' games: Lock-In counts a lineup spot's game day by day, and these are the week's final lineups">Rest of Sleeper's score</td><td class="num st-g"></td>${cols.map(c => `<td class="sc">${c.val ? signed(S.fix, 1) : ''}</td>`).join('')}</tr>` : ''}
-        <tr><td class="st-name"><b>Week total</b></td><td class="num st-g"><b>${S.tot.gp1 || 0}</b></td>${cols.map(totCell).join('')}</tr>
-        ${projOk ? `<tr class="pw-proj"><td class="st-name" title="Each starter's averages before the week, over his team's games while he started">Projected</td><td class="num st-g">${fmt(S.proj.games, 0)}</td>${cols.map(projCell).join('')}</tr>` : ''}</tbody>
-      ${S.bench.length ? `<tbody>${order(S.bench).map(x => row(x, true)).join('')}</tbody>` : ''}
-    </table>`;
-  };
-  const board = `<div class="card board-card">
+  const shares = sum(cols.map(c => pastShare(c, pts)));
+  const V = { per, cols, shares, valLabel: pts ? (per ? 'FP/G' : 'FP') : 'VAL', rows: Math.max(A.starters.length, B.starters.length) };
+  return `<div class="card board-card">
     <div class="card-head"><h2>Lineups ${infoBtn('pastShade')}</h2>${SPORT.oneNumber ? '' : segBtns('Lineup view', 'past-mode', 'mode', [['game', 'Per game'], ['week', 'Week total']], ui.pastMode)}</div>
-    <div class="table-wrap"><div class="stat-boards pw-boards" style="--cols:${shares}">${table(A, B)}${table(B, A)}</div></div>
+    <div class="table-wrap"><div class="stat-boards pw-boards" style="--cols:${shares}">${pastTable(A, B, W, V)}${pastTable(B, A, W, V)}</div></div>
     <p class="muted small" style="margin:8px 0 0">${per ? 'Green: better than his averages before the week; red: worse.' : 'Green: more than his averages projected; red: less (missed games count).'} Muted rows: the bench, which didn't count.</p>
   </div>`;
+}
+// how wide a column is, against a plain stat's 1 (V.shares: the columns' together)
+const pastShare = (c, pts) => (c.shot ? 2.5 : c.val ? (pts ? 2 : 1.5) : 1);
+const pastPct = (c, v, d) => (c.rate ? fmt(v, 2) : fmtPct(v, d));
+// a number as a cell shows it: k, the share of the line shown (per game: 1 ÷ games); kind: 'row' a player's, 'avg' his
+// averages (and a tip's projection), 'tot' a week's real total, 'proj' its projection (whole numbers, as Projected week's)
+function pastNum(s, c, k, kind, per = false) {
+  const pts = leaguePoints();
+  const d = kind === 'avg' || (kind === 'row' && per) ? 1 : 0;
+  if (c.val) { const v = lineValue(s) * k; return !pts ? fmtValue(v, 2) : d || kind === 'proj' ? fmt(v, d) : fmtFp(v); }
+  if (c.shot) return shotVol(lineStat(s, c.made) * k, lineStat(s, c.att) * k, d);
+  if (c.pct) return lineStat(s, c.att) ? pastPct(c, lineStat(s, c.made) / lineStat(s, c.att), kind === 'row' || kind === 'avg' ? 2 : 3) : '—';
+  return fmt(lineStat(s, c.key) * k, d && c.dec ? c.dec : d);
+}
+// the words behind a player's cell: what he did, against his averages going in (per game) or his projection (week total)
+function pastTip(x, c, { per, valLabel }) {
+  const num = pastNum, was = x.avgGames ? 'before the week' : 'his season average';
+  const g = x.line.gp1 || 0, label = c.val ? valLabel : c.label;
+  if (!g && per) return `${label}: no games`;
+  const avgTxt = x.avg ? num(x.avg, c, 1, 'avg') : null;
+  if (c.pct) return `${label}: ${lineStat(x.line, c.att) ? `${pastPct(c, lineStat(x.line, c.made) / lineStat(x.line, c.att), 3)} (${fmt(lineStat(x.line, c.made), 0)}/${fmt(lineStat(x.line, c.att), 0)})` : 'no attempts'}${x.avg && lineStat(x.avg, c.att) ? ` · ${pastPct(c, lineStat(x.avg, c.made) / lineStat(x.avg, c.att), 3)} ${was}` : ''}`;
+  if (per) return `${label}: ${num(x.line, c, 1 / g, 'avg')} a game in ${gamesWord(g)}${avgTxt ? ` · ${avgTxt} ${was}` : ''}`;
+  return `${label}: ${num(x.line, c, 1, 'tot')} in ${gamesWord(g)}${x.proj ? ` · ${num(x.proj, c, 1, 'avg')} projected (${avgTxt} a game × ${gamesWord(x.sched)})` : ''}`;
+}
+// one player: his games while starting ("3/4" where he missed some), then each column
+function pastGames(x, bench, { dayName }) {
+  const g = x.line.gp1 || 0, miss = !bench && x.missed.length;
+  const t = miss ? `Played ${g} of his team's ${x.sched} games while starting: missed ${x.missed.map(dayName).join(', ')}` : bench ? `${gamesWord(g)} on the bench` : `${gamesWord(g)} while starting`;
+  return `<td class="num st-g${miss ? ' pw-miss' : ''}" title="${esc(t)}">${g}${miss ? `<span class="pw-of">/${x.sched}</span>` : ''}</td>`;
+}
+function pastRow(x, bench, W, V) {
+  const { per, cols } = V;
+  const g = x.line.gp1 || 0, k = per ? (g ? 1 / g : 0) : 1;
+  const cells = cols.map(c => {
+    const none = per && !g, z = none ? NaN : pastZ(x, c, per);
+    return `<td class="sc" style="${shade(z)}" title="${esc(pastTip(x, c, V))}">${none ? '—' : pastNum(x.line, c, k, 'row', per)}</td>`;
+  }).join('');
+  return `<tr class="${bench ? 'bench' : ''}"><td class="st-name"><div class="bplayer">${headshot(x.p, hsPx(30, 24))}<div class="bmain"><div class="bname">${playerName(x.p)}</div></div></div></td>${pastGames(x, bench, W)}${cells}</tr>`;
+}
+// A column's order, a tap on its head (starters and bench apart, the team's rows in place): the number shown, best first
+// on the first tap, as this week's board sorts (fewer turnovers; a percentage by its makes over the league's average on its
+// shots, so volume counts; a points league's shooting pair by its points)
+function pastSortVal(x, key, { per, cols }) {
+  const g = x.line.gp1 || 0, c = cols.find(y => y.key === key), s = x.line, k = per ? 1 / g : 1;
+  if (key === '#g') return g;
+  if (!c || (per && !g)) return null;
+  if (c.val) return lineValue(s) * k;
+  if (c.shot) return shotFp(s, c) * k;
+  const sign = c.neg ? -1 : 1;
+  if (c.pct) { const att = lineStat(s, c.att); return att ? sign * (lineStat(s, c.made) - (BASE[c.key] || [0])[0] * att) * k : null; }
+  return sign * lineStat(s, c.key) * k;
+}
+// The two teams' tables side by side keep their own heights (.pw-boards: stretched to the taller one, a table spreads the
+// room over its rows, and the Week total rows stopped lining up), the side with fewer starters padded with blank rows of a
+// player row's height (its photo's room, a line of name), so Week total and Projected line up and the benches start level
+function pastTable(S, O, W, V) {
+  const { A, B, pts, est, projOk, pc, unitWord } = W, { cols, shares, valLabel } = V;
+  const cats = pts ? [] : scoreCats(), num = pastNum, px = hsPx(30, 24);
+  const width = c => (pastShare(c, pts) !== 1 ? ` style="width:${(63 * pastShare(c, pts) / shares).toFixed(1)}%"` : '');
+  const ps = ui.pastSort; // (no arrow on the first order, most games)
+  const th = (key, label, cls, attrs = '') => stabTh('past-sort', key, label, ps, { cls, attrs, arrow: key !== '#g' || ps.dir > 0 });
+  const padRow = `<tr class="pw-pad" aria-hidden="true"><td class="st-name"><div class="bplayer"><span class="hs" style="width:${px}px;height:${px}px;visibility:hidden"></span><div class="bmain"><div class="bname">&nbsp;</div></div></div></td><td class="num st-g"></td>${cols.map(() => '<td class="sc"></td>').join('')}</tr>`;
+  const sc = weekScore(S.tot, O.tot), mine = S === A;
+  const lead = i => (sc.lead[i] > 0 ? ' pos-good' : sc.lead[i] < 0 ? ' pos-bad' : '');
+  const byG = list => [...list].sort((a, b) => (b.line.gp1 || 0) - (a.line.gp1 || 0) || lineValue(b.line) - lineValue(a.line));
+  const order = list => sortRows(byG(list), x => pastSortVal(x, ui.pastSort.key, V), ui.pastSort.dir); // (ties: most games, then VAL)
+  // the week's real total (green won, red lost); the projection going in, shaded by its chance (as this week's Projected week)
+  const totCell = c => {
+    if (c.val) return `<td class="sc${pts ? lead(0) : ''}" title="${esc(`${unitWord} of the starters' games${pts && S.fix ? `, with the rest of Sleeper's score` : ''}`)}">${est && pts ? '≈ ' : ''}${num(S.tot, c, 1, 'tot')}</td>`;
+    const j = pts ? -1 : cats.findIndex(x => x.key === c.key);
+    return `<td class="sc${j >= 0 ? lead(j) : ''}">${num(S.tot, c, 1, 'tot')}</td>`;
+  };
+  const projCell = c => {
+    const x = c.val ? (pts ? pc.find(y => y.fp) : null) : pc.find(y => y.key === c.key);
+    const p = c.shot ? shotChance(c, mine ? A.proj : B.proj, mine ? B.proj : A.proj) : x ? (mine ? x.p : 1 - x.p) : NaN;
+    return `<td class="sc" style="${Number.isFinite(p) ? shadeProb(p) : ''}"${Number.isFinite(p) ? ` title="${pctTxt(p)} to win it, going in"` : ''}>${num(S.proj.tot, c, 1, 'proj')}</td>`;
+  };
+  return `<table class="stab pw-table">
+    <thead><tr><th class="st-name">${teamLink(S.tid)}</th>${th('#g', 'G', 'num st-g')}${cols.map(c => th(c.key, c.val ? valLabel : c.label, 'sc', width(c))).join('')}</tr></thead>
+    <tbody>${order(S.starters).map(x => pastRow(x, false, W, V)).join('')}${padRow.repeat(V.rows - S.starters.length)}</tbody>
+    <tbody class="pw-total">${S.fix && Math.abs(S.fix) >= 0.05 ? `<tr class="bench"><td class="st-name" title="Sleeper's own score for the week, less these lineups' games: Lock-In counts a lineup spot's game day by day, and these are the week's final lineups">Rest of Sleeper's score</td><td class="num st-g"></td>${cols.map(c => `<td class="sc">${c.val ? signed(S.fix, 1) : ''}</td>`).join('')}</tr>` : ''}
+      <tr><td class="st-name"><b>Week total</b></td><td class="num st-g"><b>${S.tot.gp1 || 0}</b></td>${cols.map(totCell).join('')}</tr>
+      ${projOk ? `<tr class="pw-proj"><td class="st-name" title="Each starter's averages before the week, over his team's games while he started">Projected</td><td class="num st-g">${fmt(S.proj.games, 0)}</td>${cols.map(projCell).join('')}</tr>` : ''}</tbody>
+    ${S.bench.length ? `<tbody>${order(S.bench).map(x => pastRow(x, true, W, V)).join('')}</tbody>` : ''}
+  </table>`;
+}
 
-  // Who beat his averages and who didn't, each team's starters: what his games added over his average game's worth (how he
-  // played), and what the games he missed cost (his average game each); together, his week against his projection
-  const played = x => (x.avg ? valOf(x.line) - valOf(x.avg) * (x.line.gp1 || 0) : 0);
-  const missCost = x => (x.avg ? -valOf(x.avg) * x.missed.length : 0);
+// Who beat his averages and who didn't, each team's starters: what his games added over his average game's worth (how he
+// played), and what the games he missed cost (his average game each); together, his week against his projection
+function pastOverUnder({ A, B, pts, projOk, dayName, unitWord }) {
+  const vFmt = v => (pts ? fmt(v, 1) : fmtValue(v, 2));
+  const played = x => (x.avg ? lineValue(x.line) - lineValue(x.avg) * (x.line.gp1 || 0) : 0);
+  const missCost = x => (x.avg ? -lineValue(x.avg) * x.missed.length : 0);
   const sig = v => signed(v, pts ? 1 : 2), cls = v => (v > 0 ? 'pos-good' : v < 0 ? 'pos-bad' : 'muted');
   // the two categories that moved most his way, a game against his average, "PTS 28.5 (19.8)" (points: fantasy points)
   const why = (x, up) => {
@@ -845,7 +844,7 @@ function pastWeekCard(start, top = '', nav = top) {
     const a = catWins(x.line), e = catWins(scaleLine(x.avg, g));
     return scoreCats().filter(c => !c.fp && a[c.key] != null).map(c => ({ c, d: a[c.key] - (e[c.key] || 0) }))
       .filter(y => (up ? y.d > 0 : y.d < 0)).sort((p, q) => Math.abs(q.d) - Math.abs(p.d)).slice(0, 2)
-      .map(({ c }) => `${esc(c.label)} ${num(x.line, c, 1 / g, 'avg')} (${num(x.avg, c, 1, 'avg')})`).join(' · ');
+      .map(({ c }) => `${esc(c.label)} ${pastNum(x.line, c, 1 / g, 'avg')} (${pastNum(x.avg, c, 1, 'avg')})`).join(' · ');
   };
   const ouRow = (x, v, sub) => `<li class="pw-ou-row">${headshot(x.p, 28)}<span class="grow"><span class="bname">${playerName(x.p)} <span class="muted small">${gamesTag(x.line.gp1 || 0)}</span></span>${sub ? `<span class="small muted">${sub}</span>` : ''}</span><b class="${cls(v)}">${sig(v)}</b></li>`;
   const ouTeam = S => {
@@ -856,23 +855,43 @@ function pastWeekCard(start, top = '', nav = top) {
     const how = sum(list.map(played)), lost = sum(list.map(missCost)), n = sum(list.map(x => x.missed.length));
     const sec = (title, rows) => (rows ? `<h4 class="pw-ou-h">${title}</h4><ul class="pw-ou-list">${rows}</ul>` : '');
     return `<section class="pw-ou-team">
-      <h3 class="sub">${name(S.tid)}</h3>
-      ${projOk ? `<p class="small pw-ou-sum">${vFmt(valOf(S.tot) - (S.fix || 0))} ${unitWord}, ${vFmt(valOf(S.proj.tot))} projected: <b class="${cls(how)}">${sig(how)}</b> from how they played${n ? `, <b class="pos-bad">${sig(lost)}</b> from ${gamesWord(n)} missed` : ''}</p>` : ''}
+      <h3 class="sub">${teamLink(S.tid)}</h3>
+      ${projOk ? `<p class="small pw-ou-sum">${vFmt(lineValue(S.tot) - (S.fix || 0))} ${unitWord}, ${vFmt(lineValue(S.proj.tot))} projected: <b class="${cls(how)}">${sig(how)}</b> from how they played${n ? `, <b class="pos-bad">${sig(lost)}</b> from ${gamesWord(n)} missed` : ''}</p>` : ''}
       ${sec('Better than usual', ups.map(x => ouRow(x, played(x), why(x, true))).join(''))}
       ${sec('Worse than usual', downs.map(x => ouRow(x, played(x), why(x, false))).join(''))}
       ${sec('Missed games', outs.map(x => ouRow(x, missCost(x), `Missed ${x.missed.length} of ${x.sched}: ${x.missed.map(dayName).join(', ')}`)).join(''))}
       ${!ups.length && !downs.length && !outs.length ? '<p class="muted small" style="margin:0">Every starter played to his averages.</p>' : ''}
     </section>`;
   };
-  const overUnder = `<div class="card"><div class="card-head"><h2>Against their averages ${infoBtn('pastOver')}</h2><span class="muted small">starters, in ${unitWord}</span></div>
+  return `<div class="card"><div class="card-head"><h2>Against their averages ${infoBtn('pastOver')}</h2><span class="muted small">starters, in ${unitWord}</span></div>
     <div class="pw-ou">${ouTeam(A)}${ouTeam(B)}</div>
   </div>`;
+}
 
-  return `${scoreboard}
-  ${board}
-  ${overUnder}
-  <div class="card"><div class="card-head"><h2>Bench swaps ${infoBtn('benchswaps')}</h2><span class="muted small">one bench player for one starter</span></div>
-    ${est ? `<p class="muted small" style="margin:0">≈ estimated: Sleeper doesn't share this week's scores, so no bench swaps. ${RES_VERB[A.res] ? `${name(A.tid)} ${RES_VERB[A.res]}, as Sleeper has it.` : ''} ${infoBtn('slpScores')}</p>` : `${side(A, B)}${side(B, A)}`}
+// The bench swaps that would have done better, each team's
+function pastSwaps(W) {
+  const { A, B, pts, est } = W, cats = pts ? [{ label: 'FP' }] : scoreCats();
+  const side = (S, O) => {
+    const base = weekScore(S.tot, O.tot), o = weekOutcome(base);
+    const margin = sc => sc.me - sc.opp;
+    // the swaps that do better, best first, one per bench player
+    const better = S.swaps.map(w => ({ w, sc: weekScore(w.tot, O.tot) })).filter(x => margin(x.sc) > margin(base) + 1e-9)
+      .sort((x, y) => margin(y.sc) - margin(x.sc));
+    const seen = new Set();
+    const top = better.filter(x => !seen.has(x.w.inP.fid) && seen.add(x.w.inP.fid)).slice(0, 3);
+    // categories that change hands: + now won, = now tied, − now lost
+    const changed = x => cats.map((c, i) => ({ c, now: x.sc.lead[i], was: base.lead[i] })).filter(y => y.now !== y.was)
+      .map(y => `<span class="${y.now > 0 ? 'pos-good' : y.now < 0 ? 'pos-bad' : 'muted'}" title="${y.now > 0 ? 'won' : y.now < 0 ? 'lost' : 'tied'} instead of ${y.was > 0 ? 'won' : y.was < 0 ? 'lost' : 'tied'}">${y.now > 0 ? '+' : y.now < 0 ? '−' : '='}${esc(y.c.label)}</span>`).join(' ');
+    const item = x => {
+      const flip = weekOutcome(x.sc) > o;
+      return `<li class="alert${flip ? ' good' : ''}"><span class="dot"></span><span class="grow">Start ${inlinePlayer(x.w.inP, `<b>${esc(x.w.inP.name)}</b>`)} for ${inlinePlayer(x.w.outP, esc(x.w.outP.name))}<br>
+        <span class="small">${flip ? `<b>Would have ${weekVerb(weekOutcome(x.sc))} ${pastScoreTxt(W, x.sc)}</b>` : `${pastScoreTxt(W, x.sc)}`}${pts ? '' : ` · ${changed(x)}`}</span></span></li>`;
+    };
+    return `<h3 class="sub">${teamLink(S.tid)} <span class="muted small">${RES_VERB[S.res] || weekVerb(o)} ${pastScoreTxt(W, base)}</span></h3>
+      ${top.length ? `<ul class="alerts">${top.map(item).join('')}</ul>` : `<p class="muted small" style="margin:0 0 4px">No bench swap would have done better.</p>`}`;
+  };
+  return `<div class="card"><div class="card-head"><h2>Bench swaps ${infoBtn('benchswaps')}</h2><span class="muted small">one bench player for one starter</span></div>
+    ${est ? `<p class="muted small" style="margin:0">≈ estimated: Sleeper doesn't share this week's scores, so no bench swaps. ${RES_VERB[A.res] ? `${teamLink(A.tid)} ${RES_VERB[A.res]}, as Sleeper has it.` : ''} ${infoBtn('slpScores')}</p>` : `${side(A, B)}${side(B, A)}`}
   </div>`;
 }
 

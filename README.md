@@ -9,7 +9,7 @@ A weekly matchup optimizer for head-to-head fantasy basketball (Fantrax, public 
 - **Awards:** this season's awards so far (and each past season's): best draft, best manager (actual wins vs an all-play record), Waiver Wire Wizard, Street Clothes, biggest punt, Even Steven and Old, all from each week's starting lineups
 - **Trades:** what a deal with another team in your league does to your per-game production
 
-It's a plain static site reading data files in `data/`: `index.html`, `styles.css`, and the script in `js/`, split by area (`core`, `nba`, `info`, `fantrax`, `espn`, `render`, `history`, `views`, `matchups`, `draft`, `actions`). The files share one scope and must load in the order `index.html` lists them; no build step.
+It's a plain static site reading data files in `data/`: `index.html`, `styles.css`, and the script in `js/`, split by area (`core`, `nba`, `info`, `fantrax`, `espn`, `render`, `history`, `awards`, `views`, `matchups`, `draft`, `actions`). The files share one scope and must load in the order `index.html` lists them; no build step.
 
 ## Data
 

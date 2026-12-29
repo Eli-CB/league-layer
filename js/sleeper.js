@@ -127,8 +127,7 @@ async function sleeperPastSeasons(lg) {
 }
 
 async function fetchSleeperLeague(id) {
-  let lg;
-  try { lg = await slpGet(`league/${encodeURIComponent(id)}`); } catch (e) { throw e; }
+  const lg = await slpGet(`league/${encodeURIComponent(id)}`);
   if (!lg || !lg.league_id) throw new Error('League not found');
   if (lg.sport && lg.sport !== 'nba' && lg.sport !== 'nfl') throw sportNotRead('Sleeper', String(lg.sport).toUpperCase());
   // that sport's data, without changing the page (switchLeague opens it)

@@ -1,10 +1,12 @@
-# Weekly rosters, awards and finished weeks: js/history.js
+# Weekly rosters, awards and finished weeks: js/history.js, js/awards.js
 
-Part of the repo's notes: CLAUDE.md says which file covers what and how to keep them current. Read this before changing js/history.js, the awards, or when a week counts as over.
+Part of the repo's notes: CLAUDE.md says which file covers what and how to keep them current. Read this before changing js/history.js, js/awards.js, or when a week counts as over.
 
 - history: weekly rosters (`loadRosterWeeks`, cached per league; Fantrax's items `[id, on, null, slot]`, the lineup spot since Nov 28, 2026: a period saved without it is asked for again, once), arrivals (start/trade/pickup), season
   archives (`data/seasons/`), game logs (`loadGameLog`; `'cur'` = this season's box scores via `boxGameLog`),
-  all awards (every award but Biggest punt and Even Steven: a team's name opens a breakdown: `awardDetails`, `award-team`), past Rosters
+  what the awards count (`pickupImpact`, `allPlayRecords`...: the Recap and the team cards use some too), past Rosters
+- awards: the Awards tab (`viewAwards`, `viewAwardsSoFar`), each award's list (`seasonAwards`), and its breakdowns (every award but Biggest punt and
+  Even Steven: a team's name opens one: `awardDetails`, `award-team`)
 - A week is over (`periodOver`) at its end or once its last game day's box scores are all in (that day included): Fantrax ends a weekly
   period Monday evening when the next locks, a day after its last games. Recap, awards, past-week cards use it. So the Recap shows the
   night a week ends, not after the daily job, ESPN's finals of the week's unsaved days go into `BOX` (`fillWeekFromEspn`, live.js;
@@ -22,7 +24,7 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
   tab's Season totals; keepers excluded), Week of the Year (best all-play week), Heartbreak Hotel (losses by one
   category; points: under 5% of the winner), Benchwarmer Blues (bench players' games), Fan Boy (biggest share of
   starts from one NBA team). Seasons never mix.
-- Awards' Share (Dec 13, 2026, for the season-end push to Sleeper football leagues): `awardsShare` (history.js), from what
+- Awards' Share (Dec 13, 2026, for the season-end push to Sleeper football leagues): `awardsShare` (awards.js), from what
   `viewAwards` drew last (`awardsShown`): each award's winner a card in `shareCanvas`, with the player behind it (an award's
   `face`; Fan Boy's `logo`, his real team), its link `?league=<id>&awards=1#awards[/<past season>]` (`awards` is for the
   link's preview card, hosting/preview.js). A new award with a player behind it gets a `face` too.

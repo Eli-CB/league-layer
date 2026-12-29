@@ -3,7 +3,7 @@
 Part of the repo's notes: CLAUDE.md says which file covers what and how to keep them current. Read this before changing js/matchups.js.
 
 - matchups: the Matchups tab (`#week`; named Plan Ahead until the owner's rename of Nov 30, 2026, Matchups before that; opens on next period, else the week picked: `planAheadWeek`, `ui.weekChosen`), schedule dots (a game on now: `.dots i.live`, flashing green while he's in it, the owner's ask, never red; a flashing ring until he checks in; listed Out, the red ring; the week underway follows tonight's games, `weekTabLive` in live.js), stat tables, tooltips. The opponent's injured reserve (`state.opp.il`, `oppIlIds`/`oppActive` in nba.js) sits in the board's IR row (tag "IR"; `IL` inside the code), never on their bench or in their projection. A finished week (its last day before today) shows nothing to plan (no suggestions, pickups or
-  live odds): its real result and lineups, bench swaps that would have changed it (`pastWeekCard`; `benchSwaps`/`weekScore`
+  live odds): its real result and lineups, bench swaps that would have changed it (`pastWeekCard`, a function for each part: `pastScoreboard`, `pastLineups`, `pastOverUnder`, `pastSwaps`; `benchSwaps`/`weekScore`
   in history), and what was projected going in beside what happened (below), else one line saying why not (`pastNote` in
   `viewWeek`: the last night's box scores not in yet, with `fillWeekFromEspn` asked meanwhile; no matchup; a league whose past lineups aren't read: ESPN football, Yahoo)
 

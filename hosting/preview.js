@@ -46,7 +46,7 @@ async function leagueName(id, ctx) {
 }
 
 // What the link opens, from what's after ? (the part after # never reaches a server): the share links built by
-// recapUrl (recap.js), tradeUrl (trades.js), trendsShare (trends.js), awardsShare (history.js) and draftUrl (draft.js), which has only ?league=
+// recapUrl (recap.js), tradeUrl (trades.js), trendsShare (trends.js), awardsShare (awards.js) and draftUrl (draft.js), which has only ?league=
 function previewText(q, name) {
   const n = parseInt(q.get('period') || q.get('week'), 10), view = q.get('view');
   const league = name || 'your league';

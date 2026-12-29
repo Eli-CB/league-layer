@@ -368,6 +368,9 @@ async function fetchFantraxLeague(id, opts = {}) {
     for (const [broad, list] of Object.entries(T.broadPos)) if (elig.has(broad) && !list.some(x => elig.has(x))) for (const x of list) elig.add(x);
     fxPlayers[nba] = { id: fid, st: pi.status || '', pos: T.positions.filter(x => elig.has(x)), adp: adp[fid] };
   }
+  // a period's rosters as Fantrax sends them, in the site's shape: team id -> its players
+  const rostersOf = R => Object.fromEntries(Object.entries(R.rosters || {}).map(([tid, r]) => [tid,
+    (r.rosterItems || []).map(it => ({ fid: it.id, nba: toNba[it.id] || null, name: names[it.id] || '', slot: it.position || '', st: it.status || '' }))]));
   const league = {
     id, source: 'fantrax', sport, name: info.leagueName || '', scoring: (info.scoringSystem || {}).type || '',
     historyId: info.leagueHistoryId || null, year: info.seasonYear || null,
@@ -380,12 +383,9 @@ async function fetchFantraxLeague(id, opts = {}) {
       (m.matchupList || []).filter(x => x.away && x.away.id && x.home && x.home.id).map(x => [x.away.id, x.home.id])])),
     rosterPeriod: rosters.period,
     rosterPeriods: (info.rosterPeriods || []).map(p => [p.number, String(p.startDate), String(p.endDate)]),
-    rosters: Object.fromEntries(Object.entries(rosters.rosters || {}).map(([tid, r]) => [tid,
-      (r.rosterItems || []).map(it => ({ fid: it.id, nba: toNba[it.id] || null, name: names[it.id] || '', slot: it.position || '', st: it.status || '' }))])),
-    nextRosters: next && next.period === nextN ? { period: nextN, rosters: Object.fromEntries(Object.entries(next.rosters || {}).map(([tid, r]) => [tid,
-      (r.rosterItems || []).map(it => ({ fid: it.id, nba: toNba[it.id] || null, name: names[it.id] || '', slot: it.position || '', st: it.status || '' }))])) } : null,
-    openingRosters: opening ? Object.fromEntries(Object.entries(opening.rosters || {}).map(([tid, r]) => [tid,
-      (r.rosterItems || []).map(it => ({ fid: it.id, nba: toNba[it.id] || null, name: names[it.id] || '', slot: it.position || '', st: it.status || '' }))])) : keptOpening || null,
+    rosters: rostersOf(rosters),
+    nextRosters: next && next.period === nextN ? { period: nextN, rosters: rostersOf(next) } : null,
+    openingRosters: opening ? rostersOf(opening) : keptOpening || null,
     rosterInfo: info.rosterInfo || null,
     draft: keptDraft ? keptDraft.draft : null,
     draftAt: keptDraft ? keptDraft.draftAt : (draft && draft.draftDate) || null,

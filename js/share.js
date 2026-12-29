@@ -54,17 +54,6 @@ function hexA(hex, a = 1, dark = 0) {
   return `rgba(${Math.round((n >> 16) * k)},${Math.round(((n >> 8) & 255) * k)},${Math.round((n & 255) * k)},${a})`;
 }
 
-// lines of text that fit the width, at the font already set, broken between words (or between stats: sep ' · ')
-function wrapText(ctx, text, max, sep = ' ') {
-  const lines = [];
-  let cur = '';
-  for (const w of String(text).split(sep)) {
-    const next = cur ? `${cur}${sep}${w}` : w;
-    if (cur && ctx.measureText(next).width > max) { lines.push(cur); cur = w; } else cur = next;
-  }
-  if (cur) lines.push(cur);
-  return lines;
-}
 // one line, cut with … to fit
 function fitText(ctx, text, max) {
   if (ctx.measureText(text).width <= max) return text;
