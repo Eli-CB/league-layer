@@ -17,7 +17,11 @@ const lineIcon = (d, cls = 'lm-ico') => `<svg class="${cls}" viewBox="0 0 24 24"
 const menuIcon = d => lineIcon(d);
 // (the box is the mark's own, 48 × 36, drawn at two thirds, 32 × 24 px (24 × 18 still read as jagged: slopes this shallow need the pixels): its upright edges fall on
 // whole screen pixels. At 22 × 17 in a looser box they fell between them and the mark looked blurred)
-const LOGO_MARK = '<svg class="lm-mark" viewBox="8 18 48 36" aria-hidden="true"><polygon class="m-a" points="36,37 56,27 46,22 36,27 18,18 8,23"/><polygon class="m-b" points="8,31 36,45 56,35 56,43 36,53 8,39"/></svg>';
+// An ordinary (1x) screen draws slopes this shallow as stair-steps, so there each edge fades over a pixel (m-soft: a slightly larger shape,
+// see-through, under a slightly smaller one; styles.css picks). Not a CSS blur: one this small (.3 to .5px) changed no pixel at all, Dec 31, 2026
+const LOGO_MARK = '<svg class="lm-mark" viewBox="8 18 48 36" aria-hidden="true"><g class="m-sharp"><polygon class="m-a" points="36,37 56,27 46,22 36,27 18,18 8,23"/><polygon class="m-b" points="8,31 36,45 56,35 56,43 36,53 8,39"/></g>'
+  + '<g class="m-soft"><polygon class="m-a" opacity=".45" points="36,37.75 57.5,27 46,21.25 36,26.25 18,17.25 6.5,23"/><polygon class="m-a" points="36,36.25 54.5,27 46,22.75 36,27.75 18,18.75 9.5,23"/>'
+  + '<polygon class="m-b" opacity=".45" points="8,30.25 36,44.25 56,34.25 56,43.75 36,53.75 8,39.75"/><polygon class="m-b" points="8,31.75 36,45.75 56,35.75 56,42.25 36,52.25 8,38.25"/></g></svg>';
 const ICON_HOME_D = '<path d="M3.5 11 12 4l8.5 7"/><path d="M6 9v11.5h12V9M10 20.5v-6h4v6"/>';
 const ICON_JERSEY_D = '<path d="M8.5 3 3 6l2 4.5 2.5-1V21h9V9.5l2.5 1L21 6l-5.5-3a3.5 3.5 0 0 1-7 0z"/>';
 const ICON_GEAR_D = '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>';

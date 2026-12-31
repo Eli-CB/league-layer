@@ -2090,12 +2090,12 @@ tr.me-row td { background: var(--accent-soft); }
   font-size: .95rem; font-weight: 600; letter-spacing: -.01em; color: var(--text);
 }
 .lm summary:hover, .lm[open] summary { background: var(--surface-2); }
-.lm-mark { width: 32px; height: 24px; flex: none; shape-rendering: geometricPrecision; }
+.lm-mark { width: 32px; height: 24px; flex: none; overflow: visible; shape-rendering: geometricPrecision; }
 .lm-mark .m-a { fill: var(--text); }
 .lm-mark .m-b { fill: #7f8a9c; }
-/* an ordinary (1x) screen: the mark's shallow slopes draw as stair-steps however they sit on the pixels, so a third of a pixel of blur
-   smooths them (tried side by side at 0, .25, .35 and .5: .5 reads as soft). Sharper screens don't need it */
-@media (max-resolution: 1.4dppx) { .lm-mark { filter: blur(.3px); } }
+/* an ordinary (1x) screen gets the mark with faded edges (LOGO_MARK, render.js), a sharper one the plain shapes */
+.lm-mark .m-soft { display: none; }
+@media (max-resolution: 1.4dppx) { .lm-mark .m-soft { display: inline; } .lm-mark .m-sharp { display: none; } }
 .lm summary::-webkit-details-marker { display: none; }
 .lm-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lm-caret { width: 15px; height: 15px; flex: none; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
