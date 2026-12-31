@@ -320,13 +320,34 @@ function dayToggle({ D, hasToday, week: [label, days], picked, fallback, action 
   return { range, toggle: segBtns('Show games from', action, 'range', opts, range) };
 }
 
+// Opening the page (or picking a league), the Live tab waits for what would otherwise be drawn wrong and change a second or
+// two later: a league copy kept from before its lineups last could change, being read again (behindId, fantrax.js), and
+// today's first scores and tip-offs. dashWait.max ms at most (0: never waits), then what's here is drawn. Later reads and
+// updates go in under the card. (A weekly league's lineups are locked once its week starts: a copy read since is drawn at once)
+const dashWait = { max: 5000, timer: null, over: false };
+function lineupsMayDiffer(L) {
+  if (leagueLineupMode(L) !== 'weekly' || SPORT.weekLineup) return true;
+  const p = fxPeriodFor(weekStartAt(0)), first = p && periodFirstGame(p);
+  return !first || leagueReadAt(L.id) < first + AUTO_AFTER[0];
+}
+function dashWaits(L, range) {
+  if (!dashWait.max) return false;
+  const today = todayIso();
+  const scores = range !== 'day' && !live.at && !live.error && [...teamDates.values()].some(ds => ds.has(today));
+  if (!scores && !(behindId === L.id && lineupsMayDiffer(L))) { clearTimeout(dashWait.timer); Object.assign(dashWait, { timer: null, over: false }); return false; }
+  if (!dashWait.over && !dashWait.timer) dashWait.timer = setTimeout(() => { dashWait.over = true; dashWaitOver(); }, dashWait.max);
+  return !dashWait.over;
+}
+// Draws the Live tab that was waiting (a wait that's still on for something else goes on)
+function dashWaitOver() { if (dashWait.timer && ui.tab === 'dashboard') render(); }
+
 function dashMatchupCard() {
   const L = fxLeague(), today = todayIso();
   const card = (head, body, full) => `<div class="card mu-card${full && ui.dashFull ? ' full' : ''}"><div class="card-head">${head || '<span></span>'}${full ? dashFullBtn() : ''}</div>${body}</div>`;
   const me = ui.viewing ? ui.viewA : state.fxTeam;
   if (!L) return '';
   if (!me) return card('', '<p class="muted small" style="margin:0">Pick your team at the top to see your matchup.</p>');
-  if (!BOX) return card('', loadingLine('Loading the latest box scores…'));
+  if (!BOX) return card('', loadingLine('Loading lineups and scores…'));
   leagueWeekFresh(L);
   footballLines(L);
   const D = dashDays();
@@ -335,6 +356,7 @@ function dashMatchupCard() {
   const { range, toggle } = dayToggle({ D, hasToday: D.all.includes(today), week: [`This ${spanWord()}`, D.all], picked: ui.dashRange, fallback: 'week', action: 'dash-range' });
   const dates = range === 'week' ? D.week : [range === 'today' ? today : range === 'tomorrow' ? D.next : D.day];
   if (range === 'tomorrow') laterGames(D.next); // (its tip-offs)
+  if (dashWaits(L, range)) return card('', loadingLine('Loading lineups and scores…'));
 
   const roto = isRoto(); // (no opponent ever: the head is your standing, and your players get the whole width)
   const opp = roto ? null : ui.viewing && ui.viewB ? { id: ui.viewB } : fxOpponentFor(weekStartAt(0), me);

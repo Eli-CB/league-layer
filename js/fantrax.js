@@ -691,10 +691,13 @@ function applyLeagueRead(id, res) {
 // (Nov 21, 2026). The read goes on the page only if it's still on that league (not another league, the sandbox, the demo
 // or a past season); if it fails, the kept copy stays, and says how old it is once that's past LEAGUE_OLD_MS (younger, the
 // stamp's time is enough: a toast every half hour would nag). Its promise is kept for the tests.
-let leagueBehind = null;
+// behindId: the league being read so, which the Live tab's first draw waits for (dashWaits, dashboard.js).
+let leagueBehind = null, behindId = null;
 function readLeagueBehind(id) {
   const at = leagueReadAt(id);
-  return (leagueBehind = getLeague(id, true).then(res => {
+  behindId = id;
+  const read = getLeague(id, true).finally(() => { if (behindId === id) behindId = null; });
+  return (leagueBehind = read.then(res => {
     if (currentLeagueId() !== id || state.browse || state.demo || ui.season || !NBA || !NBA.league || NBA.league.id !== id) return false;
     if (res.same) return true;
     applyLeagueRead(id, res);
@@ -708,7 +711,7 @@ function readLeagueBehind(id) {
     if (fxClosed && leagueSourceOf(id) === 'fantrax') toast(`Fantrax now asks sites for an API key. Showing your league from ${ago(at)}.`);
     else if (Date.now() - at > LEAGUE_OLD_MS) toast(`Couldn't reach ${SOURCE_NAME[leagueSourceOf(id)]} just now. Showing your league from ${ago(at)}.`);
     return false;
-  }));
+  }).finally(dashWaitOver)); // (nothing new, or no answer: nothing else draws the Live tab that waited)
 }
 
 function loadFxTeam(teamId, week = weekStart()) {

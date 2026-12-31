@@ -34,7 +34,7 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
   `FX_CLOSED` (said as it is, `plainError`) and sets `fxClosed`, which stops a visit's automatic Fantrax reads (`autoReadable`); leagues are drawn from the copies kept on each
   device, the site's own from the daily file's last good read (`readAt`, judged by `siteReadAt`; a link or the league menu falls back to it, `getLeague`, `siteFx`); a league with
   no copy that can't be read keeps your team under it (`leagueStates`, `loadNba`) for its next read. Dropping the pick and saving sent every visitor to the landing page on Dec 16.
-- The page never waits on a league it has kept (Nov 21, 2026): one past `READ_PACE`'s open minutes is drawn from the device and read again
+- The page never waits on a league it has kept (Nov 21, 2026), but for the Live tab where its lineups may be old (docs/matchup.md): one past `READ_PACE`'s open minutes is drawn from the device and read again
   behind it (`readLeagueBehind`, opening the page or picking it in the league menu; if its site fails, the copy stays and a toast says its age).
   Waiting made a day's first visit ~4 s: a Fantrax league is 4-5 requests one after another. Every league goes this way; basketball's site
   league (hockey and football have none) is drawn from the daily file and read behind it once it's older than the open minutes and made yours. Reads of one league share one request (`leagueReads`).

@@ -147,7 +147,9 @@ const watchTabLive = () => ui.tab === 'watch' && !!state.browse && sbState().wat
 const liveTab = () => ui.tab === 'dashboard' || ui.tab === 'players' || weekTabLive() || watchTabLive();
 // (Matchup and Players: the first update of a visit whatever's picked, as it also reads last night's games the saved box
 // scores lack, which a page opening on a kept pick (core.js, picks), Yesterday or This season, would go without)
-const liveWanted = () => !document.hidden && (weekTabLive() || (!live.tried && liveTab()) || (watchTabLive() && ui.watchRange !== 'day') || (ui.tab === 'dashboard' ? ui.dashRange !== 'day' : ui.tab === 'players' && !['day', 'last', 'avg', 'proj'].includes(ui.perfRange) && !(ui.perfRange === 'year' && ui.perfPer)));
+// (not before the sport's data is in: pageshow and focus come first on a page opening, and an update with no schedule
+// thought today had no games: no tip-offs, and none looked for again for LIVE_IDLE)
+const liveWanted = () => !!NBA && !document.hidden && (weekTabLive() || (!live.tried && liveTab()) || (watchTabLive() && ui.watchRange !== 'day') || (ui.tab === 'dashboard' ? ui.dashRange !== 'day' : ui.tab === 'players' && !['day', 'last', 'avg', 'proj'].includes(ui.perfRange) && !(ui.perfRange === 'year' && ui.perfPer)));
 
 // each game on its own: one that fails is asked for again next time; only all of them failing counts as an error.
 // With the live feed (feed: liveFeedGet's answer), a game's box score comes from it when it has one under LIVE_FEED_OLD
@@ -388,9 +390,12 @@ async function pollLive() {
   if (live.busy || !liveWanted()) return;
   live.busy = true;
   live.tried = Date.now();
+  const sport = SPORT;
   try {
-    await loadBoxes().catch(() => null); // to know which finished games are saved already
-    const feed = await liveFeedGet(), sb = feed ? feed.scoreboard : await espnSite('scoreboard', 3, false, LIVE_WAIT);
+    // the box scores say which finished games are saved already; asked for together, as a page just opened waits for both
+    const [feed] = await Promise.all([liveFeedGet(), loadBoxes().catch(() => null)]);
+    if (SPORT !== sport) return; // (another sport meanwhile: below)
+    const sb = feed ? feed.scoreboard : await espnSite('scoreboard', 3, false, LIVE_WAIT);
     const today = todayIso(), was = live.games;
     live.games = espnGames(sb);
     live.day = (sb.day && sb.day.date) || (live.games[0] && live.games[0].d) || live.day;
@@ -423,6 +428,7 @@ async function pollLive() {
     await noteLiveFailure(live.error);
   } finally {
     live.busy = false;
+    if (SPORT !== sport) setTimeout(startLive, 0); // (this sport's own update)
   }
   scheduleLive();
   if (liveTab()) { live.hold = true; try { render(); } finally { live.hold = false; } }

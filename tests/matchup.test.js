@@ -1,4 +1,4 @@
-const { test, assert, sharedApp, readFixture, CATS9, ESPN, useTeam, between, onDay } = require('./helpers');
+const { loadApp, POINTS, quiet, test, assert, sharedApp, readFixture, CATS9, ESPN, useTeam, between, onDay } = require('./helpers');
 
 let app;
 test.before(async () => { app = await sharedApp(); });
@@ -252,4 +252,67 @@ test("Matchup: the dot by a game's clock is solid while he's on the floor, light
       assert.equal(app.onFloor(p, day), null);
     });
   } finally { live.games = was; live.floor.delete(g.id); }
+});
+
+test("Live, the page opened: lineups that may have changed and today's tip-offs are waited for, not drawn old and corrected a second later", async () => {
+  const a = loadApp();
+  await a.ready();
+  await a.switchLeague(POINTS);
+  a.adoptTeam(a.fxLeague().teams[0].id);
+  a.commit();
+  quiet(a);
+  const KEY = 'league-layer-fantrax-v2', saved = {};
+  for (let i = 0; i < a.localStorage.length; i++) { const k = a.localStorage.key(i); saved[k] = a.localStorage.getItem(k); }
+  // (the clock: Monday 8 PM, the week's lineups locked at its first game an hour before)
+  const open = async (minutesOld, liveWaits = 60e3) => {
+    const all = JSON.parse(saved[KEY]);
+    all[POINTS].at = a.Date.now() - minutesOld * 60e3;
+    all[POINTS].res.league.teams.forEach(t => { t.name = 'As kept'; });
+    const b = loadApp({ ...saved, [KEY]: JSON.stringify(all) }, { liveWaits }), real = b.fetch, held = { league: [], scores: [] };
+    b.fetch = (u, i) => {
+      const k = String(u).includes('/fxea/general/') ? 'league' : /\/live\/|scoreboard/.test(String(u)) ? 'scores' : null;
+      return k && held[k] ? new Promise(r => held[k].push(() => r(real(u, i)))) : real(u, i);
+    };
+    const letGo = k => { const l = held[k]; held[k] = null; l.forEach(f => f()); };
+    await b.ready();
+    assert.equal(held.scores.length, 1, 'the scores are asked for along with the box scores, not after them');
+    await b.loadBoxes();
+    return { b, letGo, card: () => b.viewDashboard(), scored: async () => { for (let i = 0; i < 200 && !b.get('live').at; i++) await new Promise(r => setTimeout(r, 10)); assert.ok(b.get('live').at); } };
+  };
+  const waiting = /Loading lineups and scores/;
+  let p = await open(7 * 60);
+  try {
+    assert.match(p.card(), waiting);
+    p.letGo('scores');
+    await p.scored();
+    assert.match(p.card(), waiting, 'the scores in, the lineups from before the lock not yet');
+    p.letGo('league');
+    assert.equal(await p.b.get('leagueBehind'), true);
+    assert.match(p.card(), /mu-board/);
+    assert.ok(!p.card().includes('As kept'), 'the league as it is now');
+  } finally { quiet(p.b); }
+  // read since the lock: its lineups can't have changed, so only the scores are waited for
+  p = await open(40);
+  try {
+    assert.equal(p.b.get('behindId'), POINTS);
+    assert.match(p.card(), waiting);
+    p.letGo('scores');
+    await p.scored();
+    assert.match(p.card(), /As kept/);
+  } finally { p.letGo('league'); await p.b.get('leagueBehind'); quiet(p.b); }
+  // the browser's pageshow, before the sport's data is in: no update yet, as without the schedule today seems to have no games
+  const c = loadApp(saved), asked = [], net = c.fetch;
+  c.fetch = (u, i) => { asked.push(String(u)); return net(u, i); };
+  assert.equal(c.get('NBA'), null);
+  c.startLive();
+  assert.deepEqual([asked.filter(u => /\/live\/|scoreboard/.test(u)), c.get('live').busy, c.get('live').tried || 0], [[], false, 0]);
+  await c.ready();
+  quiet(c);
+  // neither answering: what's here is drawn after a few seconds
+  p = await open(7 * 60, 1500);
+  try {
+    assert.match(p.card(), waiting);
+    await new Promise(r => setTimeout(r, 1700));
+    assert.match(p.card(), /As kept/);
+  } finally { p.letGo('scores'); p.letGo('league'); await p.b.get('leagueBehind'); await p.scored(); quiet(p.b); }
 });

@@ -196,8 +196,8 @@ async function loadNba(fresh = false) {
     if (migrate) rememberLeague(NBA.league.id, NBA.league);
     const folded = foldPastSeasons();
     if (state.browse) clearLeaguePlayers(); // browsing without a league: none of the site league's on the players
+    if (behind) readLeagueBehind(behind); // (before the draw: the Live tab's waits for it)
     if (syncLinked() || migrate || folded) commit(); else render();
-    if (behind) readLeagueBehind(behind);
     if (!isFootball()) loadBoxes().then(() => { if (dropPlayedInjuries()) render(); }).catch(() => {}).then(refreshInjuries); // (who's played since his injury entry; then ESPN's report as it is now)
     if (ui.pendingSeason) route(); // a refresh on a past season waited for this data
     return true;

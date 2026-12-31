@@ -76,7 +76,8 @@ function fakeFetch(url) {
 // saved: what's on the device before the page loads (localStorage key -> text), as for a refresh
 // languages: the device's (navigator.languages, ['de-DE']): its first is then also what a date or number written with no
 // locale given comes out in, as on that phone (Node's own is en-US whatever the machine)
-function loadApp(saved = {}, { languages } = {}) {
+// liveWaits: ms the Live tab waits for its first scores (dashWait, dashboard.js); 0 draws what's here at once
+function loadApp(saved = {}, { languages, liveWaits = 0 } = {}) {
   const store = new Map(Object.entries(saved));
   let clock = NOW;
   const RealDate = Date;
@@ -127,6 +128,7 @@ function loadApp(saved = {}, { languages } = {}) {
   for (const f of files) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
   // gives tests access to the scripts' top-level let/const bindings
   vm.runInContext('globalThis.__get = expr => eval(expr);', ctx);
+  ctx.__get(`dashWait.max = ${+liveWaits}`);
   // app.anyName finds functions and constants whether they're declared with function, const or let
   const app = new Proxy(ctx, {
     get(t, k) {
