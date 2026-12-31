@@ -279,7 +279,7 @@ test("Live, the page opened: lineups that may have changed and today's tip-offs 
     await b.loadBoxes();
     return { b, letGo, card: () => b.viewDashboard(), scored: async () => { for (let i = 0; i < 200 && !b.get('live').at; i++) await new Promise(r => setTimeout(r, 10)); assert.ok(b.get('live').at); } };
   };
-  const waiting = /Loading lineups and scores/;
+  const waiting = /<div class="dash-grid">\s*<div class="card"><div class="empty loading" role="status"><svg class="ll-loader"(?:(?!<\/svg>).)*<\/svg><span class="sr-only">Loading<\/span><\/div><\/div>\s*<\/div>$/; // the mark alone, no words
   let p = await open(7 * 60);
   try {
     assert.match(p.card(), waiting);

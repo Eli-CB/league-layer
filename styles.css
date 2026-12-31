@@ -184,12 +184,12 @@ a { color: var(--accent); }
 .site-foot .link-btn { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; } /* Privacy: grey, not orange (that's for your team) */
 /* No layout shifts while the page loads (Core Web Vitals' CLS; something that moves while hidden doesn't count):
    before the script's first draw the page stays hidden and only the loader shows, pinned where the first card goes,
-   since the head and the tabs above it fill in then and moved the whole page down (the tabs wait too: on phones the
+   since the head and the tabs above it fill in then (the top below is with both filled in) and moved the whole page down (the tabs wait too: on phones the
    bar along the bottom grew up from empty); and the small print waits while a page is only a loading card, which
    pushed it down once the page came */
 #view:has(> .boot), body:has(#view > .boot) .topbar { visibility: hidden; }
-#view > .boot { visibility: visible; position: fixed; top: 67px; left: max(16px, calc(50% - 584px)); right: max(16px, calc(50% - 584px)); }
-body:has(#view > .boot, #view > .card:only-child > .loading) .site-foot { visibility: hidden; }
+#view > .boot { visibility: visible; position: fixed; top: 114px; left: max(16px, calc(50% - 584px)); right: max(16px, calc(50% - 584px)); }
+body:has(#view > .boot, #view > .card:only-child > .loading, #view > .dash-grid > .card:only-child > .loading) .site-foot { visibility: hidden; }
 .top-right { display: flex; align-items: center; gap: 10px; flex: none; }
 .top-right .icon-btn { width: 30px; height: 30px; }
 /* settings gear */
@@ -1094,7 +1094,7 @@ fieldset.field legend { padding: 0; margin-bottom: 6px; }
 .empty strong { display: block; color: var(--text); margin-bottom: 4px; font-size: 1rem; }
 /* Loading: the logo's Ls drop in from above and stack, the thin one first, hold, fade, and go again */
 .ll-loader { display: block; width: 56px; height: 40px; margin: 4px auto 14px; overflow: visible; }
-.ll-loader:has(+ .sr-only) { margin-bottom: 4px; } /* the first screen: the mark alone, centered */
+.ll-loader:has(+ .sr-only) { margin-bottom: 4px; } /* the first screen and Live's: the mark alone, centered */
 .ll-loader.sm { display: inline-block; width: 21px; height: 15px; margin: 0 7px 0 0; vertical-align: -3px; }
 .ll-loader .ll-main { fill: var(--text); }
 .ll-loader .ll-edge { fill: #7f8a9c; }
@@ -2127,7 +2127,7 @@ a.lm-item { text-decoration: none; }
   .container { padding-top: 0; }
   #view > :first-child:not(.card):not(.dash-grid):not(.week-stack) { margin-top: 14px; }
   #view .card { margin-inline: -16px; border-radius: 0; border-width: 0 0 1px; box-shadow: none; padding: 14px 16px; }
-  #view > .boot { top: 46px; left: 0; right: 0; margin: 0; }
+  #view > .boot { top: 53px; left: 0; right: 0; margin: 0; }
   #view .card + .card { margin-top: 0; }
   #view .dash-grid, #view .week-stack,
   #view .trade-grid, #view .grid { gap: 0; }

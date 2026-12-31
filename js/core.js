@@ -311,6 +311,15 @@ const LOGO_LS = '<polygon class="ll-edge" points="8,30 36,44 56,34 56,40 36,50 8
 const loaderMark = (cls = '') => `<svg class="ll-loader${cls ? ' ' + cls : ''}" viewBox="4 14 56 40" aria-hidden="true">${LOGO_LS}</svg>`;
 // a card that's waiting on something: the mark, what's loading, and anything more to say
 const loadingCard = (title, more = '') => `<div class="card"><div class="empty loading" role="status">${loaderMark()}<strong>${title}</strong>${more}</div></div>`;
+// the mark alone, as on the page's first screen (index.html's .boot), so one goes on from the other
+const LOADER_CARD = `<div class="card"><div class="empty loading" role="status">${loaderMark()}<span class="sr-only">Loading</span></div></div>`;
+// Draws with `draw`; a loading mark that was there and still is keeps its place in the animation instead of starting over
+function keepLoader(draw) {
+  const marks = () => [...document.querySelectorAll('#view .ll-loader:not(.sm) polygon')].flatMap(p => p.getAnimations ? p.getAnimations() : []);
+  const at = marks().map(a => a.startTime).find(t => t != null);
+  draw();
+  if (at != null) marks().forEach(a => { a.startTime = at; });
+}
 // one line inside a card, with a small mark
 const loadingLine = text => `<p class="muted small loading-line" role="status">${loaderMark('sm')}${text}</p>`;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

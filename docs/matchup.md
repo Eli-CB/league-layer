@@ -12,5 +12,6 @@ Part of the repo's notes: CLAUDE.md says which file covers what and how to keep 
 - The first draw waits (`dashWaits`, 5 s at most; Dec 31, 2026, the owner's report: a refresh showed old lineups, and opponents with no game
   times, corrected a second or two later) for today's first live update and for a kept league copy being read again, unless it's a weekly league's
   read since its lineups locked. No live update starts before the sport's data is in (`liveWanted`): `pageshow` comes first, and one with no schedule
-  read no tip-offs for today and didn't look again for half an hour. The tests' pages don't wait (`loadApp`'s `liveWaits`), or they'd check only the loading line.
+  read no tip-offs for today and didn't look again for half an hour. The tests' pages don't wait (`loadApp`'s `liveWaits`), or they'd check only the loading mark.
+  It shows the logo's animation alone, no words (the owner's ask, Dec 31, 2026): `LOADER_CARD` (core.js), the first screen's own, whose animation `keepLoader` carries on over the redraw.
 - A live update's bubble flash (`chipFlash`, 5 s, `FLASH_MS` = styles.css's): every redraw rebuilds the bubbles, and coming back to the page the injury report and the league's read again redraw a moment after the live update, cutting it to a blink (Nov 28, 2026). So a flash is remembered (`chipLit`) and a redraw carries it on with a negative animation-delay.

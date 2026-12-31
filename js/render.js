@@ -425,7 +425,7 @@ function render() {
   // keep scroll position of inner lists (e.g. trade picker, performances) across re-renders
   const inner = '.pick-list, .perf-wrap.scroll, .perf-wrap.sb-wrap';
   const scrolls = [...document.querySelectorAll(inner)].map(el => [el.scrollTop, el.scrollLeft]);
-  $('#view').innerHTML = (views[ui.tab] || viewDashboard)();
+  keepLoader(() => { $('#view').innerHTML = (views[ui.tab] || viewDashboard)(); });
   rollCards();
   fitPerfLists();
   document.querySelectorAll(inner).forEach((el, i) => { [el.scrollTop, el.scrollLeft] = scrolls[i] || [0, 0]; });

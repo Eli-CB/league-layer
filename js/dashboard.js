@@ -9,7 +9,7 @@ function viewDashboard() {
   if (NBA) startLive(); // today's games, as they're played (when the matchup shows them)
   return `
   <div class="dash-grid">
-    ${NBA ? dashMatchupCard() : ''}
+    ${NBA ? dashMatchupCard() : LOADER_CARD}
   </div>`;
 }
 
@@ -347,7 +347,7 @@ function dashMatchupCard() {
   const me = ui.viewing ? ui.viewA : state.fxTeam;
   if (!L) return '';
   if (!me) return card('', '<p class="muted small" style="margin:0">Pick your team at the top to see your matchup.</p>');
-  if (!BOX) return card('', loadingLine('Loading lineups and scores…'));
+  if (!BOX) return LOADER_CARD;
   leagueWeekFresh(L);
   footballLines(L);
   const D = dashDays();
@@ -356,7 +356,7 @@ function dashMatchupCard() {
   const { range, toggle } = dayToggle({ D, hasToday: D.all.includes(today), week: [`This ${spanWord()}`, D.all], picked: ui.dashRange, fallback: 'week', action: 'dash-range' });
   const dates = range === 'week' ? D.week : [range === 'today' ? today : range === 'tomorrow' ? D.next : D.day];
   if (range === 'tomorrow') laterGames(D.next); // (its tip-offs)
-  if (dashWaits(L, range)) return card('', loadingLine('Loading lineups and scores…'));
+  if (dashWaits(L, range)) return LOADER_CARD;
 
   const roto = isRoto(); // (no opponent ever: the head is your standing, and your players get the whole width)
   const opp = roto ? null : ui.viewing && ui.viewB ? { id: ui.viewB } : fxOpponentFor(weekStartAt(0), me);
