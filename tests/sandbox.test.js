@@ -1,4 +1,4 @@
-const { test, assert, sharedApp, loadApp, CATS9, ESPN, HOCKEY } = require('./helpers');
+const { test, assert, sharedApp, loadApp, quiet, CATS9, ESPN, HOCKEY } = require('./helpers');
 
 let app;
 test.before(async () => { app = await sharedApp(); });
@@ -280,8 +280,10 @@ test("box scores started for one sport and finishing after a switch stay out of 
   a.fetch = (u, ...r) => (/^data\/(nhl\/)?box(\/|scores)/.test(String(u)) ? Promise.resolve({ ok: false, status: 404, text: async () => '' }) : real(u, ...r));
   ui.tab = 'trends';
   assert.match(a.viewTrends(), /Loading the season's box scores/);
+  assert.equal(a.viewSandboxWatch(), a.get('LOADER_CARD'), "the sandbox's Live: the loading mark alone, no words, as Live's");
   await a.loadBoxes().catch(() => {});
   assert.match(a.viewTrends(), /Couldn't load the box scores[\s\S]*data-action="box-retry">Try again/);
+  assert.match(a.viewSandboxWatch(), /Couldn't load the box scores[\s\S]*data-action="box-retry">Try again/);
   a.fetch = real;
   a.actions['box-retry']();
   await a.loadBoxes();
@@ -489,4 +491,32 @@ test("the sandbox's Recap: a finished week's top players across the sport, My te
   assert.ok(/Best week[\s\S]*Hat trick/.test(hockey) && !hockey.includes('Best at each position'));
   const live = a.get('live');
   clearTimeout(live.timer); live.timer = null;
+});
+
+test("the sandbox's Live, just opened: the loading mark until today's first scores and tip-offs are in, unless it's on Yesterday or follows no one", async () => {
+  const a = loadApp({}, { liveWaits: 60e3 }), real = a.fetch, held = [];
+  a.fetch = (u, i) => (/\/live\/|scoreboard/.test(String(u)) ? new Promise(r => held.push(() => r(real(u, i)))) : real(u, i));
+  await a.ready();
+  a.actions['land-browse']();
+  await a.loadBoxes();
+  const ui = a.get('ui'), live = a.get('live'), loader = a.get('LOADER_CARD');
+  const query = a.document.querySelector; let onScreen = true; // (the card already drawn)
+  a.document.querySelector = sel => (sel === '.sb-watch-card' && !onScreen ? null : query(sel));
+  ui.tab = 'watch';
+  assert.match(a.viewSandboxWatch(), /Follow up to 12 players/, 'no one followed: nothing to wait for');
+  const p = a.NBA.players.find(r => a.teamDates.get(r.team)?.has('2026-10-26'));
+  a.actions['sb-watch']({ dataset: { id: String(p.id) } });
+  assert.match(a.viewSandboxWatch(), /class="mu-p sb-w/, 'the first one followed: the card stays');
+  onScreen = false;
+  assert.equal(a.viewSandboxWatch(), loader);
+  ui.watchRange = 'day';
+  assert.match(a.viewSandboxWatch(), /class="mu-p sb-w/, 'Yesterday has its scores already');
+  ui.watchRange = null;
+  assert.equal(a.viewSandboxWatch(), loader);
+  a.fetch = real;
+  held.splice(0).forEach(f => f());
+  for (let i = 0; i < 200 && !live.at; i++) await new Promise(r => setTimeout(r, 10));
+  assert.ok(live.at);
+  assert.match(a.viewSandboxWatch(), /class="mu-p sb-w/);
+  quiet(a);
 });

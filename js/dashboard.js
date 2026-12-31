@@ -330,16 +330,17 @@ function lineupsMayDiffer(L) {
   const p = fxPeriodFor(weekStartAt(0)), first = p && periodFirstGame(p);
   return !first || leagueReadAt(L.id) < first + AUTO_AFTER[0];
 }
-function dashWaits(L, range) {
+const scoresToCome = range => range !== 'day' && !live.at && !live.error && [...teamDates.values()].some(ds => ds.has(todayIso()));
+const dashWaits = (L, range) => drawWaits(scoresToCome(range) || (behindId === L.id && lineupsMayDiffer(L)));
+// (the sandbox's Live waits for the scores the same way)
+function drawWaits(due) {
   if (!dashWait.max) return false;
-  const today = todayIso();
-  const scores = range !== 'day' && !live.at && !live.error && [...teamDates.values()].some(ds => ds.has(today));
-  if (!scores && !(behindId === L.id && lineupsMayDiffer(L))) { clearTimeout(dashWait.timer); Object.assign(dashWait, { timer: null, over: false }); return false; }
+  if (!due) { clearTimeout(dashWait.timer); Object.assign(dashWait, { timer: null, over: false }); return false; }
   if (!dashWait.over && !dashWait.timer) dashWait.timer = setTimeout(() => { dashWait.over = true; dashWaitOver(); }, dashWait.max);
   return !dashWait.over;
 }
 // Draws the Live tab that was waiting (a wait that's still on for something else goes on)
-function dashWaitOver() { if (dashWait.timer && ui.tab === 'dashboard') render(); }
+function dashWaitOver() { if (dashWait.timer && (ui.tab === 'dashboard' || ui.tab === 'watch')) render(); }
 
 function dashMatchupCard() {
   const L = fxLeague(), today = todayIso();

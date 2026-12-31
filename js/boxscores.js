@@ -59,9 +59,9 @@ function loadBoxes() {
   return load;
 }
 // A tab that needs the box scores and has nothing to show without them (Live, Trends): loads them (drawn again when
-// they're in), and meanwhile a loading card, or what went wrong with Try again ('box-retry')
+// they're in), and meanwhile a loading card (no title: the mark alone), or what went wrong with Try again ('box-retry')
 function boxWait(tab, title, text) {
   if (boxFail && !boxLoad) return `<div class="card"><div class="empty"><strong>Couldn't load the box scores</strong>${esc(boxFail)}. <button type="button" class="link-btn" data-action="box-retry">Try again</button></div></div>`;
   loadBoxes().then(() => { if (ui.tab === tab) render(); }).catch(() => { if (ui.tab === tab) render(); });
-  return loadingCard(title, text);
+  return title ? loadingCard(title, text) : LOADER_CARD;
 }

@@ -210,9 +210,12 @@ function viewSandboxTeam() {
 // week: his games played and still to come (a game on now with its clock), the week's line added up and its value; on now
 // first, then by that value. A full list says Max by its count (the search goes). Full screen as the Matchup tab's.
 function viewSandboxWatch() {
-  if (!NBA) return loadingCard('Loading player data…');
-  if (!BOX) return `${boxWait('watch', 'Live', 'Loading the latest box scores…')}`;
+  if (!NBA) return LOADER_CARD;
+  if (!BOX) return boxWait('watch');
   startLive(); // (today's games, as they're played)
+  // (with no pick too: which day it opens on is whether today's games have started. Following no one, none are
+  // asked for; and following the first one doesn't take the card away)
+  if (drawWaits(sbState().watch.length > 0 && !$('.sb-watch-card') && scoresToCome(ui.watchRange))) return LOADER_CARD;
   const W = sbState().watch, P = perfDays(), today = todayIso(), yesterday = addDays(today, -1);
   const all = matchDates(mondayOf(today)), soFar = all.filter(x => x <= today); // (this week, and its days so far)
   const { range, toggle } = dayToggle({ D: P, hasToday: !!P.today, week: ['Week', all], picked: ui.watchRange, fallback: 'today', action: 'watch-range' });
